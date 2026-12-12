@@ -10,6 +10,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:photo_pdf_scan/l10n/app_localizations.dart';
 
+import 'l10n_guard.dart';
+
 void main() {
   test('the paywall needs a real SKU, price and localized benefits', () {
     final good = StoreOffer(
@@ -46,7 +48,7 @@ void main() {
         jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
             as Map<String, dynamic>;
     for (final item in map.entries.where((e) => !e.key.startsWith('@'))) {
-      final text = (item.value as String).replaceAll(RegExp(r'\{[^}]*\}'), '');
+      final text = userVisibleText(item.value as String);
       expect(RegExp(r'[A-Za-z]').hasMatch(text), isFalse, reason: item.key);
     }
   });

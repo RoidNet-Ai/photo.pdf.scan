@@ -342,3 +342,27 @@ class PolicyPage extends StatelessWidget {
     );
   }
 }
+
+/// A file size with its unit, both read from the same byte count. Under a
+/// megabyte it is whole kilobytes, so the size and the cap can be shown in one
+/// unit with no decimal mark to reorder in Arabic.
+class FileSize {
+  const FileSize(this.number, this.unit);
+  final String number, unit;
+  String get label => '$number $unit';
+}
+
+FileSize fileSize(BuildContext context, int bytes) {
+  final l = context.l;
+  final String number;
+  final String unit;
+  if (bytes < 1000000) {
+    number = context.num((bytes / 1000).round());
+    unit = l.unitKb;
+  } else {
+    number = context.amount((bytes / 1000000 * 10).round() / 10);
+    unit = l.unitMb;
+  }
+  // Left-to-right isolate: the digits keep their order inside Arabic text.
+  return FileSize('\u2066$number\u2069', unit);
+}

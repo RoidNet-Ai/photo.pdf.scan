@@ -62,7 +62,7 @@
   "renderError": "Could not make a PDF. Check the pages and try again.",
   "preview": "Check the result",
   "previewIntro": "Tap a page to zoom. Check dates, ID numbers, signatures and fine print.",
-  "ofCap": "{actual} MB of {cap} MB maximum",
+  "ofCap": "Size {actual} of {cap} maximum",
   "@ofCap": {
     "placeholders": {
       "actual": {
@@ -128,5 +128,15 @@
   "undo": "Undo",
   "edit": "Edit",
   "pageActions": "Page options",
-  "removePage": "Delete page"
+  "removePage": "Delete page",
+  "unitPages": "{n, plural, =0{pages} one{page} other{pages}}",
+  "unitMb": "MB",
+  "@unitPages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "unitKb": "KB"
 }

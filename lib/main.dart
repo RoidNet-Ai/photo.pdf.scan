@@ -989,7 +989,6 @@ class _PreviewState extends State<PreviewPage> {
   Widget build(BuildContext context) {
     final l = context.l;
     final result = widget.value.result;
-    String f(double v) => context.amount(v);
     return FocusPage(
       title: l.preview,
       eyebrow: l.step(context.num(4)),
@@ -1013,8 +1012,9 @@ class _PreviewState extends State<PreviewPage> {
       children: [
         Text(
           l.ofCap(
-            f(result.bytes.length / PdfSettings.mbBytes),
-            f(widget.value.cap),
+            fileSize(context, result.bytes.length).label,
+            fileSize(context, (widget.value.cap * PdfSettings.mbBytes).round())
+                .label,
           ),
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -1143,6 +1143,8 @@ class _ExportState extends ConsumerState<ExportPage> {
           ),
         ],
         children: [
+          ExportSummary(result: widget.value.result),
+          const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: busy ? null : () => export(share: false),
             icon: const Icon(Icons.save_alt),
@@ -1185,6 +1187,55 @@ class _ExportState extends ConsumerState<ExportPage> {
                   },
             child: Text(l.newDocument),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the file is, before the user commits to saving or sharing it.
+class ExportSummary extends StatelessWidget {
+  const ExportSummary({super.key, required this.result});
+  final PdfResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    Widget stat(String value, String label) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: theme.textTheme.headlineSmall!.copyWith(
+              fontWeight: FontWeight.w800,
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+    final pages = result.pages.length;
+    final size = fileSize(context, result.bytes.length);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          stat(context.num(pages), context.l.unitPages(pages)),
+          stat(size.number, size.unit),
         ],
       ),
     );

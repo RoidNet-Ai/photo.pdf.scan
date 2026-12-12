@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photo_pdf_scan/l10n/app_localizations.dart';
 import 'package:photo_pdf_scan/ui_shared.dart';
 
+import 'l10n_guard.dart';
+
 /// Guards the rule that Arabic UI never shows Latin digits. Scanned document
 /// content is not part of this file, so nothing here is whitelisted.
 void main() {
@@ -19,7 +21,9 @@ void main() {
     for (final entry in arabic.entries) {
       if (entry.key.startsWith('@')) continue;
       final value = entry.value;
-      if (value is String && latin.hasMatch(value)) offenders.add(entry.key);
+      if (value is String && latin.hasMatch(userVisibleText(value))) {
+        offenders.add(entry.key);
+      }
     }
     expect(offenders, isEmpty, reason: 'Latin digits in: $offenders');
     final latinDot = RegExp('[٠-٩]\\.[٠-٩]');

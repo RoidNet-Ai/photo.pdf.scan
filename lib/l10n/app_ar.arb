@@ -62,7 +62,7 @@
   "renderError": "تعذّر إنشاء ملف بي دي إف. راجع الصفحات وأعد المحاولة.",
   "preview": "راجع النتيجة",
   "previewIntro": "اضغط على أي صفحة لتكبيرها. راجع التواريخ والأرقام والتواقيع والنصوص الصغيرة.",
-  "ofCap": "الحجم {actual} ميغابايت من أصل {cap} ميغابايت",
+  "ofCap": "الحجم {actual} من أصل {cap}",
   "@ofCap": {
     "placeholders": {
       "actual": {
@@ -128,5 +128,15 @@
   "undo": "تراجع",
   "edit": "تعديل",
   "pageActions": "خيارات الصفحة",
-  "removePage": "حذف الصفحة"
+  "removePage": "حذف الصفحة",
+  "unitPages": "{n, plural, =0{صفحات} one{صفحة} two{صفحتان} few{صفحات} many{صفحة} other{صفحة}}",
+  "unitMb": "ميغابايت",
+  "@unitPages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "unitKb": "كيلوبايت"
 }

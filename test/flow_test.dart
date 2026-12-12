@@ -188,6 +188,7 @@ void main() {
       await t.runAsync(() => shot(t, 'scanner-preview-ar.png'));
       await t.tap(export);
       await t.pumpAndSettle();
+      await t.runAsync(() => shot(t, 'scanner-export-ar.png'));
       expect(find.text('حفظ ملف بي دي إف'), findsOneWidget);
       expect(find.text('مشاركة ملف بي دي إف'), findsOneWidget);
       const dialog = MethodChannel('flutter_file_dialog');
