@@ -81,7 +81,7 @@ Uint8List _whiteJpeg(im.Image source, int quality) {
   return im.encodeJpg(rgb, quality: quality);
 }
 
-void normalizePickedPage((String, String) paths) {
+Uint8List normalizePickedPage((String, String) paths) {
   final original = File(paths.$1);
   if (original.lengthSync() > PdfSettings.inputMaxBytes) {
     throw const FormatException('Image file too large');
@@ -91,6 +91,7 @@ void normalizePickedPage((String, String) paths) {
     PdfSettings.sourceMaxEdge,
   );
   File(paths.$2).writeAsBytesSync(_whiteJpeg(ready, 94), flush: true);
+  return _whiteJpeg(_resample(ready, 160), 82);
 }
 
 Future<PdfResult> _encodePdf(List<String> paths, int profile) async {

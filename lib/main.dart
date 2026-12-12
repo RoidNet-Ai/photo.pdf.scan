@@ -277,21 +277,24 @@ class OrderPage extends ConsumerWidget {
           onReorderItem: draft.move,
           itemBuilder: (context, index) {
             final path = pages[index];
+            final thumbnail = draft.thumb(path);
             return Card(
               key: ValueKey(path),
               elevation: 0,
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.file(
-                    File(path),
-                    width: 39,
-                    height: 49,
-                    cacheWidth: 110,
-                    fit: BoxFit.cover,
-                  ),
-                ),
+                leading: thumbnail == null
+                    ? const Icon(Icons.description_outlined)
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.memory(
+                          thumbnail,
+                          width: 39,
+                          height: 49,
+                          cacheWidth: 110,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                 title: Text(l.page(index + 1)),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,

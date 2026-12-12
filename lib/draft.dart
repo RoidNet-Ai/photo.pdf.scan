@@ -40,6 +40,8 @@ class Guide {
 
 class Draft extends Notifier<List<String>> {
   Directory? _dir;
+  final _thumbs = <String, Uint8List>{};
+  Uint8List? thumb(String path) => _thumbs[path];
   var _serial = 0;
   @override
   List<String> build() => const [];
@@ -77,7 +79,7 @@ class Draft extends Notifier<List<String>> {
       try {
         if (additions.length == maxMore) continue;
         final target = _page(dir);
-        await compute(normalizePickedPage, (x.path, target));
+        _thumbs[target] = await compute(normalizePickedPage, (x.path, target));
         additions.add(target);
       } catch (_) {
         invalid++;
@@ -106,12 +108,17 @@ class Draft extends Notifier<List<String>> {
   Future<void> replaceWith(Guide guide) async {
     final next = await _create();
     final paths = <String>[];
+    final stagedThumbs = <String, Uint8List>{};
     try {
       for (final p in guide.pages) {
         final bytes = await rootBundle.load(p['path'] as String);
         final f = File(_page(next));
         await f.writeAsBytes(
           bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
+        stagedThumbs[f.path] = bytes.buffer.asUint8List(
+          bytes.offsetInBytes,
+          bytes.lengthInBytes,
         );
         paths.add(f.path);
       }
@@ -121,6 +128,9 @@ class Draft extends Notifier<List<String>> {
       rethrow;
     }
     _dir = next;
+    _thumbs
+      ..clear()
+      ..addAll(stagedThumbs);
     state = List.unmodifiable(paths);
   }
 
@@ -147,6 +157,7 @@ class Draft extends Notifier<List<String>> {
 
   Future<void> remove(int i) async {
     await File(state[i]).delete();
+    _thumbs.remove(state[i]);
     state = [...state]..removeAt(i);
   }
 
@@ -155,6 +166,7 @@ class Draft extends Notifier<List<String>> {
       await _dir!.delete(recursive: true);
     }
     _dir = null;
+    _thumbs.clear();
     state = const [];
   }
 }
