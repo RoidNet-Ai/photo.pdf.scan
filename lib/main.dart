@@ -1128,6 +1128,7 @@ class _ExportState extends ConsumerState<ExportPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
+    final theme = Theme.of(context);
     ref.watch(proOffersProvider);
     return PopScope(
       canPop: !busy,
@@ -1166,7 +1167,31 @@ class _ExportState extends ConsumerState<ExportPage> {
               label: Text(l.share),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
+          for (final (icon, hint) in [
+            (Icons.save_alt, l.saveHint),
+            (Icons.share_outlined, l.shareHint),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 17, color: theme.colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      hint,
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 10),
 
           TextButton(
             onPressed: busy

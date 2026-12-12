@@ -138,5 +138,7 @@
       }
     }
   },
-  "unitKb": "KB"
+  "unitKb": "KB",
+  "saveHint": "Saving opens your device's file picker, and you choose the place.",
+  "shareHint": "Sharing opens your device's apps, and you choose the destination."
 }
