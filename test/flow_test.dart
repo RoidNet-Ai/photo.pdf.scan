@@ -162,6 +162,12 @@ void main() {
 
       await t.tap(find.text('التالي'));
       await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(find.byType(TextField)).controller!.text,
+        '٢',
+        reason: 'the cap field starts on an Arabic-Indic digit',
+      );
+      await t.runAsync(() => shot(t, 'scanner-cap-ar.png'));
       await t.enterText(find.byType(TextField), '0.01');
       await t.tap(find.text('إنشاء معاينة'));
       await t.pumpAndSettle();

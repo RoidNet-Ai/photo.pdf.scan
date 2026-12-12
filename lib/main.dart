@@ -858,9 +858,17 @@ class LimitPage extends ConsumerStatefulWidget {
 }
 
 class _LimitState extends ConsumerState<LimitPage> {
-  final cap = TextEditingController(text: '2');
+  // The field shows the number in the UI's own digits: Arabic-Indic in Arabic,
+  // Western in English. parseLimit accepts either form, so a Latin keyboard works.
+  final cap = TextEditingController();
   bool busy = false;
   String? error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (cap.text.isEmpty) cap.text = context.num(2);
+  }
   @override
   void dispose() {
     cap.dispose();
@@ -928,7 +936,7 @@ class _LimitState extends ConsumerState<LimitPage> {
                   onPressed: busy
                       ? null
                       : () => setState(() {
-                          cap.text = '$n';
+                          cap.text = context.num(n);
                           error = null;
                         }),
                   child: Text(l.mb(context.num(n))),
