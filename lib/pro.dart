@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'iap_config.dart';
 import 'ui_shared.dart';
@@ -42,22 +43,70 @@ StoreOffer? purchasableOffer(List<StoreOffer>? offers) => offers
     )
     .firstOrNull;
 
-class PostValueOffer extends ConsumerWidget {
-  const PostValueOffer({super.key});
+final purchaseIntroProvider = Provider<PurchaseIntro>(
+  (ref) => PurchaseIntro(
+    () => ref.read(proOffersProvider).asData?.value,
+    () => ref.read(prefsProvider),
+  ),
+);
+
+class PurchaseIntro {
+  PurchaseIntro(this.offers, this.preferences);
+  final List<StoreOffer>? Function() offers;
+  final SharedPreferencesAsync Function() preferences;
+  static const seenKey = 'roidnet.store_intro_seen.v1';
+  bool shownThisSession = false;
+
+  Future<void> finish(BuildContext context) async {
+    if (shownThisSession) return;
+    final offer = purchasableOffer(offers());
+    if (offer == null) return;
+    try {
+      final prefs = preferences();
+      if (await prefs.getBool(seenKey) == true ||
+          shownThisSession ||
+          !context.mounted) {
+        return;
+      }
+      shownThisSession = true;
+      await prefs.setBool(seenKey, true);
+    } catch (_) {
+      // If the one-time state cannot be saved, don't interrupt a free flow.
+      return;
+    }
+    if (context.mounted) await _openOffer(context, offer);
+  }
+}
+
+Future<void> _openOffer(BuildContext context, StoreOffer offer) async {
+  ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => _ProPage(offer: offer)));
+}
+
+// Only render this tile after a real paid feature is implemented. Ready access
+// continues into the feature; a locked tap opens the full-version route.
+class PaidFeatureTile extends ConsumerWidget {
+  const PaidFeatureTile({
+    super.key,
+    required this.title,
+    required this.unlocked,
+    required this.onOpen,
+  });
+  final String title;
+  final bool unlocked;
+  final VoidCallback onOpen;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final available = purchasableOffer(
-      ref.watch(proOffersProvider).asData?.value,
-    );
-    if (available == null) return const SizedBox.shrink();
-    return TextButton(
-      onPressed: () {
-        ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => _ProPage(offer: available)),
-        );
-      },
-      child: Text(context.l.proTitle),
+    if (unlocked) return ListTile(title: Text(title), onTap: onOpen);
+    final offer = purchasableOffer(ref.watch(proOffersProvider).asData?.value);
+    if (offer == null) return const SizedBox.shrink();
+    return ListTile(
+      title: Text(title),
+      leading: const Icon(Icons.lock_outline),
+      onTap: () => _openOffer(context, offer),
     );
   }
 }

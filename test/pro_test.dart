@@ -4,6 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:photo_pdf_scan/iap_config.dart';
 import 'package:photo_pdf_scan/pro.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:photo_pdf_scan/l10n/app_localizations.dart';
+
 void main() {
   test('the paywall needs a real SKU, price and localized benefits', () {
     final good = StoreOffer(
@@ -44,4 +50,69 @@ void main() {
       expect(RegExp(r'[A-Za-z]').hasMatch(text), isFalse, reason: item.key);
     }
   });
+
+  testWidgets(
+    'eligible intro shows once, but locked taps may open the same offer later',
+    (tester) async {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      final valid = StoreOffer(
+        id: IAPConfig.productId,
+        price: '12',
+        benefits: const [
+          StoreBenefit(en: 'Keep a private history', ar: 'الاحتفاظ بسجل خاص'),
+        ],
+        openPurchase: () async {},
+      );
+      final container = ProviderContainer(
+        overrides: [
+          proOffersProvider.overrideWith((_) async => [valid]),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    TextButton(
+                      onPressed: () =>
+                          container.read(purchaseIntroProvider).finish(context),
+                      child: const Text('Finish first result'),
+                    ),
+                    PaidFeatureTile(
+                      title: 'Private history',
+                      unlocked: false,
+                      onOpen: () => fail('Feature must be locked'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final title = find.text('Explore the full version');
+      expect(title, findsNothing);
+      await tester.tap(find.text('Finish first result'));
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+      expect(find.text('Keep a private history'), findsOneWidget);
+      await tester.tap(find.text('Continue for free'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish first result'));
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      await tester.tap(find.text('Private history'));
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+    },
+  );
 }

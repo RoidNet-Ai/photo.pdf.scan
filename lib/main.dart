@@ -633,8 +633,19 @@ class ExportPage extends ConsumerStatefulWidget {
 class _ExportState extends ConsumerState<ExportPage> {
   bool busy = false;
   bool didExport = false;
+  bool showingIntro = false;
   late final String name =
       'RoidNet-${DateTime.now().millisecondsSinceEpoch}.pdf';
+  Future<void> finishIntro() async {
+    if (!didExport || showingIntro || !mounted) return;
+    setState(() => showingIntro = true);
+    try {
+      await ref.read(purchaseIntroProvider).finish(context);
+    } finally {
+      if (mounted) setState(() => showingIntro = false);
+    }
+  }
+
   Future<void> export({required bool share, Rect? anchor}) async {
     final l = context.l;
     setState(() => busy = true);
@@ -672,11 +683,13 @@ class _ExportState extends ConsumerState<ExportPage> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+    await finishIntro();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
+    ref.watch(proOffersProvider);
     return PopScope(
       canPop: !busy,
       child: FocusPage(
@@ -713,7 +726,7 @@ class _ExportState extends ConsumerState<ExportPage> {
             ),
           ),
           const SizedBox(height: 20),
-          if (didExport) const PostValueOffer(),
+
           TextButton(
             onPressed: busy
                 ? null
