@@ -33,12 +33,15 @@ flutter:
     - assets/
     - assets/samples/
     - assets/fonts/NOTICE.txt
+    - assets/fonts/Almarai-OFL.txt
   fonts:
-    - family: NotoArabic
+    - family: Almarai
       fonts:
-        - asset: assets/fonts/NotoSansArabic-Regular.ttf
-        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+        - asset: assets/fonts/Almarai-Regular.ttf
+        - asset: assets/fonts/Almarai-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Almarai-ExtraBold.ttf
+          weight: 800
     - family: NotoLatin
       fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf

@@ -12,3 +12,7 @@ A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf
 ## Verify
 
 Use Flutter 3.50.3 or the fleet-approved newer SDK. Run `flutter pub get`, `flutter analyze`, and `flutter test`. Tests cover measurable caps, hard failure, page order, and the sample flow. Camera/gallery permissions, saving, share-sheet and large input should be tested on physical Android and iOS devices before release. No Play or App Store record is included. The shared RoidNet policy and terms are linked from the Settings page; app-specific processing is explained in-app.
+
+## Pro preparation
+
+Planned SKU: `photo_pdf_scan_lifetime` (lifetime), entitlement `pro`. An optional Pro link appears only after the user has actually saved or chosen a share destination; the free workflow keeps working. This build includes the paywall UI and an empty-catalog adapter only. No live billing, store products, trial, feature limits or promises, payment SDK, or RevenueCat connection are present. Implement the paid benefit, purchase verification/restore, and review native store and privacy configuration before enabling an offer.

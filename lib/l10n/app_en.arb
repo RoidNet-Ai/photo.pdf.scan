@@ -103,5 +103,21 @@
   "scanTips": "How to get a clear scan",
   "tipsBody": "Use a plain, contrasting surface. Keep the phone parallel to the page. Leave all four corners visible. Turn off flash on glossy documents and use soft light from the side. Check tiny text and stamps at full zoom before you export.",
   "privacyBody": "This version makes PDFs on your device and does not upload your photos or PDFs to RoidNet. No account is needed. The app keeps temporary working copies to prepare and share your file. Clear the draft when finished; saved copies and originals stay where you chose. A photo provider may fetch a cloud-only photo you select. The app opens the browser, Files or Share only when you choose those actions.",
-  "termsBody": "The guides and practice images are original examples, not official forms or legal or immigration advice. This independent app is not affiliated with any government, school or visa office. Requirements and file limits vary; check the recipient’s instructions. Compression cannot fix an out-of-focus photo. Check all pages after compression, and only share documents you have permission to share."
+  "termsBody": "The guides and practice images are original examples, not official forms or legal or immigration advice. This independent app is not affiliated with any government, school or visa office. Requirements and file limits vary; check the recipient’s instructions. Compression cannot fix an out-of-focus photo. Check all pages after compression, and only share documents you have permission to share.",
+  "begin": "Start a PDF",
+  "sourceQuestion": "Where are your pages?",
+  "proTitle": "Explore Pro",
+  "proUnavailable": "Purchases aren’t available yet. You can keep using the free features.",
+  "continueFree": "Continue for free",
+  "proLoading": "Checking availability…",
+  "proError": "Could not open the store. You can keep using the app.",
+  "proBilling": "One-time purchase. No automatic renewal.",
+  "proBuy": "Continue with {price}",
+  "@proBuy": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

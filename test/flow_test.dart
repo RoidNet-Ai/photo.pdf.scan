@@ -44,8 +44,9 @@ void main() {
             '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
           );
     for (final (family, file) in [
-      ('NotoArabic', File('assets/fonts/NotoSansArabic-Regular.ttf')),
-      ('NotoArabic', File('assets/fonts/NotoSansArabic-Bold.ttf')),
+      ('Almarai', File('assets/fonts/Almarai-Regular.ttf')),
+      ('Almarai', File('assets/fonts/Almarai-Bold.ttf')),
+      ('Almarai', File('assets/fonts/Almarai-ExtraBold.ttf')),
       ('NotoLatin', File('assets/fonts/NotoSans-Regular.ttf')),
       ('NotoLatin', File('assets/fonts/NotoSans-Bold.ttf')),
       if (icons != null && icons.existsSync()) ('MaterialIcons', icons),
@@ -85,7 +86,18 @@ void main() {
       final privacyLine = find.text('على جهازك فقط. لا رفع للملفات ولا حساب.');
       expect(privacyLine, findsOneWidget);
       expect(Directionality.of(t.element(privacyLine)), TextDirection.rtl);
+      expect(
+        Theme.of(
+          t.element(find.byType(Scaffold).first),
+        ).textTheme.headlineMedium?.fontFamily,
+        'Almarai',
+      );
+      expect(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'), findsNothing);
+      expect(find.text('اختيار الصور'), findsNothing);
+      expect(find.byType(FilledButton), findsOneWidget);
       await t.runAsync(() => shot(t, 'scanner-home-ar.png'));
+      await t.tap(find.text('ابدأ إنشاء الملف'));
+      await t.pumpAndSettle();
       await t.tap(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'));
       final guide = find.text('السعودية · تجديد الإقامة');
       await until(t, guide);
@@ -136,6 +148,35 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('حفظ ملف PDF'), findsOneWidget);
       expect(find.text('مشاركة ملف PDF'), findsOneWidget);
+      const dialog = MethodChannel('flutter_file_dialog');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(dialog, (call) async {
+        expect(call.method, 'saveFile');
+        return '/test/saved.pdf';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(dialog, null));
+      final pro = find.text('استكشف مزايا Pro');
+      expect(pro, findsNothing);
+      await t.runAsync(() async {
+        await t.tap(find.text('حفظ ملف PDF'));
+      });
+      await until(t, pro);
+      await t.ensureVisible(pro);
+      await t.tap(pro);
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          'الشراء غير متاح حالياً. يمكنك متابعة استخدام المزايا المجانية.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('متابعة بسعر'), findsNothing);
+      await t.runAsync(() => shot(t, 'scanner-pro-ar.png'));
+      await t.tap(find.text('تابع مجاناً'));
+      await t.pumpAndSettle();
+      expect(find.text('حفظ ملف PDF'), findsOneWidget);
+
       await t.tap(find.text('إنشاء ملف آخر'));
       await t.pumpAndSettle();
       await t.runAsync(() async {

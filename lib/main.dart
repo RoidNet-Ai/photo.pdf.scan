@@ -15,6 +15,7 @@ import 'draft.dart';
 import 'l10n/app_localizations.dart';
 import 'pdf_engine.dart';
 import 'ui_shared.dart';
+import 'pro.dart';
 
 void main() => runApp(const ProviderScope(child: ScannerApp()));
 
@@ -27,7 +28,12 @@ class ScannerApp extends ConsumerStatefulWidget {
 class _ScannerState extends ConsumerState<ScannerApp> {
   late final GoRouter router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const PickPage()),
+      GoRoute(path: '/', builder: (_, _) => const ScanHome()),
+      GoRoute(
+        path: '/pick',
+        builder: (_, s) =>
+            PickPage(adding: s.uri.queryParameters['add'] == 'yes'),
+      ),
       GoRoute(path: '/order', builder: (_, _) => const OrderPage()),
       GoRoute(path: '/cap', builder: (_, _) => const LimitPage()),
       GoRoute(
@@ -42,6 +48,7 @@ class _ScannerState extends ConsumerState<ScannerApp> {
             ? ExportPage(value: s.extra! as PreviewValue)
             : const PickPage(),
       ),
+      GoRoute(path: '/pro', builder: (_, _) => const ProPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/privacy',
@@ -115,8 +122,55 @@ class _ScannerState extends ConsumerState<ScannerApp> {
 void notice(BuildContext c, String text) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(text)));
 
+class ScanHome extends StatelessWidget {
+  const ScanHome({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final colors = Theme.of(context).colorScheme;
+    return FocusPage(
+      title: l.homeTitle,
+      icon: Icons.document_scanner_outlined,
+      description: l.intro,
+      actions: [
+        FilledButton.icon(
+          onPressed: () => context.push('/pick'),
+          icon: const Icon(Icons.arrow_forward),
+          label: Text(l.begin),
+        ),
+      ],
+      children: [
+        Card(
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          color: colors.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(Icons.lock_outline, color: colors.onSecondaryContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l.privateLine,
+                    style: TextStyle(
+                      color: colors.onSecondaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class PickPage extends ConsumerStatefulWidget {
-  const PickPage({super.key});
+  const PickPage({super.key, this.adding = false});
+  final bool adding;
   @override
   ConsumerState<PickPage> createState() => _PickState();
 }
@@ -158,7 +212,13 @@ class _PickState extends ConsumerState<PickPage> {
       final invalid = await draft.add(files);
       if (!mounted) return;
       if (invalid > 0) notice(context, l.badPhotos);
-      if (ref.read(draftProvider).isNotEmpty) context.push('/order');
+      if (ref.read(draftProvider).isNotEmpty) {
+        if (widget.adding) {
+          context.pop();
+        } else {
+          context.push('/order');
+        }
+      }
     } catch (_) {
       if (mounted) notice(context, l.pickError);
     } finally {
@@ -170,46 +230,13 @@ class _PickState extends ConsumerState<PickPage> {
   Widget build(BuildContext context) {
     final l = context.l;
     final pages = ref.watch(draftProvider);
-    final colors = Theme.of(context).colorScheme;
     return FocusPage(
-      title: l.homeTitle,
-      icon: Icons.document_scanner_outlined,
+      title: l.sourceQuestion,
+      icon: Icons.image_search_outlined,
       eyebrow: l.step(1),
-      description: l.intro,
-      headerActions: [
-        IconButton(
-          tooltip: l.settings,
-          onPressed: busy ? null : () => context.push('/settings'),
-          icon: const Icon(Icons.settings_outlined),
-        ),
-      ],
       children: [
-        Card(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          color: colors.secondaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Icon(Icons.lock_outline, color: colors.onSecondaryContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l.privateLine,
-                    style: TextStyle(
-                      color: colors.onSecondaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
         if (busy) const LinearProgressIndicator(),
-        if (pages.isNotEmpty) ...[
+        if (!widget.adding && pages.isNotEmpty) ...[
           FilledButton(
             onPressed: busy ? null : () => context.push('/order'),
             child: Text(l.reorder),
@@ -232,13 +259,14 @@ class _PickState extends ConsumerState<PickPage> {
           label: Text(l.camera),
         ),
         const SizedBox(height: 20),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.article_outlined),
-          title: Text(l.guides),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: busy ? null : () => context.push('/guides'),
-        ),
+        if (!widget.adding && pages.isEmpty)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.article_outlined),
+            title: Text(l.guides),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: busy ? null : () => context.push('/guides'),
+          ),
       ],
     );
   }
@@ -259,7 +287,9 @@ class OrderPage extends ConsumerWidget {
       icon: Icons.reorder,
       actions: [
         TextButton.icon(
-          onPressed: () => context.pop(),
+          onPressed: pages.length >= PdfSettings.maxPages
+              ? null
+              : () => context.push('/pick?add=yes'),
           icon: const Icon(Icons.add),
           label: Text(l.add),
         ),
@@ -602,6 +632,7 @@ class ExportPage extends ConsumerStatefulWidget {
 
 class _ExportState extends ConsumerState<ExportPage> {
   bool busy = false;
+  bool didExport = false;
   late final String name =
       'RoidNet-${DateTime.now().millisecondsSinceEpoch}.pdf';
   Future<void> export({required bool share, Rect? anchor}) async {
@@ -613,12 +644,15 @@ class _ExportState extends ConsumerState<ExportPage> {
           .cacheExport(name, widget.value.result.bytes);
       if (!mounted) return;
       if (share) {
-        await SharePlus.instance.share(
+        final shared = await SharePlus.instance.share(
           ShareParams(
             files: [XFile(path, mimeType: 'application/pdf')],
             sharePositionOrigin: anchor,
           ),
         );
+        if (mounted && shared.status == ShareResultStatus.success) {
+          setState(() => didExport = true);
+        }
       } else {
         final result = await FlutterFileDialog.saveFile(
           params: SaveFileDialogParams(
@@ -628,7 +662,10 @@ class _ExportState extends ConsumerState<ExportPage> {
             localOnly: true,
           ),
         );
-        if (result != null && mounted) notice(context, l.saved);
+        if (result != null && mounted) {
+          setState(() => didExport = true);
+          notice(context, l.saved);
+        }
       }
     } catch (_) {
       if (mounted) notice(context, l.exportError);
@@ -646,6 +683,13 @@ class _ExportState extends ConsumerState<ExportPage> {
         title: l.export,
         description: l.exportIntro,
         icon: Icons.picture_as_pdf_outlined,
+        headerActions: [
+          IconButton(
+            tooltip: l.settings,
+            onPressed: busy ? null : () => context.push('/settings'),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
         children: [
           FilledButton.icon(
             onPressed: busy ? null : () => export(share: false),
@@ -669,6 +713,7 @@ class _ExportState extends ConsumerState<ExportPage> {
             ),
           ),
           const SizedBox(height: 20),
+          if (didExport) const PostValueOffer(),
           TextButton(
             onPressed: busy
                 ? null
@@ -764,6 +809,13 @@ class _GuidesState extends ConsumerState<GuidesPage> {
                 title: l.guidesTitle,
                 description: l.guidesBody,
                 icon: Icons.article_outlined,
+                headerActions: [
+                  IconButton(
+                    tooltip: l.settings,
+                    onPressed: () => context.push('/settings'),
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+                ],
                 children: [
                   for (final g in items)
                     ListTile(

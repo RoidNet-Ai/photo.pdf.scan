@@ -49,7 +49,7 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
   );
   return ThemeData(
     useMaterial3: true,
-    fontFamily: arabic ? 'NotoArabic' : null,
+    fontFamily: arabic ? 'Almarai' : null,
     fontFamilyFallback: const ['NotoLatin'],
     colorScheme: colors,
     scaffoldBackgroundColor: colors.surface,
