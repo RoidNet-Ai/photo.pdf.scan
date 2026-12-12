@@ -155,6 +155,13 @@ class Draft extends Notifier<List<String>> {
     state = next;
   }
 
+  Future<void> replacePage(int i, Uint8List bytes) async {
+    final path = state[i];
+    await File(path).writeAsBytes(bytes, flush: true);
+    _thumbs[path] = await compute(pageThumbnail, path);
+    state = [...state];
+  }
+
   Future<void> remove(int i) async {
     await File(state[i]).delete();
     _thumbs.remove(state[i]);

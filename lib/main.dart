@@ -35,6 +35,12 @@ class _ScannerState extends ConsumerState<ScannerApp> {
             PickPage(adding: s.uri.queryParameters['add'] == 'yes'),
       ),
       GoRoute(path: '/order', builder: (_, _) => const OrderPage()),
+      GoRoute(
+        path: '/edit/:index',
+        builder: (_, s) => PageEditorPage(
+          index: int.tryParse(s.pathParameters['index'] ?? '') ?? 0,
+        ),
+      ),
       GoRoute(path: '/cap', builder: (_, _) => const LimitPage()),
       GoRoute(
         path: '/preview',
@@ -458,7 +464,6 @@ class OrderPage extends ConsumerWidget {
     final l = context.l;
     final pages = ref.watch(draftProvider);
     final draft = ref.read(draftProvider.notifier);
-    final width = MediaQuery.sizeOf(context).width;
     return FocusPage(
       title: l.reorder,
       eyebrow: l.step(2),
@@ -509,6 +514,11 @@ class OrderPage extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
+                      tooltip: l.edit,
+                      onPressed: () => context.push('/edit/$index'),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                    ),
+                    IconButton(
                       tooltip: l.moveUp,
                       onPressed: index == 0
                           ? null
@@ -533,14 +543,6 @@ class OrderPage extends ConsumerWidget {
                       },
                       icon: const Icon(Icons.close, size: 19),
                     ),
-                    if (width >= 385)
-                      ReorderableDragStartListener(
-                        index: index,
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Icon(Icons.drag_handle),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -584,6 +586,221 @@ Future<bool> confirmClear(BuildContext context) async {
         ),
       ) ??
       false;
+}
+
+class PageEditorPage extends ConsumerStatefulWidget {
+  const PageEditorPage({super.key, required this.index});
+  final int index;
+  @override
+  ConsumerState<PageEditorPage> createState() => _EditorState();
+}
+
+class _EditorState extends ConsumerState<PageEditorPage> {
+  Uint8List? _bytes;
+  int _width = 1, _height = 1;
+  final _history = <(Uint8List, int, int)>[];
+  final _segments = <double>[];
+  double? _lastX, _lastY;
+  bool _busy = false;
+  bool _dirty = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final pages = ref.read(draftProvider);
+    if (widget.index < 0 || widget.index >= pages.length) return;
+    try {
+      final bytes = File(pages[widget.index]).readAsBytesSync();
+      final (w, h) = pageSize(bytes);
+      _bytes = bytes;
+      _width = w;
+      _height = h;
+    } catch (_) {
+      /* A page that cannot be read leaves the editor closed. */
+    }
+  }
+
+  Future<void> _rotate() async {
+    final bytes = _bytes;
+    if (bytes == null || _busy) return;
+    setState(() => _busy = true);
+    final next = await compute(rotateQuarter, bytes);
+    if (!mounted) return;
+    setState(() {
+      _history.add((bytes, _width, _height));
+      _bytes = next;
+      final swap = _width;
+      _width = _height;
+      _height = swap;
+      _segments.clear();
+      _dirty = true;
+      _busy = false;
+    });
+  }
+
+  void _undo() {
+    if (_busy) return;
+    if (_segments.isNotEmpty) {
+      setState(_segments.clear);
+      return;
+    }
+    if (_history.isEmpty) return;
+    final (bytes, w, h) = _history.removeLast();
+    setState(() {
+      _bytes = bytes;
+      _width = w;
+      _height = h;
+      _dirty = _history.isNotEmpty;
+    });
+  }
+
+  Future<void> _done() async {
+    final bytes = _bytes;
+    if (bytes == null || _busy) return;
+    if (!_dirty) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final next = _segments.isEmpty
+          ? bytes
+          : await compute(
+              eraseStrokes,
+              (bytes, List<double>.of(_segments), 0.055),
+            );
+      await ref.read(draftProvider.notifier).replacePage(widget.index, next);
+      if (mounted) Navigator.of(context).maybePop();
+    } catch (_) {
+      if (mounted) {
+        notice(context, context.l.exportError);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  void _track(Offset local, Size box) {
+    final x = (local.dx / box.width).clamp(0.0, 1.0);
+    final y = (local.dy / box.height).clamp(0.0, 1.0);
+    setState(() {
+      if (_lastX != null) _segments.addAll([_lastX!, _lastY!, x, y]);
+      _lastX = x;
+      _lastY = y;
+      _dirty = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final bytes = _bytes;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.editPage),
+        actions: [
+          IconButton(
+            tooltip: l.rotate,
+            onPressed: bytes == null || _busy ? null : _rotate,
+            icon: const Icon(Icons.rotate_90_degrees_cw_outlined),
+          ),
+          IconButton(
+            tooltip: l.undo,
+            onPressed: bytes == null || _busy ? null : _undo,
+            icon: const Icon(Icons.undo),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: bytes == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : Center(
+                        child: AspectRatio(
+                          aspectRatio: _width / _height,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: LayoutBuilder(
+                              builder: (context, box) => GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onPanStart: (d) {
+                                  _lastX = null;
+                                  _track(d.localPosition, box.biggest);
+                                },
+                                onPanUpdate: (d) =>
+                                    _track(d.localPosition, box.biggest),
+                                onPanEnd: (_) => setState(() {
+                                  _lastX = null;
+                                  _lastY = null;
+                                }),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.memory(bytes, fit: BoxFit.fill),
+                                    CustomPaint(
+                                      painter: _WhiteOutPainter(_segments),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l.editPageHint,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: bytes == null || _busy ? null : _done,
+                    child: Text(l.done),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WhiteOutPainter extends CustomPainter {
+  const _WhiteOutPainter(this.segments);
+  final List<double> segments;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (segments.length < 4) return;
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = (size.width * 0.055).clamp(6.0, 80.0)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i + 3 < segments.length; i += 4) {
+      canvas.drawLine(
+        Offset(segments[i] * size.width, segments[i + 1] * size.height),
+        Offset(segments[i + 2] * size.width, segments[i + 3] * size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WhiteOutPainter old) => old.segments.length != segments.length;
 }
 
 class PreviewValue {

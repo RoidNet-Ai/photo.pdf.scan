@@ -108,6 +108,35 @@ void main() {
     },
   );
 
+  test('page tools rotate a quarter and paint white over a stroke', () {
+    final dark = im.Image(width: 400, height: 600, numChannels: 3);
+    im.fill(dark, color: im.ColorRgb8(20, 20, 20));
+    final jpg = Uint8List.fromList(im.encodeJpg(dark, quality: 90));
+
+    final rotated = im.decodeJpg(rotateQuarter(jpg))!;
+    expect(rotated.width, 600);
+    expect(rotated.height, 400);
+
+    final erased = im.decodeJpg(
+      eraseStrokes((jpg, [0.2, 0.5, 0.8, 0.5], 0.06)),
+    )!;
+    expect(erased.width, 400);
+    final overStroke = erased.getPixel(200, 300);
+    expect(overStroke.r, greaterThan(240));
+    expect(overStroke.g, greaterThan(240));
+    final away = erased.getPixel(200, 40);
+    expect(away.r, lessThan(60));
+    expect(away.g, lessThan(60));
+
+    final file = File('${tmp.path}/page.jpg')..writeAsBytesSync(jpg);
+    final thumb = im.decodeJpg(pageThumbnail(file.path))!;
+    expect(thumb.width, lessThanOrEqualTo(160));
+    final (bytes, w, h) = loadPage(file.path);
+    expect(bytes, hasLength(jpg.length));
+    expect((w, h), (400, 600));
+    expect(PdfSettings.maxPages, 30);
+  });
+
   test('guide sample set paths resolve and have bilingual content', () {
     final guides =
         jsonDecode(File('assets/guides.json').readAsStringSync()) as List;

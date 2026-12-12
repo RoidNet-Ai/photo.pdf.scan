@@ -25,7 +25,7 @@ class PdfLimitException implements Exception {
 }
 
 abstract final class PdfSettings {
-  static const maxPages = 15;
+  static const maxPages = 30;
   static const sourceMaxEdge = 2700;
   static const inputMaxBytes = 28 * 1000 * 1000;
   static const maxPixels = 24 * 1000 * 1000;
@@ -91,6 +91,51 @@ Uint8List normalizePickedPage((String, String) paths) {
     PdfSettings.sourceMaxEdge,
   );
   File(paths.$2).writeAsBytesSync(_whiteJpeg(ready, 94), flush: true);
+  return _whiteJpeg(_resample(ready, 160), 82);
+}
+
+/// 90 degrees clockwise, keeping the page's pixels and quality.
+Uint8List rotateQuarter(Uint8List jpeg) =>
+    _whiteJpeg(im.copyRotate(_decode(jpeg), angle: 90), 94);
+
+/// Paints opaque white over the strokes. Strokes are [x0,y0,x1,y1,...] in 0..1.
+Uint8List eraseStrokes((Uint8List, List<double>, double) input) {
+  final (bytes, flat, radius) = input;
+  final page = _decode(bytes);
+  final thickness = (radius * page.width).round().clamp(4, 400);
+  final white = im.ColorRgb8(255, 255, 255);
+  for (var i = 0; i + 3 < flat.length; i += 4) {
+    im.drawLine(
+      page,
+      x1: (flat[i] * page.width).round(),
+      y1: (flat[i + 1] * page.height).round(),
+      x2: (flat[i + 2] * page.width).round(),
+      y2: (flat[i + 3] * page.height).round(),
+      color: white,
+      thickness: thickness,
+      antialias: true,
+    );
+  }
+  return _whiteJpeg(page, 92);
+}
+
+/// Pixel size from the JPEG header, without decoding the whole page.
+(int, int) pageSize(Uint8List bytes) {
+  final decoder = im.findDecoderForData(bytes);
+  final info = decoder?.startDecode(bytes);
+  if (info == null) throw const FormatException('Unreadable image');
+  return (info.width, info.height);
+}
+
+/// Page bytes plus the decoded size, for the editor's overlay geometry.
+(Uint8List, int, int) loadPage(String path) {
+  final bytes = File(path).readAsBytesSync();
+  final page = _decode(bytes);
+  return (bytes, page.width, page.height);
+}
+
+Uint8List pageThumbnail(String path) {
+  final ready = _decode(File(path).readAsBytesSync());
   return _whiteJpeg(_resample(ready, 160), 82);
 }
 

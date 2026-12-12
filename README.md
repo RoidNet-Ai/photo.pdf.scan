@@ -4,7 +4,8 @@ A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf
 
 ## Limits and privacy
 
-- Enter 0.1 to 25 MB (decimal, 1 MB = 1,000,000 bytes); select up to 15 pages. The finished PDF is measured before preview or export. If the cap is not achievable at the lowest supported preset, raise it or remove pages rather than receiving an oversized PDF.
+- Edit any page before exporting: rotate it a quarter turn, or drag over a spot to paint it white and hide it, with undo. The edit is written into the page file, so the PDF carries it.
+- Enter 0.1 to 25 MB (decimal, 1 MB = 1,000,000 bytes); select up to 30 pages. The finished PDF is measured before preview or export. If the cap is not achievable at the lowest supported preset, raise it or remove pages rather than receiving an oversized PDF.
 - This is an image-to-PDF tool, not OCR or perspective correction. Preview and zoom in before exporting. A low cap cannot guarantee that poor source photos or fine print are readable.
 - The encoder handles JPEG and PNG data and strips source metadata when normalizing. Availability of other formats depends on the platform picker conversion. Mobile camera imports are temporary. Clear the draft to remove its working copies; other apps and destinations manage copies that you explicitly send there. A system photo picker may retrieve cloud-backed items you choose.
 - Six original guides contain 21 preparation steps and 15 fictional sample pages. The Saudi guides are examples, not attachment requirements. Confirm directly with [Absher / National Platform](https://my.gov.sa/en/services/112096), the [Ministry of Education](https://moe.gov.sa/en/education/education-in-ksa/registration), or the [Visa Platform](https://visa.mofa.gov.sa/Home/Index2), as applicable.

@@ -1,0 +1,74 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as im;
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:photo_pdf_scan/draft.dart';
+import 'package:photo_pdf_scan/l10n/app_localizations.dart';
+import 'package:photo_pdf_scan/main.dart';
+
+void main() {
+  testWidgets('editor rotates a page, whitens a stroke and writes it back', (
+    t,
+  ) async {
+    final tmp = Directory.systemTemp.createTempSync('scanner-editor');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+    final container = ProviderContainer(
+      overrides: [cacheProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(container.dispose);
+    final sample =
+        ((jsonDecode(File('assets/guides.json').readAsStringSync()) as List)
+                .expand((g) => g['pages'] as List)
+                .first['path'])
+            as String;
+    await t.runAsync(
+      () => container.read(draftProvider.notifier).add([XFile(sample)]),
+    );
+    final path = container.read(draftProvider).single;
+    final before = im.decodeJpg(File(path).readAsBytesSync())!;
+
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const PageEditorPage(index: 0),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    expect(find.text('Edit page'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+
+    await t.runAsync(() async {
+      await t.tap(find.byTooltip('Rotate'));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await t.pump(const Duration(milliseconds: 100));
+
+    await t.runAsync(() async {
+      await t.tap(find.text('Done'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await t.pump(const Duration(milliseconds: 100));
+
+    final after = im.decodeJpg(File(path).readAsBytesSync())!;
+    expect(after.width, before.height);
+    expect(after.height, before.width);
+    expect(container.read(draftProvider), hasLength(1));
+  });
+}

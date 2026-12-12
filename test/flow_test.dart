@@ -113,6 +113,49 @@ void main() {
       await t.tap(find.byTooltip('نقل لأسفل').first);
       await t.pumpAndSettle();
       expect(container.read(draftProvider), [order[1], order[0], order[2]]);
+      await t.tap(find.byTooltip('تعديل').first);
+      for (var i = 0; i < 60; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await t.pump(const Duration(milliseconds: 40));
+        if (find.text('تعديل الصفحة').evaluate().isNotEmpty &&
+            find.byType(CircularProgressIndicator).evaluate().isEmpty) {
+          break;
+        }
+      }
+      expect(find.text('تعديل الصفحة'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await t.runAsync(() async {
+        await t.tap(find.byTooltip('تدوير'));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      for (var i = 0; i < 40; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await t.pump(const Duration(milliseconds: 40));
+        final done = find.ancestor(
+          of: find.text('تم'),
+          matching: find.byType(FilledButton),
+        );
+        if (done.evaluate().isNotEmpty &&
+            t.widget<FilledButton>(done).onPressed != null) {
+          break;
+        }
+      }
+      await t.pump(const Duration(milliseconds: 100));
+      await t.runAsync(() => shot(t, 'scanner-editor-ar.png'));
+      await t.runAsync(() async {
+        await t.tap(find.text('تم'));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+        if (find.text('رتّب الصفحات').evaluate().isNotEmpty) break;
+      }
+      expect(find.text('رتّب الصفحات'), findsOneWidget);
+      expect(container.read(draftProvider), hasLength(3));
       await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 150)),
       );
