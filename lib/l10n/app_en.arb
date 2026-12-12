@@ -1,0 +1,107 @@
+{
+  "@@locale": "en",
+  "brand": "ROIDNET",
+  "settings": "Settings",
+  "arabic": "العربية",
+  "english": "English",
+  "language": "Language",
+  "privacy": "App privacy",
+  "terms": "Terms and disclaimer",
+  "developer": "Made by RoidNet",
+  "fullTerms": "Open RoidNet terms in a browser",
+  "portfolioPrivacy": "Open general RoidNet policy in a browser",
+  "cannotOpen": "Could not open the link.",
+  "cancel": "Cancel",
+  "done": "Done",
+  "next": "Next",
+  "tryAgain": "Try again",
+  "homeTitle": "Turn photos into a PDF",
+  "intro": "Arrange your pages, choose a size limit, then check the result before you save.",
+  "privateLine": "On this device. No uploads or account.",
+  "start": "Choose photos",
+  "camera": "Take a photo",
+  "guides": "Paperwork guides and samples",
+  "step": "STEP {n} OF 4",
+  "@step": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reorder": "Put the pages in order",
+  "reorderIntro": "Drag a page, or use the up and down arrows.",
+  "page": "Page {n}",
+  "@page": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "remove": "Remove page",
+  "add": "Add pages",
+  "empty": "Add at least one page to continue.",
+  "chooseLimit": "Choose a file size limit",
+  "capIntro": "Match the recipient’s upload limit. You can enter your own number.",
+  "mb": "{n} MB",
+  "@mb": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "capLabel": "Size limit in MB",
+  "badCap": "Enter a number from 0.1 to 25 MB.",
+  "create": "Create a preview",
+  "working": "Making your PDF on this device…",
+  "tooSmall": "This limit is too low at the minimum quality setting. Raise the limit or remove pages.",
+  "renderError": "Could not make a PDF. Check the pages and try again.",
+  "preview": "Check the result",
+  "previewIntro": "Tap a page to zoom. Check dates, ID numbers, signatures and fine print.",
+  "ofCap": "{actual} MB of {cap} MB maximum",
+  "@ofCap": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "cap": {
+        "type": "String"
+      }
+    }
+  },
+  "lowQuality": "High compression. If a detail is hard to read, go back and raise the size limit.",
+  "readable": "I’ve checked that the pages are readable",
+  "export": "Save or share",
+  "exportIntro": "Choose where the file goes. Saving or sharing to a cloud destination is your choice.",
+  "save": "Save PDF",
+  "share": "Share PDF",
+  "saved": "PDF saved.",
+  "exportError": "Could not finish exporting. Try another destination.",
+  "newDocument": "Start another PDF",
+  "pageLimit": "You can include up to 15 pages per PDF.",
+  "badPhotos": "Some images could not be opened. Try a JPEG or PNG photo.",
+  "pickError": "Could not open the camera or photo picker. Check permissions or try the other option.",
+  "startOverTitle": "Clear these pages?",
+  "startOverBody": "Pages in this app will be cleared. Photos in your library won’t change.",
+  "clear": "Clear pages",
+  "clearDraft": "Clear this draft",
+  "clearError": "Could not clear the draft. Please try again.",
+  "guidesTitle": "Prepare your paperwork",
+  "guidesBody": "Examples, not official upload lists. Confirm what the recipient actually asks for.",
+  "sample": "Try these sample pages",
+  "useSample": "Keep draft",
+  "replaceSample": "Replace with sample pages",
+  "sampleConfirm": "Replace your current draft?",
+  "sampleLabel": "Practice only. No real records or official forms.",
+  "checklist": "Before scanning",
+  "sampleOrder": "Example page order",
+  "official": "Check official guidance",
+  "scanTips": "How to get a clear scan",
+  "tipsBody": "Use a plain, contrasting surface. Keep the phone parallel to the page. Leave all four corners visible. Turn off flash on glossy documents and use soft light from the side. Check tiny text and stamps at full zoom before you export.",
+  "privacyBody": "This version makes PDFs on your device and does not upload your photos or PDFs to RoidNet. No account is needed. The app keeps temporary working copies to prepare and share your file. Clear the draft when finished; saved copies and originals stay where you chose. A photo provider may fetch a cloud-only photo you select. The app opens the browser, Files or Share only when you choose those actions.",
+  "termsBody": "The guides and practice images are original examples, not official forms or legal or immigration advice. This independent app is not affiliated with any government, school or visa office. Requirements and file limits vary; check the recipient’s instructions. Compression cannot fix an out-of-focus photo. Check all pages after compression, and only share documents you have permission to share."
+}

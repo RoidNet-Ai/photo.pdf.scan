@@ -1,0 +1,850 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_file_dialog/flutter_file_dialog.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'app_config.dart';
+import 'draft.dart';
+import 'l10n/app_localizations.dart';
+import 'pdf_engine.dart';
+import 'ui_shared.dart';
+
+void main() => runApp(const ProviderScope(child: ScannerApp()));
+
+class ScannerApp extends ConsumerStatefulWidget {
+  const ScannerApp({super.key});
+  @override
+  ConsumerState<ScannerApp> createState() => _ScannerState();
+}
+
+class _ScannerState extends ConsumerState<ScannerApp> {
+  late final GoRouter router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const PickPage()),
+      GoRoute(path: '/order', builder: (_, _) => const OrderPage()),
+      GoRoute(path: '/cap', builder: (_, _) => const LimitPage()),
+      GoRoute(
+        path: '/preview',
+        builder: (_, s) => s.extra is PreviewValue
+            ? PreviewPage(value: s.extra! as PreviewValue)
+            : const PickPage(),
+      ),
+      GoRoute(
+        path: '/export',
+        builder: (_, s) => s.extra is PreviewValue
+            ? ExportPage(value: s.extra! as PreviewValue)
+            : const PickPage(),
+      ),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+      GoRoute(
+        path: '/privacy',
+        builder: (_, _) => const PolicyPage(terms: false),
+      ),
+      GoRoute(path: '/terms', builder: (_, _) => const PolicyPage(terms: true)),
+      GoRoute(path: '/guides', builder: (_, _) => const GuidesPage()),
+      GoRoute(
+        path: '/guide/:id',
+        builder: (_, s) => GuidesPage(id: s.pathParameters['id']),
+      ),
+    ],
+  );
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      ref.read(languageProvider.notifier).restore();
+      await recoverDraft();
+    });
+  }
+
+  Future<void> recoverDraft() async {
+    // Recover selections when Android temporarily killed the activity for Camera.
+    try {
+      final draft = ref.read(draftProvider.notifier);
+      // Only prune on startup, never when the user opens another route.
+      await draft.clearPriorSessions();
+      if (!mounted || !Platform.isAndroid) return;
+      final picker = ref.read(pickProvider);
+      final lost = await picker.retrieveLostData();
+      if (!mounted ||
+          lost.files == null ||
+          lost.files!.isEmpty ||
+          ref.read(draftProvider).isNotEmpty) {
+        return;
+      }
+      await draft.add(lost.files!);
+      if (mounted &&
+          ref.read(draftProvider).isNotEmpty &&
+          router.state.uri.path == '/') {
+        router.push('/order');
+      }
+    } catch (_) {
+      /* A clean start is still available. */
+    }
+  }
+
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = ref.watch(languageProvider);
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      locale: Locale(locale),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: buildTheme(Brightness.light, arabic: locale == 'ar'),
+      darkTheme: buildTheme(Brightness.dark, arabic: locale == 'ar'),
+      routerConfig: router,
+    );
+  }
+}
+
+void notice(BuildContext c, String text) =>
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(text)));
+
+class PickPage extends ConsumerStatefulWidget {
+  const PickPage({super.key});
+  @override
+  ConsumerState<PickPage> createState() => _PickState();
+}
+
+class _PickState extends ConsumerState<PickPage> {
+  bool busy = false;
+  Future<void> pick(bool camera) async {
+    final draft = ref.read(draftProvider.notifier);
+    final remain = PdfSettings.maxPages - ref.read(draftProvider).length;
+    if (remain <= 0) {
+      notice(context, context.l.pageLimit);
+      return;
+    }
+    final l = context.l;
+    setState(() => busy = true);
+    try {
+      final picker = ref.read(pickProvider);
+      final maxEdge = PdfSettings.sourceMaxEdge.toDouble();
+      final List<XFile> files;
+      if (camera) {
+        final x = await picker.pickImage(
+          source: ImageSource.camera,
+          maxWidth: maxEdge,
+          maxHeight: maxEdge,
+          imageQuality: 96,
+          requestFullMetadata: false,
+        );
+        files = [?x];
+      } else {
+        files = await picker.pickMultiImage(
+          limit: remain,
+          maxWidth: maxEdge,
+          maxHeight: maxEdge,
+          imageQuality: 96,
+          requestFullMetadata: false,
+        );
+      }
+      if (!mounted || files.isEmpty) return;
+      final invalid = await draft.add(files);
+      if (!mounted) return;
+      if (invalid > 0) notice(context, l.badPhotos);
+      if (ref.read(draftProvider).isNotEmpty) context.push('/order');
+    } catch (_) {
+      if (mounted) notice(context, l.pickError);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final pages = ref.watch(draftProvider);
+    final colors = Theme.of(context).colorScheme;
+    return FocusPage(
+      title: l.homeTitle,
+      icon: Icons.document_scanner_outlined,
+      eyebrow: l.step(1),
+      description: l.intro,
+      headerActions: [
+        IconButton(
+          tooltip: l.settings,
+          onPressed: busy ? null : () => context.push('/settings'),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ],
+      children: [
+        Card(
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          color: colors.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(Icons.lock_outline, color: colors.onSecondaryContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l.privateLine,
+                    style: TextStyle(
+                      color: colors.onSecondaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        if (busy) const LinearProgressIndicator(),
+        if (pages.isNotEmpty) ...[
+          FilledButton(
+            onPressed: busy ? null : () => context.push('/order'),
+            child: Text(l.reorder),
+          ),
+          const SizedBox(height: 10),
+        ],
+        FilledButton.tonalIcon(
+          onPressed: busy || pages.length >= PdfSettings.maxPages
+              ? null
+              : () => pick(false),
+          icon: const Icon(Icons.photo_library_outlined),
+          label: Text(l.start),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: busy || pages.length >= PdfSettings.maxPages
+              ? null
+              : () => pick(true),
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: Text(l.camera),
+        ),
+        const SizedBox(height: 20),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.article_outlined),
+          title: Text(l.guides),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: busy ? null : () => context.push('/guides'),
+        ),
+      ],
+    );
+  }
+}
+
+class OrderPage extends ConsumerWidget {
+  const OrderPage({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final pages = ref.watch(draftProvider);
+    final draft = ref.read(draftProvider.notifier);
+    final width = MediaQuery.sizeOf(context).width;
+    return FocusPage(
+      title: l.reorder,
+      eyebrow: l.step(2),
+      description: pages.isEmpty ? l.empty : l.reorderIntro,
+      icon: Icons.reorder,
+      actions: [
+        TextButton.icon(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.add),
+          label: Text(l.add),
+        ),
+        FilledButton(
+          onPressed: pages.isEmpty ? null : () => context.push('/cap'),
+          child: Text(l.next),
+        ),
+      ],
+      children: [
+        ReorderableListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          itemCount: pages.length,
+          onReorderItem: draft.move,
+          itemBuilder: (context, index) {
+            final path = pages[index];
+            return Card(
+              key: ValueKey(path),
+              elevation: 0,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.file(
+                    File(path),
+                    width: 39,
+                    height: 49,
+                    cacheWidth: 110,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                title: Text(l.page(index + 1)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l.moveUp,
+                      onPressed: index == 0
+                          ? null
+                          : () => draft.move(index, index - 1),
+                      icon: const Icon(Icons.arrow_upward, size: 18),
+                    ),
+                    IconButton(
+                      tooltip: l.moveDown,
+                      onPressed: index == pages.length - 1
+                          ? null
+                          : () => draft.move(index, index + 1),
+                      icon: const Icon(Icons.arrow_downward, size: 18),
+                    ),
+                    IconButton(
+                      tooltip: l.remove,
+                      onPressed: () async {
+                        try {
+                          await draft.remove(index);
+                        } catch (_) {
+                          if (context.mounted) notice(context, l.clearError);
+                        }
+                      },
+                      icon: const Icon(Icons.close, size: 19),
+                    ),
+                    if (width >= 385)
+                      ReorderableDragStartListener(
+                        index: index,
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(Icons.drag_handle),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        if (pages.isNotEmpty)
+          TextButton(
+            onPressed: () async {
+              if (!await confirmClear(context)) return;
+              try {
+                await draft.clear();
+              } catch (_) {
+                if (context.mounted) notice(context, l.clearError);
+              }
+            },
+            child: Text(l.clearDraft),
+          ),
+      ],
+    );
+  }
+}
+
+Future<bool> confirmClear(BuildContext context) async {
+  final l = context.l;
+  return await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.startOverTitle),
+          content: Text(l.startOverBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.clear),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
+class PreviewValue {
+  const PreviewValue(this.result, this.cap);
+  final PdfResult result;
+  final double cap;
+}
+
+class LimitPage extends ConsumerStatefulWidget {
+  const LimitPage({super.key});
+  @override
+  ConsumerState<LimitPage> createState() => _LimitState();
+}
+
+class _LimitState extends ConsumerState<LimitPage> {
+  final cap = TextEditingController(text: '2');
+  bool busy = false;
+  String? error;
+  @override
+  void dispose() {
+    cap.dispose();
+    super.dispose();
+  }
+
+  Future<void> create() async {
+    final l = context.l;
+    final target = parseLimit(cap.text);
+    if (target == null) {
+      setState(() => error = l.badCap);
+      return;
+    }
+    final pages = ref.read(draftProvider);
+    if (pages.isEmpty) {
+      notice(context, l.empty);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      error = null;
+      busy = true;
+    });
+    try {
+      final result = await compute(
+        makeCappedPdf,
+        ScanInput(pages, (target * PdfSettings.mbBytes).round()),
+      );
+      if (mounted) {
+        context.push('/preview', extra: PreviewValue(result, target));
+      }
+    } on PdfLimitException {
+      if (mounted) setState(() => error = l.tooSmall);
+    } catch (_) {
+      if (mounted) setState(() => error = l.renderError);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return PopScope(
+      canPop: !busy,
+      child: FocusPage(
+        title: l.chooseLimit,
+        eyebrow: l.step(3),
+        description: l.capIntro,
+        icon: Icons.data_usage_outlined,
+        actions: [
+          FilledButton(onPressed: busy ? null : create, child: Text(l.create)),
+        ],
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final n in [1, 2, 5, 10])
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () => setState(() {
+                          cap.text = '$n';
+                          error = null;
+                        }),
+                  child: Text(l.mb(n)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: cap,
+            enabled: !busy,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            maxLength: 7,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: l.capLabel,
+              counterText: '',
+            ),
+            onChanged: (_) {
+              if (error != null) setState(() => error = null);
+            },
+            onSubmitted: (_) {
+              if (!busy) create();
+            },
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ),
+          if (busy) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            Text(l.working),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class PreviewPage extends StatefulWidget {
+  const PreviewPage({super.key, required this.value});
+  final PreviewValue value;
+  @override
+  State<PreviewPage> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<PreviewPage> {
+  bool checked = false;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final result = widget.value.result;
+    final f = NumberFormat(
+      '0.###',
+      Localizations.localeOf(context).languageCode,
+    );
+    return FocusPage(
+      title: l.preview,
+      eyebrow: l.step(4),
+      description: l.previewIntro,
+      icon: Icons.preview_outlined,
+      actions: [
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(l.readable),
+          value: checked,
+          onChanged: (v) => setState(() => checked = v ?? false),
+        ),
+        FilledButton(
+          onPressed: !checked
+              ? null
+              : () => context.push('/export', extra: widget.value),
+          child: Text(l.export),
+        ),
+      ],
+      children: [
+        Text(
+          l.ofCap(
+            f.format(result.bytes.length / PdfSettings.mbBytes),
+            f.format(widget.value.cap),
+          ),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        if (result.heavyCompression)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(l.lowQuality),
+          ),
+        const SizedBox(height: 12),
+        for (final (i, bytes) in result.pages.indexed)
+          Card(
+            elevation: 0,
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Image.memory(
+                bytes,
+                width: 42,
+                height: 52,
+                fit: BoxFit.contain,
+                cacheWidth: 134,
+              ),
+              title: Text(l.page(i + 1)),
+              trailing: const Icon(Icons.zoom_in),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: Text(l.page(i + 1))),
+                    body: SafeArea(
+                      child: SizedBox.expand(
+                        child: InteractiveViewer(
+                          maxScale: 6,
+                          child: Center(
+                            child: Image.memory(bytes, fit: BoxFit.contain),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class ExportPage extends ConsumerStatefulWidget {
+  const ExportPage({super.key, required this.value});
+  final PreviewValue value;
+  @override
+  ConsumerState<ExportPage> createState() => _ExportState();
+}
+
+class _ExportState extends ConsumerState<ExportPage> {
+  bool busy = false;
+  late final String name =
+      'RoidNet-${DateTime.now().millisecondsSinceEpoch}.pdf';
+  Future<void> export({required bool share, Rect? anchor}) async {
+    final l = context.l;
+    setState(() => busy = true);
+    try {
+      final path = await ref
+          .read(draftProvider.notifier)
+          .cacheExport(name, widget.value.result.bytes);
+      if (!mounted) return;
+      if (share) {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(path, mimeType: 'application/pdf')],
+            sharePositionOrigin: anchor,
+          ),
+        );
+      } else {
+        final result = await FlutterFileDialog.saveFile(
+          params: SaveFileDialogParams(
+            sourceFilePath: path,
+            fileName: name,
+            mimeTypesFilter: ['application/pdf'],
+            localOnly: true,
+          ),
+        );
+        if (result != null && mounted) notice(context, l.saved);
+      }
+    } catch (_) {
+      if (mounted) notice(context, l.exportError);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return PopScope(
+      canPop: !busy,
+      child: FocusPage(
+        title: l.export,
+        description: l.exportIntro,
+        icon: Icons.picture_as_pdf_outlined,
+        children: [
+          FilledButton.icon(
+            onPressed: busy ? null : () => export(share: false),
+            icon: const Icon(Icons.save_alt),
+            label: Text(l.save),
+          ),
+          const SizedBox(height: 10),
+          Builder(
+            builder: (button) => OutlinedButton.icon(
+              onPressed: busy
+                  ? null
+                  : () {
+                      final render = button.findRenderObject();
+                      final anchor = render is RenderBox && render.hasSize
+                          ? render.localToGlobal(Offset.zero) & render.size
+                          : null;
+                      export(share: true, anchor: anchor);
+                    },
+              icon: const Icon(Icons.share_outlined),
+              label: Text(l.share),
+            ),
+          ),
+          const SizedBox(height: 20),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    if (!await confirmClear(context) || !context.mounted) {
+                      return;
+                    }
+                    setState(() => busy = true);
+                    try {
+                      await ref.read(draftProvider.notifier).clear();
+                      if (context.mounted) context.go('/');
+                    } catch (_) {
+                      if (context.mounted) notice(context, l.clearError);
+                    } finally {
+                      if (mounted) setState(() => busy = false);
+                    }
+                  },
+            child: Text(l.newDocument),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class GuidesPage extends ConsumerStatefulWidget {
+  const GuidesPage({super.key, this.id});
+  final String? id;
+  @override
+  ConsumerState<GuidesPage> createState() => _GuidesState();
+}
+
+class _GuidesState extends ConsumerState<GuidesPage> {
+  bool busy = false;
+  Future<void> sample(Guide guide) async {
+    final l = context.l;
+    if (ref.read(draftProvider).isNotEmpty) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.sampleConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.useSample),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.replaceSample),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
+    setState(() => busy = true);
+    try {
+      await ref.read(draftProvider.notifier).replaceWith(guide);
+      if (mounted) {
+        context.go('/');
+        context.push('/order');
+      }
+    } catch (_) {
+      if (mounted) notice(context, l.badPhotos);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final key = ar ? 'ar' : 'en';
+    return ref
+        .watch(guidesProvider)
+        .when(
+          loading: () =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (_, _) => FocusPage(
+            title: l.guidesTitle,
+            children: [
+              TextButton(
+                onPressed: () => ref.invalidate(guidesProvider),
+                child: Text(l.tryAgain),
+              ),
+            ],
+          ),
+          data: (items) {
+            final item = items.where((g) => g.id == widget.id).firstOrNull;
+            if (item == null) {
+              return FocusPage(
+                title: l.guidesTitle,
+                description: l.guidesBody,
+                icon: Icons.article_outlined,
+                children: [
+                  for (final g in items)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.folder_open),
+                      title: Text(g.label(ar)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/guide/${g.id}'),
+                    ),
+                  const SizedBox(height: 18),
+                  Text(
+                    l.scanTips,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(l.tipsBody),
+                ],
+              );
+            }
+            return PopScope(
+              canPop: !busy,
+              child: FocusPage(
+                title: item.label(ar),
+                description: l.guidesBody,
+                icon: Icons.topic_outlined,
+                actions: [
+                  FilledButton(
+                    onPressed: busy ? null : () => sample(item),
+                    child: Text(l.sample),
+                  ),
+                ],
+                children: [
+                  Text(
+                    l.checklist,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  for (final check in item.checks)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.check_circle_outline),
+                      title: Text(check[key] as String),
+                    ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l.sampleOrder,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  for (final (i, p) in item.pages.indexed)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(child: Text('${i + 1}')),
+                      title: Text(p[key] as String),
+                    ),
+                  Text(l.sampleLabel),
+                  if (item.url != null)
+                    TextButton.icon(
+                      onPressed: () async {
+                        final base = Uri.parse(item.url!);
+                        final uri = base.replace(
+                          queryParameters: {
+                            ...base.queryParameters,
+                            'utm_source': AppConfig.packageSuffix,
+                          },
+                        );
+                        bool opened = false;
+                        try {
+                          opened = await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
+                        } catch (_) {
+                          /* Link is optional. */
+                        }
+                        if (!opened && context.mounted) {
+                          notice(context, l.cannotOpen);
+                        }
+                      },
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(l.official),
+                    ),
+                ],
+              ),
+            );
+          },
+        );
+  }
+}

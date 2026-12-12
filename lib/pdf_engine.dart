@@ -1,0 +1,172 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as im;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+class ScanInput {
+  const ScanInput(this.paths, this.limit);
+  final List<String> paths;
+  final int limit;
+}
+
+class PdfResult {
+  const PdfResult(this.bytes, this.pages, this.heavyCompression);
+  final Uint8List bytes;
+  // Exact JPEGs embedded in the PDF, in the same page order.
+  final List<Uint8List> pages;
+  final bool heavyCompression;
+}
+
+class PdfLimitException implements Exception {
+  const PdfLimitException();
+}
+
+abstract final class PdfSettings {
+  static const maxPages = 15;
+  static const sourceMaxEdge = 2700;
+  static const inputMaxBytes = 28 * 1000 * 1000;
+  static const maxPixels = 24 * 1000 * 1000;
+  static const mbBytes = 1000 * 1000;
+  static const minMb = 0.1;
+  static const maxMb = 25.0;
+  // Order favours text detail over lowering resolution first.
+  static const profiles = [
+    (2400, 88),
+    (2400, 73),
+    (2100, 72),
+    (1800, 70),
+    (1600, 65),
+    (1450, 60),
+    (1300, 54),
+    (1200, 48),
+  ];
+}
+
+im.Image _decode(Uint8List bytes) {
+  final decoder = im.findDecoderForData(bytes);
+  if (decoder is! im.JpegDecoder && decoder is! im.PngDecoder) {
+    throw const FormatException('Unsupported image');
+  }
+  final info = decoder!.startDecode(bytes);
+  if (info == null || info.width * info.height > PdfSettings.maxPixels) {
+    throw const FormatException('Unreadable or oversized image');
+  }
+  final source = decoder.decodeFrame(0);
+  if (source == null) throw const FormatException('Unreadable image');
+  return im.bakeOrientation(source);
+}
+
+im.Image _resample(im.Image source, int maxEdge) {
+  if (math.max(source.width, source.height) <= maxEdge) return source;
+  return im.copyResize(
+    source,
+    width: source.width >= source.height ? maxEdge : null,
+    height: source.height > source.width ? maxEdge : null,
+    interpolation: im.Interpolation.average,
+  );
+}
+
+Uint8List _whiteJpeg(im.Image source, int quality) {
+  // Use an opaque white background for PNGs with transparency. Do not copy EXIF.
+  final rgb = im.Image(
+    width: source.width,
+    height: source.height,
+    numChannels: 3,
+  );
+  im.fill(rgb, color: im.ColorRgb8(255, 255, 255));
+  im.compositeImage(rgb, source);
+  return im.encodeJpg(rgb, quality: quality);
+}
+
+void normalizePickedPage((String, String) paths) {
+  final original = File(paths.$1);
+  if (original.lengthSync() > PdfSettings.inputMaxBytes) {
+    throw const FormatException('Image file too large');
+  }
+  final ready = _resample(
+    _decode(original.readAsBytesSync()),
+    PdfSettings.sourceMaxEdge,
+  );
+  File(paths.$2).writeAsBytesSync(_whiteJpeg(ready, 94), flush: true);
+}
+
+Future<PdfResult> _encodePdf(List<String> paths, int profile) async {
+  final (edge, quality) = PdfSettings.profiles[profile];
+  final pdf = pw.Document(creator: 'RoidNet', compress: true);
+  final jpegPages = <Uint8List>[];
+  final margin = const pw.EdgeInsets.all(12);
+  for (final path in paths) {
+    final source = _decode(File(path).readAsBytesSync());
+    final scaled = _resample(source, edge);
+    final jpeg = _whiteJpeg(scaled, quality);
+    jpegPages.add(jpeg);
+    final format = scaled.width > scaled.height
+        ? PdfPageFormat.a4.landscape
+        : PdfPageFormat.a4;
+    final image = pw.MemoryImage(jpeg);
+    pdf.addPage(
+      pw.Page(
+        pageFormat: format,
+        margin: margin,
+        build: (_) => pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain)),
+      ),
+    );
+  }
+  return PdfResult(await pdf.save(), jpegPages, profile >= 4);
+}
+
+Future<PdfResult> makeCappedPdf(ScanInput input) async {
+  if (input.paths.isEmpty ||
+      input.paths.length > PdfSettings.maxPages ||
+      input.limit < (PdfSettings.mbBytes * PdfSettings.minMb).round() ||
+      input.limit > PdfSettings.mbBytes * PdfSettings.maxMb) {
+    throw const FormatException('Invalid export request');
+  }
+  // Profile byte counts can vary by content. Every returned candidate is measured
+  // after writing the entire PDF; no output is ever estimated or padded.
+  final len = PdfSettings.profiles.length;
+  var first = 0;
+  var last = len - 1;
+  final high = await _encodePdf(input.paths, first);
+  if (high.bytes.length <= input.limit) return high;
+  var best = await _encodePdf(input.paths, last);
+  if (best.bytes.length > input.limit) throw const PdfLimitException();
+  while (last - first > 1) {
+    final mid = (first + last) ~/ 2;
+    final result = await _encodePdf(input.paths, mid);
+    if (result.bytes.length <= input.limit) {
+      best = result;
+      last = mid;
+    } else {
+      first = mid;
+    }
+  }
+  return best;
+}
+
+double? parseLimit(String text) {
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  var normalized = text
+      .trim()
+      .replaceAll('٫', '.')
+      .replaceAll(',', '.')
+      .replaceAll('،', '.');
+  for (var n = 0; n < 10; n++) {
+    normalized = normalized
+        .replaceAll(arabic[n], '$n')
+        .replaceAll(persian[n], '$n');
+  }
+  if (!RegExp(r'^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$').hasMatch(normalized)) {
+    return null;
+  }
+  final value = double.tryParse(normalized);
+  return value != null &&
+          value >= PdfSettings.minMb &&
+          value <= PdfSettings.maxMb
+      ? value
+      : null;
+}

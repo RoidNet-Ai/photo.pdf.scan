@@ -1,0 +1,221 @@
+[
+  {
+    "id": "iqama",
+    "en": "Saudi Arabia · Iqama renewal",
+    "ar": "السعودية · تجديد الإقامة",
+    "url": "https://my.gov.sa/en/services/112096",
+    "checks": [
+      {
+        "en": "Check which person and renewal service are listed in Absher before gathering anything.",
+        "ar": "تحقّق من اسم الشخص وخدمة التجديد المطلوبة في أبشر قبل تجهيز أي ملف."
+      },
+      {
+        "en": "Use the recipient’s requested document order. This example is for organizing your copies, not a list of attachments required by Absher.",
+        "ar": "اتّبع ترتيب المستندات الذي تطلبه الجهة المستلمة. هذا المثال لترتيب نسخك، وليس قائمة مرفقات مطلوبة في أبشر."
+      },
+      {
+        "en": "If the recipient explicitly asks for a residence card, check whether they want both sides.",
+        "ar": "إذا طلبت الجهة صورة بطاقة الإقامة صراحةً، فتحقّق مما إذا كانت تريد الوجهين."
+      },
+      {
+        "en": "Do not photograph payment or account details unless necessary for that request.",
+        "ar": "لا تصوّر بيانات الدفع أو الحساب إلا عند الحاجة إليها لهذا الطلب."
+      }
+    ],
+    "pages": [
+      {
+        "en": "Residency reference",
+        "ar": "مرجع الإقامة",
+        "path": "assets/samples/iqama-1.jpg"
+      },
+      {
+        "en": "Passport reference",
+        "ar": "مرجع جواز السفر",
+        "path": "assets/samples/iqama-2.jpg"
+      },
+      {
+        "en": "Your renewal notes",
+        "ar": "ملاحظات التجديد",
+        "path": "assets/samples/iqama-3.jpg"
+      }
+    ]
+  },
+  {
+    "id": "school",
+    "en": "Saudi Arabia · New school registration",
+    "ar": "السعودية · تسجيل طالب مستجد",
+    "url": "https://moe.gov.sa/en/education/education-in-ksa/registration",
+    "checks": [
+      {
+        "en": "Check the school’s registration instructions and the correct intake year.",
+        "ar": "راجع تعليمات التسجيل في المدرسة وسنة الالتحاق الصحيحة."
+      },
+      {
+        "en": "If the school asks for a birth record, check that the child’s name and date are sharp.",
+        "ar": "إذا طلبت المدرسة وثيقة ميلاد، فتأكد من وضوح اسم الطفل وتاريخه."
+      },
+      {
+        "en": "Keep guardian documents and student documents separate if the form has separate fields.",
+        "ar": "افصل وثائق وليّ الأمر عن وثائق الطالب إذا كانت خانات النموذج منفصلة."
+      },
+      {
+        "en": "Ask the school which files it needs before including sensitive medical information.",
+        "ar": "اسأل المدرسة عن الملفات المطلوبة قبل إدراج معلومات طبية حسّاسة."
+      }
+    ],
+    "pages": [
+      {
+        "en": "Student record example",
+        "ar": "مثال لسجل الطالب",
+        "path": "assets/samples/school-1.jpg"
+      },
+      {
+        "en": "Guardian reference",
+        "ar": "مرجع وليّ الأمر",
+        "path": "assets/samples/school-2.jpg"
+      },
+      {
+        "en": "Your school notes",
+        "ar": "ملاحظات التسجيل",
+        "path": "assets/samples/school-3.jpg"
+      }
+    ]
+  },
+  {
+    "id": "visa",
+    "en": "Saudi Arabia · Family visit file",
+    "ar": "السعودية · ملف زيارة عائلية",
+    "url": "https://visa.mofa.gov.sa/Home/Index2",
+    "checks": [
+      {
+        "en": "Confirm the visa route and recipient before using a checklist.",
+        "ar": "حدّد مسار التأشيرة والجهة المستلمة قبل استخدام أي قائمة."
+      },
+      {
+        "en": "If a passport image is requested, check the name, expiry date and the small lines at the bottom.",
+        "ar": "عند طلب صورة الجواز، راجع الاسم وتاريخ الانتهاء والسطور الصغيرة أسفل الصفحة."
+      },
+      {
+        "en": "If the recipient asks for proof of relationship, keep translations separate unless instructed otherwise.",
+        "ar": "إذا طُلب إثبات صلة القرابة، فاجعل الترجمات منفصلة ما لم توجّهك الجهة إلى غير ذلك."
+      },
+      {
+        "en": "Keep the relevant invitation or application reference visible when requested.",
+        "ar": "أظهر مرجع الدعوة أو الطلب المعني عند طلبه."
+      }
+    ],
+    "pages": [
+      {
+        "en": "Visitor passport reference",
+        "ar": "مرجع جواز الزائر",
+        "path": "assets/samples/visa-1.jpg"
+      },
+      {
+        "en": "Relationship reference",
+        "ar": "مرجع صلة القرابة",
+        "path": "assets/samples/visa-2.jpg"
+      },
+      {
+        "en": "Application notes",
+        "ar": "ملاحظات الطلب",
+        "path": "assets/samples/visa-3.jpg"
+      }
+    ]
+  },
+  {
+    "id": "employer",
+    "en": "Employee onboarding file",
+    "ar": "ملف الالتحاق بالعمل",
+    "url": null,
+    "checks": [
+      {
+        "en": "Ask HR which pages need signatures and which need copies only.",
+        "ar": "اسأل الموارد البشرية عن الصفحات التي تحتاج توقيعاً وتلك التي تحتاج نسخة فقط."
+      },
+      {
+        "en": "Do not include extra pages with personal information.",
+        "ar": "لا تُرفق صفحات إضافية تحتوي معلومات شخصية."
+      },
+      {
+        "en": "Keep each requested file separate if HR lists separate fields.",
+        "ar": "افصل كل ملف مطلوب إذا حدّدت جهة العمل خانات منفصلة."
+      }
+    ],
+    "pages": [
+      {
+        "en": "My onboarding checklist",
+        "ar": "قائمة التحاقي بالعمل",
+        "path": "assets/samples/employer-1.jpg"
+      },
+      {
+        "en": "Signed page reference",
+        "ar": "مرجع الصفحة الموقّعة",
+        "path": "assets/samples/employer-2.jpg"
+      }
+    ]
+  },
+  {
+    "id": "expense",
+    "en": "Expense reimbursement",
+    "ar": "ملف استرداد المصروفات",
+    "url": null,
+    "checks": [
+      {
+        "en": "Arrange receipts in date order unless your team asks for something else.",
+        "ar": "رتّب الإيصالات حسب التاريخ ما لم يطلب فريقك غير ذلك."
+      },
+      {
+        "en": "Show the vendor, date, total and currency.",
+        "ar": "أظهر اسم البائع والتاريخ والإجمالي والعملة."
+      },
+      {
+        "en": "Keep the payment method and unrelated transactions out of the file if they are not requested.",
+        "ar": "لا تُرفق بيانات طريقة الدفع أو معاملات أخرى إذا لم تُطلب."
+      }
+    ],
+    "pages": [
+      {
+        "en": "Expense notes",
+        "ar": "ملاحظات المصروف",
+        "path": "assets/samples/expense-1.jpg"
+      },
+      {
+        "en": "Receipt example",
+        "ar": "مثال لإيصال",
+        "path": "assets/samples/expense-2.jpg"
+      }
+    ]
+  },
+  {
+    "id": "rental",
+    "en": "Rental handover",
+    "ar": "ملف استلام أو تسليم المسكن",
+    "url": null,
+    "checks": [
+      {
+        "en": "Give each room its own labeled section if you have several pages.",
+        "ar": "ضع عنواناً لكل غرفة إذا كان لديك عدة صفحات."
+      },
+      {
+        "en": "Keep condition notes factual and avoid including other people’s possessions.",
+        "ar": "دوّن حالة المكان كما هي وتجنّب تصوير ممتلكات الآخرين."
+      },
+      {
+        "en": "Keep the original resolution photos separately for your own records.",
+        "ar": "احتفظ بالصور الأصلية بدقّتها الكاملة في مكان منفصل لسجلك."
+      }
+    ],
+    "pages": [
+      {
+        "en": "Room condition notes",
+        "ar": "ملاحظات حالة الغرفة",
+        "path": "assets/samples/rental-1.jpg"
+      },
+      {
+        "en": "Handover notes",
+        "ar": "ملاحظات التسليم",
+        "path": "assets/samples/rental-2.jpg"
+      }
+    ]
+  }
+]

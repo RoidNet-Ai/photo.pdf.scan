@@ -1,0 +1,150 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:photo_pdf_scan/draft.dart';
+import 'package:photo_pdf_scan/main.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+const boundary = ValueKey('capture');
+Future<void> shot(WidgetTester t, String name) async {
+  if (!const bool.fromEnvironment('VISUAL_QA')) return;
+  final render = t.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+  final image = await render.toImage(pixelRatio: 1.55);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  File('/downloads/$name').writeAsBytesSync(png!.buffer.asUint8List());
+  image.dispose();
+}
+
+Future<void> until(WidgetTester t, Finder finder) async {
+  for (var i = 0; i < 180; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 35)),
+    );
+    await t.pump(const Duration(milliseconds: 100));
+    if (finder.evaluate().isNotEmpty) {
+      await t.pumpAndSettle();
+      return;
+    }
+  }
+  fail('Did not reach $finder');
+}
+
+void main() {
+  setUpAll(() async {
+    final root = Platform.environment['FLUTTER_ROOT'];
+    final icons = root == null
+        ? null
+        : File(
+            '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          );
+    for (final (family, file) in [
+      ('NotoArabic', File('assets/fonts/NotoSansArabic-Regular.ttf')),
+      ('NotoArabic', File('assets/fonts/NotoSansArabic-Bold.ttf')),
+      ('NotoLatin', File('assets/fonts/NotoSans-Regular.ttf')),
+      ('NotoLatin', File('assets/fonts/NotoSans-Bold.ttf')),
+      if (icons != null && icons.existsSync()) ('MaterialIcons', icons),
+    ]) {
+      final loader = FontLoader(family)
+        ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      await loader.load();
+    }
+  });
+
+  testWidgets(
+    'real Arabic sample flow: reorder, cap, PDF preview, confirm and clear draft',
+    (t) async {
+      final tmp = Directory.systemTemp.createTempSync('scanner-flow');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      t.binding.platformDispatcher.localeTestValue = const Locale('ar');
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
+      final container = ProviderContainer(
+        overrides: [cacheProvider.overrideWithValue(() async => tmp)],
+      );
+      addTearDown(container.dispose);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const RepaintBoundary(key: boundary, child: ScannerApp()),
+        ),
+      );
+      await t.pumpAndSettle();
+      final privacyLine = find.text('على جهازك فقط. لا رفع للملفات ولا حساب.');
+      expect(privacyLine, findsOneWidget);
+      expect(Directionality.of(t.element(privacyLine)), TextDirection.rtl);
+      await t.runAsync(() => shot(t, 'scanner-home-ar.png'));
+      await t.tap(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'));
+      final guide = find.text('السعودية · تجديد الإقامة');
+      await until(t, guide);
+      await t.tap(guide);
+      await t.pumpAndSettle();
+      final trySample = find.text('جرّب هذه الصفحات التوضيحية');
+      await t.runAsync(() async {
+        await t.tap(trySample);
+      });
+      await until(t, find.text('رتّب الصفحات'));
+      final order = [...container.read(draftProvider)];
+      expect(order, hasLength(3));
+      await t.tap(find.byTooltip('نقل لأسفل').first);
+      await t.pumpAndSettle();
+      expect(container.read(draftProvider), [order[1], order[0], order[2]]);
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await t.pumpAndSettle();
+      await t.runAsync(() => shot(t, 'scanner-order-ar.png'));
+      await t.tap(find.text('التالي'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), '0.01');
+      await t.tap(find.text('إنشاء معاينة'));
+      await t.pumpAndSettle();
+      expect(find.text('أدخل رقماً من 0.1 إلى 25 ميغابايت.'), findsOneWidget);
+      await t.enterText(find.byType(TextField), '٠٫٨');
+      await t.runAsync(() async {
+        await t.tap(find.text('إنشاء معاينة'));
+      });
+      await until(t, find.text('راجع النتيجة'));
+      final preview = t.widget<PreviewPage>(find.byType(PreviewPage));
+      expect(preview.value.result.bytes.length, lessThanOrEqualTo(800000));
+      expect(preview.value.result.pages, hasLength(3));
+      final export = find.text('حفظ أو مشاركة');
+      expect(
+        t
+            .widget<FilledButton>(
+              find.ancestor(of: export, matching: find.byType(FilledButton)),
+            )
+            .onPressed,
+        isNull,
+      );
+      await t.tap(find.byType(CheckboxListTile));
+      await t.pumpAndSettle();
+      await t.runAsync(() => shot(t, 'scanner-preview-ar.png'));
+      await t.tap(export);
+      await t.pumpAndSettle();
+      expect(find.text('حفظ ملف PDF'), findsOneWidget);
+      expect(find.text('مشاركة ملف PDF'), findsOneWidget);
+      await t.tap(find.text('إنشاء ملف آخر'));
+      await t.pumpAndSettle();
+      await t.runAsync(() async {
+        await t.tap(find.text('مسح الصفحات'));
+      });
+      await until(t, privacyLine);
+      expect(container.read(draftProvider), isEmpty);
+      expect(tmp.listSync(), isEmpty);
+      expect(t.takeException(), isNull);
+    },
+  );
+}

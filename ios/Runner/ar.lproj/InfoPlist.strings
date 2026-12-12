@@ -1,0 +1,3 @@
+CFBundleDisplayName = "تحويل الصور إلى PDF وضغطه";
+NSCameraUsageDescription = "التقط صورة لصفحة لإضافتها إلى ملف PDF على جهازك.";
+NSPhotoLibraryUsageDescription = "اختر الصور التي تريد إضافتها إلى ملف PDF.";

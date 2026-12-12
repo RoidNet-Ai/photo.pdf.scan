@@ -1,0 +1,276 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'app_config.dart';
+import 'l10n/app_localizations.dart';
+
+final prefsProvider = Provider<SharedPreferencesAsync>(
+  (ref) => SharedPreferencesAsync(),
+);
+final languageProvider = NotifierProvider<AppLanguage, String>(AppLanguage.new);
+
+class AppLanguage extends Notifier<String> {
+  @override
+  String build() =>
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'en'
+      ? 'en'
+      : 'ar';
+
+  Future<void> restore() async {
+    try {
+      final code = await ref.read(prefsProvider).getString(AppConfig.localeKey);
+      if (ref.mounted && (code == 'ar' || code == 'en')) state = code!;
+    } catch (_) {
+      // The current session remains usable without persistent settings.
+    }
+  }
+
+  Future<void> select(String code) async {
+    state = code;
+    try {
+      await ref.read(prefsProvider).setString(AppConfig.localeKey, code);
+    } catch (_) {
+      // Keep the user's language for this session.
+    }
+  }
+}
+
+extension L10n on BuildContext {
+  AppLocalizations get l => AppLocalizations.of(this)!;
+}
+
+ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
+  final colors = ColorScheme.fromSeed(
+    seedColor: AppConfig.seed,
+    brightness: brightness,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    fontFamily: arabic ? 'NotoArabic' : null,
+    fontFamilyFallback: const ['NotoLatin'],
+    colorScheme: colors,
+    scaffoldBackgroundColor: colors.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.surface,
+      scrolledUnderElevation: 0,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+    ),
+  );
+}
+
+class FocusPage extends StatelessWidget {
+  const FocusPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.eyebrow,
+    this.description,
+    this.actions,
+    this.headerActions,
+    this.icon,
+    this.back,
+  });
+  final String title;
+  final String? eyebrow, description;
+  final IconData? icon;
+  final List<Widget> children;
+  final List<Widget>? actions, headerActions;
+  final VoidCallback? back;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        leading: back == null ? null : BackButton(onPressed: back),
+        title: Text(context.l.brand, style: theme.textTheme.labelLarge),
+        actions: headerActions,
+      ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppConfig.pageWidth),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppConfig.pagePadding,
+                      16,
+                      AppConfig.pagePadding,
+                      24,
+                    ),
+                    children: [
+                      if (icon != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: IconBadge(icon!),
+                        ),
+                      if (eyebrow != null) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          eyebrow!,
+                          style: theme.textTheme.labelLarge!.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        style: theme.textTheme.headlineMedium!.copyWith(
+                          fontWeight: FontWeight.w800,
+                          height: 1.22,
+                        ),
+                      ),
+                      if (description != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          description!,
+                          style: theme.textTheme.bodyLarge!.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.48,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      ...children,
+                    ],
+                  ),
+                ),
+                if (actions != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppConfig.pagePadding,
+                      8,
+                      AppConfig.pagePadding,
+                      12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions!,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, {super.key});
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Icon(icon, color: colors.onPrimaryContainer, size: 26),
+    );
+  }
+}
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    return FocusPage(
+      title: l.settings,
+      icon: Icons.settings_outlined,
+      children: [
+        Text(l.language, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in [('ar', l.arabic), ('en', l.english)])
+              ChoiceChip(
+                label: Text(item.$2),
+                selected: ref.watch(languageProvider) == item.$1,
+                onSelected: (_) =>
+                    ref.read(languageProvider.notifier).select(item.$1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.lock_outline),
+          title: Text(l.privacy),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/privacy'),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.description_outlined),
+          title: Text(l.terms),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/terms'),
+        ),
+        const SizedBox(height: 12),
+        Text(l.developer, style: Theme.of(context).textTheme.labelLarge),
+      ],
+    );
+  }
+}
+
+class PolicyPage extends StatelessWidget {
+  const PolicyPage({super.key, required this.terms});
+  final bool terms;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return FocusPage(
+      title: terms ? l.terms : l.privacy,
+      icon: terms ? Icons.description_outlined : Icons.lock_outline,
+      children: [
+        Text(
+          terms ? l.termsBody : l.privacyBody,
+          style: Theme.of(context).textTheme.bodyLarge!.copyWith(height: 1.58),
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final uri = terms ? AppConfig.terms : AppConfig.portfolioPrivacy;
+            bool opened = false;
+            try {
+              opened = await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+            } catch (_) {
+              /* Leave the in-app copy available. */
+            }
+            if (!opened && context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(l.cannotOpen)));
+            }
+          },
+          icon: const Icon(Icons.open_in_new),
+          label: Text(terms ? l.fullTerms : l.portfolioPrivacy),
+        ),
+      ],
+    );
+  }
+}
