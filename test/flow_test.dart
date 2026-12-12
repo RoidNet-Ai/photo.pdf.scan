@@ -96,18 +96,20 @@ void main() {
       await t.tap(find.byTooltip('نقل لأسفل').first);
       await t.pumpAndSettle();
       expect(container.read(draftProvider), [order[1], order[0], order[2]]);
-      await t.tap(find.byTooltip('تعديل').first);
+      await t.tap(find.byTooltip('خيارات الصفحة').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('تعديل').last);
       for (var i = 0; i < 60; i++) {
         await t.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 40)),
         );
         await t.pump(const Duration(milliseconds: 40));
-        if (find.text('تعديل الصفحة').evaluate().isNotEmpty &&
+        if (find.byTooltip('تدوير').evaluate().isNotEmpty &&
             find.byType(CircularProgressIndicator).evaluate().isEmpty) {
           break;
         }
       }
-      expect(find.text('تعديل الصفحة'), findsOneWidget);
+      expect(find.byTooltip('تدوير'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await t.runAsync(() async {
         await t.tap(find.byTooltip('تدوير'));

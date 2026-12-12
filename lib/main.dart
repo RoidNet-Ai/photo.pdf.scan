@@ -508,27 +508,19 @@ class OrderPage extends ConsumerWidget {
                           fit: BoxFit.cover,
                         ),
                       ),
-                title: Text(l.page(context.num(index + 1))),
+                title: Text(
+                  l.page(context.num(index + 1)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(width: 2),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
-                      ),
-                      padding: EdgeInsets.zero,
-                      tooltip: l.edit,
-                      onPressed: () => context.push('/edit/$index'),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
+                        width: 40,
+                        height: 40,
                       ),
                       padding: EdgeInsets.zero,
                       tooltip: l.moveUp,
@@ -540,8 +532,8 @@ class OrderPage extends ConsumerWidget {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
+                        width: 40,
+                        height: 40,
                       ),
                       padding: EdgeInsets.zero,
                       tooltip: l.moveDown,
@@ -553,19 +545,45 @@ class OrderPage extends ConsumerWidget {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
+                        width: 40,
+                        height: 40,
                       ),
                       padding: EdgeInsets.zero,
-                      tooltip: l.remove,
-                      onPressed: () async {
-                        try {
-                          await draft.remove(index);
-                        } catch (_) {
-                          if (context.mounted) notice(context, l.clearError);
-                        }
-                      },
-                      icon: const Icon(Icons.close, size: 19),
+                      tooltip: l.pageActions,
+                      onPressed: () => showModalBottomSheet<void>(
+                        context: context,
+                        showDragHandle: true,
+                        builder: (sheet) => SafeArea(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ListTile(
+                                leading: const Icon(Icons.edit_outlined),
+                                title: Text(l.edit),
+                                onTap: () {
+                                  Navigator.pop(sheet);
+                                  context.push('/edit/$index');
+                                },
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.delete_outline),
+                                title: Text(l.removePage),
+                                onTap: () async {
+                                  Navigator.pop(sheet);
+                                  try {
+                                    await draft.remove(index);
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      notice(context, l.clearError);
+                                    }
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.more_vert, size: 19),
                     ),
                   ],
                 ),
@@ -867,10 +885,14 @@ class _LimitState extends ConsumerState<LimitPage> {
       busy = true;
     });
     try {
-      final result = await compute(
-        makeCappedPdf,
-        ScanInput(pages, (target * PdfSettings.mbBytes).round()),
-      );
+      final limit = (target * PdfSettings.mbBytes).round();
+      final result = await compute(makeCappedPdf, ScanInput(pages, limit));
+      if (result.bytes.length > limit) {
+        // The engine already refuses an oversized result; this is the guard that
+        // keeps a promise the user can check on the next screen.
+        if (mounted) setState(() => error = l.tooSmall);
+        return;
+      }
       if (mounted) {
         context.push('/preview', extra: PreviewValue(result, target));
       }

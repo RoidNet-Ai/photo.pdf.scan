@@ -80,6 +80,11 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             -n qa -k 'system-images;android-34;google_apis;x86_64' --force
+          # A bare avdmanager AVD boots at 320dp, which is not a phone anyone holds.
+          cfg="$ANDROID_AVD_HOME/qa.avd/config.ini"
+          sed -i '/^hw\.lcd/d' "$cfg"
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> "$cfg"
+          grep -E '^hw\.lcd' "$cfg"
           "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd qa -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect -accel on > /tmp/emulator.log 2>&1 &

@@ -126,5 +126,7 @@
   "editPageHint": "Drag over anything you want to hide, such as an account number or a signature, then tap Done.",
   "rotate": "Rotate",
   "undo": "Undo",
-  "edit": "Edit"
+  "edit": "Edit",
+  "pageActions": "Page options",
+  "removePage": "Delete page"
 }
