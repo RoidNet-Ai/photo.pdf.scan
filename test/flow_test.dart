@@ -164,7 +164,7 @@ void main() {
       // Read-only thumbnail strip on the home screen should reflect the real draft.
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
-      expect(find.text('عدد الصفحات: 3'), findsOneWidget);
+      expect(find.text('عدد الصفحات: ٣'), findsOneWidget);
       await t.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
@@ -180,7 +180,7 @@ void main() {
       await t.enterText(find.byType(TextField), '0.01');
       await t.tap(find.text('إنشاء معاينة'));
       await t.pumpAndSettle();
-      expect(find.text('أدخل رقماً من 0.1 إلى 25 ميغابايت.'), findsOneWidget);
+      expect(find.text('أدخل رقماً من ٠٫١ إلى ٢٥ ميغابايت.'), findsOneWidget);
       await t.enterText(find.byType(TextField), '٠٫٨');
       await t.runAsync(() async {
         await t.tap(find.text('إنشاء معاينة'));

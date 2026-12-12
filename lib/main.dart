@@ -5,7 +5,6 @@ import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -233,7 +232,7 @@ class ScanHome extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      l.pageCount(paths.length),
+                      l.pageCount(context.num(paths.length)),
                       style: theme.textTheme.labelMedium,
                     ),
                   ],
@@ -294,7 +293,7 @@ class ScanHome extends ConsumerWidget {
                                       ),
                               ),
                               Text(
-                                l.page(i + 1),
+                                l.page(context.num(i + 1)),
                                 style: theme.textTheme.labelSmall,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -418,7 +417,7 @@ class _PickState extends ConsumerState<PickPage> {
     return FocusPage(
       title: l.sourceQuestion,
       icon: Icons.image_search_outlined,
-      eyebrow: l.step(1),
+      eyebrow: l.step(context.num(1)),
       children: [
         if (busy) const LinearProgressIndicator(),
         if (!widget.adding && pages.isNotEmpty) ...[
@@ -466,7 +465,7 @@ class OrderPage extends ConsumerWidget {
     final draft = ref.read(draftProvider.notifier);
     return FocusPage(
       title: l.reorder,
-      eyebrow: l.step(2),
+      eyebrow: l.step(context.num(2)),
       description: pages.isEmpty ? l.empty : l.reorderIntro,
       icon: Icons.reorder,
       actions: [
@@ -509,16 +508,29 @@ class OrderPage extends ConsumerWidget {
                           fit: BoxFit.cover,
                         ),
                       ),
-                title: Text(l.page(index + 1)),
+                title: Text(l.page(context.num(index + 1))),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const SizedBox(width: 2),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: l.edit,
                       onPressed: () => context.push('/edit/$index'),
                       icon: const Icon(Icons.edit_outlined, size: 18),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: l.moveUp,
                       onPressed: index == 0
                           ? null
@@ -526,6 +538,12 @@ class OrderPage extends ConsumerWidget {
                       icon: const Icon(Icons.arrow_upward, size: 18),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: l.moveDown,
                       onPressed: index == pages.length - 1
                           ? null
@@ -533,6 +551,12 @@ class OrderPage extends ConsumerWidget {
                       icon: const Icon(Icons.arrow_downward, size: 18),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: l.remove,
                       onPressed: () async {
                         try {
@@ -866,7 +890,7 @@ class _LimitState extends ConsumerState<LimitPage> {
       canPop: !busy,
       child: FocusPage(
         title: l.chooseLimit,
-        eyebrow: l.step(3),
+        eyebrow: l.step(context.num(3)),
         description: l.capIntro,
         icon: Icons.data_usage_outlined,
         actions: [
@@ -885,7 +909,7 @@ class _LimitState extends ConsumerState<LimitPage> {
                           cap.text = '$n';
                           error = null;
                         }),
-                  child: Text(l.mb(n)),
+                  child: Text(l.mb(context.num(n))),
                 ),
             ],
           ),
@@ -943,13 +967,10 @@ class _PreviewState extends State<PreviewPage> {
   Widget build(BuildContext context) {
     final l = context.l;
     final result = widget.value.result;
-    final f = NumberFormat(
-      '0.###',
-      'en', // Keep Western digits in the app, even when the UI is Arabic.
-    );
+    String f(double v) => context.amount(v);
     return FocusPage(
       title: l.preview,
-      eyebrow: l.step(4),
+      eyebrow: l.step(context.num(4)),
       description: l.previewIntro,
       icon: Icons.preview_outlined,
       actions: [
@@ -970,8 +991,8 @@ class _PreviewState extends State<PreviewPage> {
       children: [
         Text(
           l.ofCap(
-            f.format(result.bytes.length / PdfSettings.mbBytes),
-            f.format(widget.value.cap),
+            f(result.bytes.length / PdfSettings.mbBytes),
+            f(widget.value.cap),
           ),
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -993,12 +1014,12 @@ class _PreviewState extends State<PreviewPage> {
                 fit: BoxFit.contain,
                 cacheWidth: 134,
               ),
-              title: Text(l.page(i + 1)),
+              title: Text(l.page(context.num(i + 1))),
               trailing: const Icon(Icons.zoom_in),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => Scaffold(
-                    appBar: AppBar(title: Text(l.page(i + 1))),
+                    appBar: AppBar(title: Text(l.page(context.num(i + 1)))),
                     body: SafeArea(
                       child: SizedBox.expand(
                         child: InteractiveViewer(
@@ -1275,7 +1296,7 @@ class _GuidesState extends ConsumerState<GuidesPage> {
                   for (final (i, p) in item.pages.indexed)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(child: Text('${i + 1}')),
+                      leading: CircleAvatar(child: Text(context.num(i + 1))),
                       title: Text(p[key] as String),
                     ),
                   Text(l.sampleLabel),

@@ -38,6 +38,36 @@ class AppLanguage extends Notifier<String> {
   }
 }
 
+const _arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+extension Digits on BuildContext {
+  bool get isArabic => Localizations.localeOf(this).languageCode == 'ar';
+
+  /// Arabic-Indic digits (٠١٢…) in Arabic UI, Western digits in English.
+  String num(int value) {
+    final text = '$value';
+    if (!isArabic) return text;
+    return text.replaceAllMapped(
+      RegExp('[0-9]'),
+      (m) => _arabicDigits[int.parse(m[0]!)],
+    );
+  }
+
+  /// Up to three decimals, with the Arabic decimal mark ٫ in Arabic UI.
+  String amount(double value) {
+    final text = value
+        .toStringAsFixed(3)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
+    if (!isArabic) return text;
+    return text
+        .replaceAllMapped(
+          RegExp('[0-9]'),
+          (m) => _arabicDigits[int.parse(m[0]!)],
+        )
+        .replaceAll('.', '٫');
+  }
+}
+
 extension L10n on BuildContext {
   AppLocalizations get l => AppLocalizations.of(this)!;
 }
