@@ -2,6 +2,11 @@ name: Android QA
 
 on:
   workflow_dispatch:
+    inputs:
+      emulator:
+        description: 'Also run the emulator screenshot job'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,3 +40,103 @@ jobs:
           flutter analyze
           flutter test
           flutter build apk --debug --target-platform android-arm64
+
+  emulator:
+        description: 'Also run the emulator screenshot job'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-qa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FLUTTER_VERSION: '3.50.3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Flutter and Android
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "$GITHUB_ENV"
+          echo "${JAVA_HOME_21_X64}/bin" >> "$GITHUB_PATH"
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Analyze, test and compile an Android debug APK
+        run: |
+          flutter --version
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build apk --debug --target-platform android-arm64
+
+  emulator:
+    # Cost control: this job only runs when a dispatch asks for it.
+    if: ${{ inputs.emulator }}
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: emulator-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      FLUTTER_VERSION: '3.50.3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Set up Flutter and Android
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "$GITHUB_ENV"
+          echo "${JAVA_HOME_21_X64}/bin" >> "$GITHUB_PATH"
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' \
+            'build-tools;36.0.0' 'system-images;android-34;google_apis;x86_64'
+      - name: Boot the emulator
+        run: |
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            -n qa -k 'system-images;android-34;google_apis;x86_64' -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -avd qa -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -accel on &
+          adb wait-for-device
+          for i in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              echo "emulator booted after $((i * 2))s"
+              break
+            fi
+            sleep 2
+          done
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Walk the app and capture real screenshots
+        run: |
+          flutter pub get
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/screens_test.dart \
+            -d emulator-5554
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: emulator-screenshots
+          path: screenshots/
+          if-no-files-found: error

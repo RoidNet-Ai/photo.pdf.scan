@@ -11,6 +11,8 @@ import 'package:photo_pdf_scan/main.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'render_harness.dart';
+
 const boundary = ValueKey('capture');
 Future<void> shot(WidgetTester t, String name) async {
   if (!const bool.fromEnvironment('VISUAL_QA')) return;
@@ -36,26 +38,7 @@ Future<void> until(WidgetTester t, Finder finder) async {
 }
 
 void main() {
-  setUpAll(() async {
-    final root = Platform.environment['FLUTTER_ROOT'];
-    final icons = root == null
-        ? null
-        : File(
-            '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-          );
-    for (final (family, file) in [
-      ('Almarai', File('assets/fonts/Almarai-Regular.ttf')),
-      ('Almarai', File('assets/fonts/Almarai-Bold.ttf')),
-      ('Almarai', File('assets/fonts/Almarai-ExtraBold.ttf')),
-      ('NotoLatin', File('assets/fonts/NotoSans-Regular.ttf')),
-      ('NotoLatin', File('assets/fonts/NotoSans-Bold.ttf')),
-      if (icons != null && icons.existsSync()) ('MaterialIcons', icons),
-    ]) {
-      final loader = FontLoader(family)
-        ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
-      await loader.load();
-    }
-  });
+  setUpAll(loadAppFonts);
 
   testWidgets(
     'real Arabic sample flow: reorder, cap, PDF preview, confirm and clear draft',
