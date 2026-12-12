@@ -110,5 +110,16 @@
   "continueFree": "Continue for free",
   "proError": "Could not open the store. You can keep using the app.",
   "proBilling": "One-time purchase. No automatic renewal.",
-  "proBuy": "Continue to purchase"
+  "proBuy": "Continue to purchase",
+  "draftStrip": "Recent draft pages",
+  "draftEmpty": "No pages in this draft yet.",
+  "draftLocal": "Only from this session. No scan history is kept.",
+  "pageCount": "{n} pages",
+  "@pageCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

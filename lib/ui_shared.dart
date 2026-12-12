@@ -43,25 +43,63 @@ extension L10n on BuildContext {
 }
 
 ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
-  final colors = ColorScheme.fromSeed(
-    seedColor: AppConfig.seed,
-    brightness: brightness,
-  );
-  return ThemeData(
+  final dark = brightness == Brightness.dark;
+  final colors =
+      ColorScheme.fromSeed(
+        seedColor: AppConfig.seed,
+        brightness: brightness,
+      ).copyWith(
+        primary: dark ? const Color(0xFFBACBE5) : const Color(0xFF182D4C),
+        onPrimary: dark ? const Color(0xFF182D4C) : Colors.white,
+        surface: dark ? const Color(0xFF131C28) : const Color(0xFFF2F5F8),
+        onSurface: dark ? const Color(0xFFF0F3F8) : const Color(0xFF1A2637),
+        surfaceContainerLow: dark
+            ? const Color(0xFF192634)
+            : const Color(0xFFE8EEF5),
+        outlineVariant: dark
+            ? const Color(0xFF53657B)
+            : const Color(0xFFBBC9D8),
+      );
+  final base = ThemeData(
     useMaterial3: true,
     fontFamily: arabic ? 'Almarai' : null,
     fontFamilyFallback: const ['NotoLatin'],
     colorScheme: colors,
+  );
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(7));
+  return base.copyWith(
+    textTheme: base.textTheme.copyWith(
+      headlineMedium: base.textTheme.headlineMedium?.copyWith(
+        fontSize: 26,
+        fontWeight: FontWeight.w800,
+        height: 1.27,
+      ),
+      titleMedium: base.textTheme.titleMedium?.copyWith(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
+      bodyMedium: base.textTheme.bodyMedium?.copyWith(
+        fontSize: 14,
+        height: 1.5,
+      ),
+    ),
     scaffoldBackgroundColor: colors.surface,
+    cardTheme: CardThemeData(shape: shape, elevation: 0),
     appBarTheme: AppBarTheme(
       backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 52),
+        shape: shape,
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 52),
+        shape: shape,
+      ),
     ),
   );
 }

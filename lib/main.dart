@@ -122,50 +122,230 @@ class _ScannerState extends ConsumerState<ScannerApp> {
 void notice(BuildContext c, String text) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(text)));
 
-class ScanHome extends StatelessWidget {
+class ScanHome extends ConsumerWidget {
   const ScanHome({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    final colors = Theme.of(context).colorScheme;
-    return FocusPage(
-      title: l.homeTitle,
-      icon: Icons.document_scanner_outlined,
-      description: l.intro,
-      actions: [
-        FilledButton.icon(
-          onPressed: () => context.push('/pick'),
-          icon: const Icon(Icons.arrow_forward),
-          label: Text(l.begin),
-        ),
-      ],
-      children: [
-        Card(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          color: colors.secondaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
+    final theme = Theme.of(context);
+    final color = theme.colorScheme;
+    final paths = ref.watch(draftProvider);
+    final draft = ref.read(draftProvider.notifier);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 610),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               children: [
-                Icon(Icons.lock_outline, color: colors.onSecondaryContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l.privateLine,
-                    style: TextStyle(
-                      color: colors.onSecondaryContainer,
-                      fontWeight: FontWeight.w700,
+                Row(
+                  children: [
+                    Icon(
+                      Icons.document_scanner_outlined,
+                      size: 21,
+                      color: color.primary,
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(l.brand, style: theme.textTheme.labelLarge),
+                    ),
+                    const Icon(Icons.lock_outline, size: 18),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 26),
+                Text(l.homeTitle, style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 10),
+                Text(
+                  l.privateLine,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: color.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Semantics(
+                  button: true,
+                  excludeSemantics: true,
+                  label: l.begin,
+                  child: Material(
+                    color: color.primary,
+                    borderRadius: BorderRadius.circular(8),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => context.push('/pick'),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 220),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _ScanGrid(color.onPrimary),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 24,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(height: 4),
+                                  Icon(
+                                    Icons.add_a_photo_outlined,
+                                    size: 47,
+                                    color: color.onPrimary,
+                                  ),
+                                  const SizedBox(height: 17),
+                                  Text(
+                                    l.begin,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          color: color.onPrimary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 29),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.draftStrip,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    Text(
+                      l.pageCount(paths.length),
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 11),
+                if (paths.isEmpty)
+                  Container(
+                    height: 104,
+                    alignment: AlignmentDirectional.centerStart,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: color.outlineVariant),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.insert_drive_file_outlined,
+                          size: 29,
+                          color: color.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            l.draftEmpty,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 113,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: paths.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 9),
+                      itemBuilder: (_, i) {
+                        final thumb = draft.thumb(paths[i]);
+                        return Container(
+                          width: 72,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: color.surfaceContainerLowest,
+                            border: Border.all(color: color.outlineVariant),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: thumb == null
+                                    ? const Icon(Icons.description_outlined)
+                                    : Image.memory(
+                                        thumb,
+                                        fit: BoxFit.contain,
+                                        cacheWidth: 110,
+                                      ),
+                              ),
+                              Text(
+                                l.page(i + 1),
+                                style: theme.textTheme.labelSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                Text(
+                  l.draftLocal,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: color.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
+}
+
+class _ScanGrid extends CustomPainter {
+  const _ScanGrid(this.ink);
+  final Color ink;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final faint = Paint()
+      ..color = ink.withValues(alpha: 0.11)
+      ..strokeWidth = 1;
+    for (var x = 14.0; x < size.width; x += 16) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), faint);
+    }
+    for (var y = 14.0; y < size.height; y += 16) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), faint);
+    }
+    final mark = Paint()
+      ..color = ink.withValues(alpha: 0.74)
+      ..strokeWidth = 2;
+    for (final (x, y, dx, dy) in [
+      (24.0, 24.0, 1, 1),
+      (size.width - 24, 24.0, -1, 1),
+      (24.0, size.height - 24, 1, -1),
+      (size.width - 24, size.height - 24, -1, -1),
+    ]) {
+      canvas.drawLine(Offset(x + 28 * dx, y), Offset(x, y), mark);
+      canvas.drawLine(Offset(x, y), Offset(x, y + 28 * dy), mark);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScanGrid oldDelegate) => oldDelegate.ink != ink;
 }
 
 class PickPage extends ConsumerStatefulWidget {

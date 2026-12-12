@@ -94,7 +94,7 @@ void main() {
       );
       expect(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'), findsNothing);
       expect(find.text('اختيار الصور'), findsNothing);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.byType(InkWell), findsOneWidget);
       await t.runAsync(() => shot(t, 'scanner-home-ar.png'));
       await t.tap(find.text('ابدأ إنشاء الملف'));
       await t.pumpAndSettle();
@@ -118,6 +118,20 @@ void main() {
       );
       await t.pumpAndSettle();
       await t.runAsync(() => shot(t, 'scanner-order-ar.png'));
+      // Read-only thumbnail strip on the home screen should reflect the real draft.
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(find.text('عدد الصفحات: 3'), findsOneWidget);
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await t.pumpAndSettle();
+      await t.runAsync(() => shot(t, 'scanner-home-draft-ar.png'));
+      await t.tap(find.text('ابدأ إنشاء الملف'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('رتّب الصفحات'));
+      await t.pumpAndSettle();
+
       await t.tap(find.text('التالي'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), '0.01');

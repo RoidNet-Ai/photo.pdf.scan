@@ -5,7 +5,7 @@ abstract final class AppConfig {
   static const nameAr = 'تحويل الصور إلى بي دي إف';
   static const packageName = 'com.roidnet.photo.pdf.scan';
   static const packageSuffix = 'photo.pdf.scan';
-  static const seed = Color(0xFF252B45);
+  static const seed = Color(0xFF182D4C);
   static const pageWidth = 590.0;
   static const pagePadding = 22.0;
   static const localeKey = 'app.locale';
