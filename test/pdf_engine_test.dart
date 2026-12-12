@@ -108,6 +108,21 @@ void main() {
     },
   );
 
+  test('the app never writes text of its own into the PDF', () async {
+    // The practice footers belong to the sample pages themselves. The output must
+    // carry the pictures only, so nothing the app draws can sit over a scan.
+    final result = await makeCappedPdf(
+      ScanInput([
+        '$sample/visa-1.jpg',
+        '$sample/visa-2.jpg',
+        '$sample/visa-3.jpg',
+      ], 800000),
+    );
+    final pdf = latin1.decode(result.bytes);
+    expect(pdf, isNot(contains('/Font')));
+    expect(pdf, isNot(contains('/Annots')));
+  });
+
   test('the saved file name says the day, the time and the page count', () {
     expect(
       pdfFileName(DateTime(2026, 3, 7, 9, 5), 3),
@@ -122,9 +137,9 @@ void main() {
   test('each PDF page takes the picture shape, so no white band is left', () async {
     final result = await makeCappedPdf(
       ScanInput([
+        '$sample/visa-1.jpg',
         '$sample/visa-2.jpg',
-        '$sample/iqama-1.jpg',
-        '$sample/school-1.jpg',
+        '$sample/visa-3.jpg',
       ], 800000),
     );
     final pdf = latin1.decode(result.bytes);
