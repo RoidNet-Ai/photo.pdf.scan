@@ -108,6 +108,37 @@ void main() {
     },
   );
 
+  test('each PDF page takes the picture shape, so no white band is left', () async {
+    final result = await makeCappedPdf(
+      ScanInput([
+        '$sample/visa-2.jpg',
+        '$sample/iqama-1.jpg',
+        '$sample/school-1.jpg',
+      ], 800000),
+    );
+    final pdf = latin1.decode(result.bytes);
+    final boxes = RegExp(r'/MediaBox ?\[0 0 ([\d.]+) ([\d.]+)\]')
+        .allMatches(pdf)
+        .map((m) => (double.parse(m.group(1)!), double.parse(m.group(2)!)))
+        .toList();
+    expect(boxes, hasLength(3));
+    for (var i = 0; i < 3; i++) {
+      final (w, h) = pageSize(result.pages[i]);
+      final (boxW, boxH) = boxes[i];
+      expect(boxW, closeTo(w / h * boxH, 1.0));
+      expect(boxH / boxW, closeTo(h / w, 0.02));
+    }
+  });
+
+  test('page format clamps extreme shapes but keeps ordinary ones exact', () {
+    final portrait = pageFormatFor(1200, 1600);
+    expect(portrait.height / portrait.width, closeTo(4 / 3, 0.001));
+    final landscape = pageFormatFor(1600, 1200);
+    expect(landscape.width / landscape.height, closeTo(4 / 3, 0.001));
+    final strip = pageFormatFor(4000, 200);
+    expect(strip.height / strip.width, greaterThan(0.39));
+  });
+
   test('page tools rotate a quarter and paint white over a stroke', () {
     final dark = im.Image(width: 400, height: 600, numChannels: 3);
     im.fill(dark, color: im.ColorRgb8(20, 20, 20));

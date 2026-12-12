@@ -139,25 +139,35 @@ Uint8List pageThumbnail(String path) {
   return _whiteJpeg(_resample(ready, 160), 82);
 }
 
+/// The page takes the picture's own shape at A4 width, so a scan fills its page
+/// instead of sitting in a white band. Reviewers of the big scanners complain
+/// about exactly those bands. Narrow or very tall pictures are clamped to a
+/// printable range.
+const double _a4Short = 595.28;
+const double _a4Long = 841.89;
+
+PdfPageFormat pageFormatFor(int width, int height) {
+  final tall = height >= width;
+  final pageWidth = tall ? _a4Short : _a4Long;
+  final pageHeight = pageWidth * height / width;
+  final clamped = pageHeight.clamp(pageWidth * 0.4, _a4Long * 2).toDouble();
+  return PdfPageFormat(pageWidth, clamped, marginAll: 0);
+}
+
 Future<PdfResult> _encodePdf(List<String> paths, int profile) async {
   final (edge, quality) = PdfSettings.profiles[profile];
   final pdf = pw.Document(creator: 'RoidNet', compress: true);
   final jpegPages = <Uint8List>[];
-  final margin = const pw.EdgeInsets.all(12);
   for (final path in paths) {
     final source = _decode(File(path).readAsBytesSync());
     final scaled = _resample(source, edge);
     final jpeg = _whiteJpeg(scaled, quality);
     jpegPages.add(jpeg);
-    final format = scaled.width > scaled.height
-        ? PdfPageFormat.a4.landscape
-        : PdfPageFormat.a4;
     final image = pw.MemoryImage(jpeg);
     pdf.addPage(
       pw.Page(
-        pageFormat: format,
-        margin: margin,
-        build: (_) => pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain)),
+        pageFormat: pageFormatFor(scaled.width, scaled.height),
+        build: (_) => pw.Image(image, fit: pw.BoxFit.contain),
       ),
     );
   }
