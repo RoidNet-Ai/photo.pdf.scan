@@ -39,6 +39,14 @@ void main() {
     await t.tap(find.text('إنشاء معاينة'));
     await t.pumpAndSettle(const Duration(seconds: 20));
     await binding.takeScreenshot('scanner-preview-ar');
+    final shown = t.widget<PreviewPage>(find.byType(PreviewPage));
+    expect(
+      shown.value.result.bytes.length,
+      lessThanOrEqualTo((shown.value.cap * 1000 * 1000).round()),
+      reason:
+          'preview is ${shown.value.result.bytes.length} bytes for a '
+          '${shown.value.cap} MB cap',
+    );
 
     await t.tap(find.byType(CheckboxListTile));
     await t.pumpAndSettle();
