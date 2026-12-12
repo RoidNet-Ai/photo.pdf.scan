@@ -150,7 +150,6 @@ class ScanHome extends ConsumerWidget {
                     Expanded(
                       child: Text(l.brand, style: theme.textTheme.labelLarge),
                     ),
-                    const Icon(Icons.lock_outline, size: 18),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -729,7 +728,7 @@ class _PreviewState extends State<PreviewPage> {
     final result = widget.value.result;
     final f = NumberFormat(
       '0.###',
-      Localizations.localeOf(context).languageCode,
+      'en', // Keep Western digits in the app, even when the UI is Arabic.
     );
     return FocusPage(
       title: l.preview,
