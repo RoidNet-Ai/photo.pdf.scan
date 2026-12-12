@@ -113,6 +113,9 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # The crosshair overlay lands in the screenshots and is not the app.
+          adb shell settings put system pointer_location 0
+          adb shell settings put system show_touches 0
       - name: Walk the app and capture real screenshots
         run: |
           flutter pub get
