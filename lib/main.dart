@@ -48,7 +48,7 @@ class _ScannerState extends ConsumerState<ScannerApp> {
             ? ExportPage(value: s.extra! as PreviewValue)
             : const PickPage(),
       ),
-      GoRoute(path: '/pro', builder: (_, _) => const ProPage()),
+
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/privacy',

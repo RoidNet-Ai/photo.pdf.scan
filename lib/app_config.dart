@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 abstract final class AppConfig {
   static const nameEn = 'Photo to PDF & Compress';
-  static const nameAr = 'تحويل الصور إلى PDF وضغطه';
+  static const nameAr = 'تحويل الصور إلى بي دي إف';
   static const packageName = 'com.roidnet.photo.pdf.scan';
   static const packageSuffix = 'photo.pdf.scan';
   static const seed = Color(0xFF252B45);

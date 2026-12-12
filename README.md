@@ -1,4 +1,4 @@
-# Photo to PDF & Compress | تحويل الصور إلى PDF وضغطه
+# Photo to PDF & Compress | تحويل الصور إلى بي دي إف
 
 A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf.scan`). Arabic-first layout and English are built in. Take a photo or pick existing photos, reorder the pages, set a file limit, inspect the exact images embedded in the output, then save or share. No account, tracking, ads, Firebase, or automatic network calls from the app.
 
@@ -15,4 +15,4 @@ Use Flutter 3.50.3 or the fleet-approved newer SDK. Run `flutter pub get`, `flut
 
 ## Pro preparation
 
-Planned SKU: `photo_pdf_scan_lifetime` (lifetime), entitlement `pro`. An optional Pro link appears only after the user has actually saved or chosen a share destination; the free workflow keeps working. This build includes the paywall UI and an empty-catalog adapter only. No live billing, store products, trial, feature limits or promises, payment SDK, or RevenueCat connection are present. Implement the paid benefit, purchase verification/restore, and review native store and privacy configuration before enabling an offer.
+Planned SKU: `photo_pdf_scan_lifetime` (lifetime), entitlement `pro`. A Pro link can appear only after the user has actually saved or chosen a share destination; the free workflow keeps working. This build includes the paywall UI and an empty-catalog adapter only, so the app hides the Pro link and screen entirely. A verified product with its price and bilingual benefits is required to show either. No live billing, store products, trial, feature limits or promises, payment SDK, or RevenueCat connection are present. Implement the paid benefit, purchase verification/restore, and review native store and privacy configuration before enabling an offer.

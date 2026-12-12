@@ -146,8 +146,8 @@ void main() {
       await t.runAsync(() => shot(t, 'scanner-preview-ar.png'));
       await t.tap(export);
       await t.pumpAndSettle();
-      expect(find.text('حفظ ملف PDF'), findsOneWidget);
-      expect(find.text('مشاركة ملف PDF'), findsOneWidget);
+      expect(find.text('حفظ ملف بي دي إف'), findsOneWidget);
+      expect(find.text('مشاركة ملف بي دي إف'), findsOneWidget);
       const dialog = MethodChannel('flutter_file_dialog');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -156,27 +156,14 @@ void main() {
         return '/test/saved.pdf';
       });
       addTearDown(() => messenger.setMockMethodCallHandler(dialog, null));
-      final pro = find.text('استكشف مزايا Pro');
+      final pro = find.text('اكتشف المزايا الكاملة');
       expect(pro, findsNothing);
       await t.runAsync(() async {
-        await t.tap(find.text('حفظ ملف PDF'));
+        await t.tap(find.text('حفظ ملف بي دي إف'));
       });
-      await until(t, pro);
-      await t.ensureVisible(pro);
-      await t.tap(pro);
-      await t.pumpAndSettle();
-      expect(
-        find.text(
-          'الشراء غير متاح حالياً. يمكنك متابعة استخدام المزايا المجانية.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.textContaining('متابعة بسعر'), findsNothing);
-      await t.runAsync(() => shot(t, 'scanner-pro-ar.png'));
-      await t.tap(find.text('تابع مجاناً'));
-      await t.pumpAndSettle();
-      expect(find.text('حفظ ملف PDF'), findsOneWidget);
-
+      await until(t, find.text('حُفظ ملف بي دي إف.'));
+      expect(pro, findsNothing);
+      expect(find.text('حفظ ملف بي دي إف'), findsOneWidget);
       await t.tap(find.text('إنشاء ملف آخر'));
       await t.pumpAndSettle();
       await t.runAsync(() async {

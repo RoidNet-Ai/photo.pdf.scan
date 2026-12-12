@@ -106,18 +106,9 @@
   "termsBody": "The guides and practice images are original examples, not official forms or legal or immigration advice. This independent app is not affiliated with any government, school or visa office. Requirements and file limits vary; check the recipient’s instructions. Compression cannot fix an out-of-focus photo. Check all pages after compression, and only share documents you have permission to share.",
   "begin": "Start a PDF",
   "sourceQuestion": "Where are your pages?",
-  "proTitle": "Explore Pro",
-  "proUnavailable": "Purchases aren’t available yet. You can keep using the free features.",
+  "proTitle": "Explore the full version",
   "continueFree": "Continue for free",
-  "proLoading": "Checking availability…",
   "proError": "Could not open the store. You can keep using the app.",
   "proBilling": "One-time purchase. No automatic renewal.",
-  "proBuy": "Continue with {price}",
-  "@proBuy": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  }
+  "proBuy": "Continue to purchase"
 }
