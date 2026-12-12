@@ -226,3 +226,13 @@ double? parseLimit(String text) {
       ? value
       : null;
 }
+
+/// A name a person can recognise in their files app: the day, the time and how
+/// many pages. Reviewers of the big scanners complain that their scans land with
+/// names like IMG_20240101_1 that they cannot tell apart later.
+String pdfFileName(DateTime when, int pages) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  final date = '${when.year}-${two(when.month)}-${two(when.day)}';
+  final time = '${two(when.hour)}${two(when.minute)}';
+  return 'scan-$date-$time-${pages}p.pdf';
+}

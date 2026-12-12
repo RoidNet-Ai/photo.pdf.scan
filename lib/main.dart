@@ -1073,8 +1073,7 @@ class _ExportState extends ConsumerState<ExportPage> {
   bool busy = false;
   bool didExport = false;
   bool showingIntro = false;
-  late final String name =
-      'RoidNet-${DateTime.now().millisecondsSinceEpoch}.pdf';
+  late final String name = pdfFileName(DateTime.now(), widget.value.result.pages.length);
   Future<void> finishIntro() async {
     if (!didExport || showingIntro || !mounted) return;
     setState(() => showingIntro = true);

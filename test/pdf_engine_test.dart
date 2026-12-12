@@ -108,6 +108,17 @@ void main() {
     },
   );
 
+  test('the saved file name says the day, the time and the page count', () {
+    expect(
+      pdfFileName(DateTime(2026, 3, 7, 9, 5), 3),
+      'scan-2026-03-07-0905-3p.pdf',
+    );
+    expect(
+      pdfFileName(DateTime(2026, 12, 13, 2, 15), 12),
+      'scan-2026-12-13-0215-12p.pdf',
+    );
+  });
+
   test('each PDF page takes the picture shape, so no white band is left', () async {
     final result = await makeCappedPdf(
       ScanInput([
