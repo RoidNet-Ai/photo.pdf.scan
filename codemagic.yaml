@@ -72,3 +72,42 @@ workflows:
         script: flutter build ios --release --no-codesign
     artifacts:
       - build/ios/iphoneos/Runner.app
+
+  # A signed .ipa and nothing else: no upload, no publish, no store record.
+  # Written and left one dispatch away. It is not dispatched because fetching
+  # signing files can create a distribution certificate and a provisioning
+  # profile in the Apple developer account, and generating signing material is
+  # his decision, not ours.
+  #
+  # What a dispatch would do: read the three App Store Connect values from the
+  # appstore group, fetch the signing files for the bundle id, creating the
+  # certificate and profile only if they are not already there, add them to the
+  # keychain, apply the profiles to the Xcode project, and build the ipa.
+  # What it would not do: upload, submit, publish, or touch a store record.
+  ios-signed-build:
+    name: iOS signed ipa, no store
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - appstore
+      vars:
+        BUNDLE_ID: com.roidnet.photo.pdf.scan
+    scripts:
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch signing files
+        script: app_store_connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+      - name: Set up signing certificate
+        script: keychain add-certificates
+      - name: Set up code signing settings on Xcode project
+        script: xcode-project use-profiles
+      - name: Flutter packages
+        script: flutter packages pub get
+      - name: Build ipa
+        script: flutter build ipa --release --export-options-plist=$HOME/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
