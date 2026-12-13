@@ -1,13 +1,21 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_pdf_scan/l10n/app_localizations.dart';
 import 'package:photo_pdf_scan/library.dart';
 import 'package:photo_pdf_scan/main.dart';
+import 'package:photo_pdf_scan/ui_shared.dart';
+
+import 'render_harness.dart';
 
 void main() {
+  // The row's line is measured here, so it has to be drawn in the font the app
+  // ships: the test font puts every glyph in a box of the same width.
+  setUpAll(loadAppFonts);
+
   late Directory tmp;
   late ProviderContainer container;
 
@@ -28,6 +36,7 @@ void main() {
         container: container,
         child: MaterialApp(
           locale: const Locale('ar'),
+          theme: buildTheme(Brightness.light, arabic: true),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const LibraryPage(),
@@ -174,4 +183,41 @@ void main() {
     expect(find.textContaining('لا مستندات محفوظة بعد'), findsOneWidget);
     expect(File(doc.path).existsSync(), isFalse);
   });
+
+  testWidgets(
+    'a row says when the document was made, and its line fits a phone width',
+    (t) async {
+      // A row you have to open to know what the document is costs a tap for
+      // every document, so the line carries the date. It is one line with an
+      // ellipsis, which means a line too wide for the phone cuts the date off
+      // silently: nothing on screen says the row lost a fact.
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final doc = await keep(t);
+      await open(t);
+      const digits = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+      String ar(int n) => n
+          .toString()
+          .split('')
+          .map((c) => digits[int.parse(c)])
+          .join();
+      final stamp =
+          '${ar(doc.savedAt.day)}/${ar(doc.savedAt.month)}/'
+          '${ar(doc.savedAt.year)}';
+      expect(find.textContaining(stamp), findsOneWidget);
+      final line = t.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.textContaining(stamp),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        line.didExceedMaxLines,
+        isFalse,
+        reason: 'the row cut the date off the end of its line',
+      );
+    },
+  );
 }
