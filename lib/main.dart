@@ -35,6 +35,11 @@ class _ScannerState extends ConsumerState<ScannerApp> {
       ),
       GoRoute(path: '/order', builder: (_, _) => const OrderPage()),
       GoRoute(
+        path: '/view/:index',
+        builder: (_, state) =>
+            PageViewPage(index: int.parse(state.pathParameters['index']!)),
+      ),
+      GoRoute(
         path: '/edit/:index',
         builder: (_, s) => PageEditorPage(
           index: int.tryParse(s.pathParameters['index'] ?? '') ?? 0,
@@ -499,11 +504,7 @@ class OrderPage extends ConsumerWidget {
               child: ListTile(
                 // A page row that does nothing when tapped is a dead
                 // affordance; tapping it shows the page full size.
-                onTap: () => showPageViewer(
-                  context,
-                  bytes: () => File(path).readAsBytesSync(),
-                  title: l.page(context.num(index + 1)),
-                ),
+                onTap: () => context.push('/view/$index'),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 leading: thumbnail == null
                     ? const Icon(Icons.description_outlined)
@@ -640,89 +641,61 @@ class OrderPage extends ConsumerWidget {
   }
 }
 
-/// Shows one page full screen so the reader can check that the small print is
-/// really readable before exporting. A thumbnail cannot answer that.
-void showPageViewer(
-  BuildContext context, {
-  required Uint8List Function() bytes,
-  required String title,
-}) {
-  showDialog<void>(
-    context: context,
-    builder: (c) => _PageViewer(load: bytes, title: title),
-  );
-}
-
-class _PageViewer extends StatefulWidget {
-  const _PageViewer({required this.load, required this.title});
-  final Uint8List Function() load;
-  final String title;
-  @override
-  State<_PageViewer> createState() => _PageViewerState();
-}
-
-class _PageViewerState extends State<_PageViewer> {
-  late final Future<Uint8List> _page = Future<Uint8List>.sync(widget.load);
+/// One page at full size. A dialog would leave the page's own action bar
+/// dimmed under a barrier, which reads as a live control behind a modal; a
+/// screen of its own has nothing behind it to misread, and more room for the
+/// small print the reader came to check.
+class PageViewPage extends ConsumerWidget {
+  const PageViewPage({super.key, required this.index});
+  final int index;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
-    return Dialog(
-      insetPadding: const EdgeInsets.all(12),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: l.close,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
+    final pages = ref.watch(draftProvider);
+    final path = index < pages.length ? pages[index] : null;
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(l.page(context.num(index + 1))),
+        actions: [
+          IconButton(
+            tooltip: l.close,
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.close),
           ),
-          SizedBox(
-            // The page needs a real box to fill: a Flexible inside a
-            // shrink-wrapping dialog collapsed the picture to nothing.
-            height: MediaQuery.sizeOf(context).height * 0.72,
-            width: double.infinity,
-            child: FutureBuilder<Uint8List>(
-              future: _page,
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(l.pageViewError),
-                  );
-                }
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return InteractiveViewer(
-                  maxScale: 5,
-                  child: Center(
-                    child: Image.memory(
-                      snap.data!,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
         ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: path == null
+              ? Center(child: Text(l.pageViewError))
+              : FutureBuilder<Uint8List>(
+                  future: Future<Uint8List>.sync(
+                    () => File(path).readAsBytesSync(),
+                  ),
+                  builder: (context, snap) {
+                    if (snap.hasError) {
+                      return Center(child: Text(l.pageViewError));
+                    }
+                    if (!snap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    return Center(
+                      child: InteractiveViewer(
+                        maxScale: 5,
+                        child: Image.memory(
+                          snap.data!,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
       ),
     );
   }
