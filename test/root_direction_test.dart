@@ -4,19 +4,24 @@
 // right: an Arabic page and six Arabic dialogs shipped laid out LTR that way in a sibling app whose
 // home screen was correctly RTL.
 //
-// This guard holds the direction where it belongs, at the root, so a later refactor cannot move it
-// back down to a screen. It asserts nothing about individual pages on purpose: when the root sets
-// the direction, a per-page direction test cannot fail, and a test that cannot fail is not a guard.
+// The guard reads the app's own supportedLocales and holds it to them, so a product decision about
+// which languages ship cannot leave this test asserting a language the app no longer has. It
+// asserts nothing per page on purpose: when the root sets the direction, a per-page direction test
+// cannot fail, and a test that cannot fail is not a guard.
 
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:photo_pdf_scan/draft.dart';
 import 'package:photo_pdf_scan/main.dart';
 import 'package:photo_pdf_scan/ui_shared.dart';
+
+/// Right-to-left languages, as a set rather than a single case: the expected direction is derived
+/// from the locale, so it never has to be edited when the app's language list changes.
+const _rtl = {'ar', 'fa', 'he', 'ur'};
 
 class _FixedLanguage extends AppLanguage {
   _FixedLanguage(this.code);
@@ -26,8 +31,7 @@ class _FixedLanguage extends AppLanguage {
   String build() => code;
 }
 
-/// The direction a route opened from here would inherit: the Navigator's own context.
-Future<TextDirection> _rootDirection(WidgetTester t, String code) async {
+Future<void> _pumpWith(WidgetTester t, String code) async {
   final tmp = Directory.systemTemp.createTempSync('scan_');
   addTearDown(() => tmp.deleteSync(recursive: true));
   final container = ProviderContainer(
@@ -41,23 +45,29 @@ Future<TextDirection> _rootDirection(WidgetTester t, String code) async {
     UncontrolledProviderScope(container: container, child: const ScannerApp()),
   );
   await t.pumpAndSettle();
-  return Directionality.of(t.element(find.byType(Navigator).first));
 }
 
 void main() {
-  testWidgets('the app root sets the direction above the navigator', (t) async {
-    expect(
-      await _rootDirection(t, 'ar'),
-      TextDirection.rtl,
-      reason: 'Arabic must reach the Navigator, not only the home screen',
-    );
-  });
+  testWidgets('the root resolves every locale it declares to that locale\'s direction',
+      (t) async {
+    await _pumpWith(t, 'en');
+    final declared = t
+        .widget<MaterialApp>(find.byType(MaterialApp))
+        .supportedLocales
+        .map((l) => l.languageCode)
+        .toSet();
+    expect(declared, isNotEmpty,
+        reason: 'the app declares no supported locale, so there is nothing to hold it to');
 
-  testWidgets('the same root gives English its own direction', (t) async {
-    expect(
-      await _rootDirection(t, 'en'),
-      TextDirection.ltr,
-      reason: 'a root that always answers RTL would pass the Arabic case by accident',
-    );
+    for (final code in declared) {
+      await _pumpWith(t, code);
+      final direction = Directionality.of(t.element(find.byType(Navigator).first));
+      expect(
+        direction,
+        _rtl.contains(code) ? TextDirection.rtl : TextDirection.ltr,
+        reason: 'locale $code must reach the Navigator: a pushed route and a dialog both read '
+            'their direction from there, not from the screen that opens them',
+      );
+    }
   });
 }
