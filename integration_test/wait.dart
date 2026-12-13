@@ -8,6 +8,12 @@
 ///   until anything matches": it throws instead of staying empty, and `.first`
 ///   throws on nothing rather than returning empty. Scroll with
 ///   [scrollUntilFound], which takes a plain finder.
+/// - A wait whose text is typed into the walk is a wait that drifts: a renamed
+///   label, a reordered card and a flow that ends on its own screen each cost a
+///   device run to discover. Read the words from the app's string table
+///   (AppLocalizations, or the same function the screen uses to build the
+///   sentence) so a copy change cannot break the walk, and a screen with no
+///   table entry fails at compile time rather than twenty seconds into a run.
 library;
 
 import 'package:flutter/widgets.dart';
