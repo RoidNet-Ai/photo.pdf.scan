@@ -439,7 +439,13 @@ void main() {
     final result = await makeCappedPdf(
       ScanInput([visible.path, covered.path], 6 * 1000 * 1000),
     );
-    File('/downloads/redaction-proof.pdf').writeAsBytesSync(result.bytes);
+    // Written beside the test's own inputs. An absolute path here would only
+    // work on the machine that owns that folder: this line passed locally and
+    // failed the CI job, which skipped the emulator run.
+    File('${tmp.path}/redaction-proof.pdf').writeAsBytesSync(result.bytes);
+    if (const bool.fromEnvironment('VISUAL_QA')) {
+      File('/downloads/redaction-proof.pdf').writeAsBytesSync(result.bytes);
+    }
     final pdf = latin1.decode(result.bytes, allowInvalid: true);
     // No font resource at all, and none of the words that were on the page.
     // The word check is weak on its own (a real text layer would store glyph
