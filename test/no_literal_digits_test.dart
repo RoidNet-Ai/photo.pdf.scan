@@ -14,6 +14,8 @@ const _rules = <String, String>{
   'a field written with a digit': r"""\.text\s*=\s*['"][^'"]*[0-9]""",
   'a text built by interpolation': r"""Text\(\s*['"][^'"]*\$""",
   'a field written by interpolation': r"""\.text\s*=\s*['"][^'"]*\$""",
+  'a count interpolated into a localised string':
+      r"""\bl\.[a-zA-Z]+\s*\(\s*['"][^'"]*\$""",
 };
 
 void main() {
@@ -44,6 +46,7 @@ void main() {
       r"child: Text('5 MB'),",
       r"labelText: '0.8',",
       r"child: Text('$n MB'),",
+      r"Text(l.pageCount('${paths.length} pages')),",
     ];
     for (final line in bad) {
       final caught = _rules.values.any((p) => RegExp(p).hasMatch(line));
@@ -54,6 +57,7 @@ void main() {
       r'final cap = TextEditingController();',
       r'child: Text(l.mb(context.num(n))),',
       r'labelText: l.capLabel,',
+      r'Text(l.pageCount(context.num(paths.length))),',
     ];
     for (final line in good) {
       final caught = _rules.values.any((p) => RegExp(p).hasMatch(line));
