@@ -383,6 +383,14 @@ class FileSize {
   String get label => '$number $unit';
 }
 
+/// A page count as it is written inside a sentence. Arabic does not put a
+/// numeral on the singular: one page is صفحة واحدة, not ١ صفحة. Every other
+/// count takes the numeral and the ICU form the string table already carries.
+String pagesLabel(BuildContext context, int pages) {
+  if (pages == 1) return context.l.onePage;
+  return '${context.num(pages)} ${context.l.unitPages(pages)}';
+}
+
 FileSize fileSize(BuildContext context, int bytes) {
   final l = context.l;
   final String number;

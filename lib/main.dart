@@ -1805,9 +1805,11 @@ class _DocumentRow extends ConsumerWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${context.num(doc.pages)} ${l.unitPages(doc.pages)}'
-                        ' · ${size.number} ${size.unit}'
-                        ' · \u2066$day/$month/$year\u2069',
+                        // A middle dot between two numbers reads as a decimal
+                        // point at small sizes; a bullet cannot.
+                        '${pagesLabel(context, doc.pages)}'
+                        ' • ${size.number} ${size.unit}'
+                        ' • \u2066$day/$month/$year\u2069',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(

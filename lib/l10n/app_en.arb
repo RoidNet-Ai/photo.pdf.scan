@@ -171,5 +171,6 @@
   "deleteCopyBody": "The copy inside this app is deleted. A copy you already sent or saved somewhere else stays where it is.",
   "documentDeleted": "Deleted.",
   "openFailed": "That file could not be opened.",
-  "keptNotice": "Kept in My documents."
+  "keptNotice": "Kept in My documents.",
+  "onePage": "1 page"
 }

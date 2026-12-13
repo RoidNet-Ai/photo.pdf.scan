@@ -79,7 +79,37 @@ void main() {
     // so the row cannot drift into Latin digits.
     expect(find.textContaining('٣ صفحات'), findsOneWidget);
     expect(find.textContaining('١٫٢'), findsOneWidget);
+    // The decimal mark is the Arabic one, and the separators are bullets so no
+    // dot between two numbers can be read as a decimal point.
+    final meta = t
+        .widgetList<Text>(find.byType(Text))
+        .map((w) => w.data ?? '')
+        .firstWhere((v) => v.contains('كيلوبايت') || v.contains('ميغابايت'));
+    expect(meta.contains('.'), isFalse, reason: 'Latin full stop in "$meta"');
+    expect(meta, contains('•'));
     expect(find.textContaining('لا مستندات محفوظة بعد'), findsNothing);
+  });
+
+  testWidgets('one page is صفحة واحدة, not ١ صفحة', (t) async {
+    // The singular is the case nobody looks at, and Arabic does not put a
+    // numeral on it.
+    await t.runAsync(() async {
+      final source = File('${tmp.path}/one.pdf');
+      await source.writeAsBytes(List<int>.filled(400000, 2));
+      await container
+          .read(libraryProvider.notifier)
+          .keep(source: source, name: 'صفحة-واحدة.pdf', pages: 1, bytes: 400000);
+    });
+    await open(t);
+    expect(find.textContaining('صفحة واحدة'), findsOneWidget);
+    expect(find.textContaining('١ صفحة'), findsNothing);
+    // A whole number of kilobytes carries no decimal, and no Latin stop.
+    final meta = t
+        .widgetList<Text>(find.byType(Text))
+        .map((w) => w.data ?? '')
+        .firstWhere((v) => v.contains('كيلوبايت'));
+    expect(meta.contains('.'), isFalse, reason: 'Latin full stop in "$meta"');
+    expect(meta.contains('٫٠'), isFalse, reason: 'trailing zero in "$meta"');
   });
 
   testWidgets('deleting a row asks first, then removes the file', (t) async {
