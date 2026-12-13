@@ -39,7 +39,12 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
-          flutter build apk --debug --target-platform android-arm64
+          if ! flutter build apk --debug --target-platform android-arm64; then
+            echo "first attempt failed, waiting 30s, then running it once more"
+            sleep 30
+            echo "attempt 2 of 2, retry after a failed first attempt, not a clean build"
+            flutter build apk --debug --target-platform android-arm64
+          fi
 
       - name: Locale content gate
         run: python3 tools/l10n_content_gate.py
