@@ -136,10 +136,15 @@ jobs:
               sleep 2
             done ) &
           capture=$!
+          set -o pipefail
           flutter drive \
             --driver=test_driver/integration_test.dart \
             --target=integration_test/screens_test.dart \
-            -d emulator-5554
+            -d emulator-5554 2>&1 | tee /tmp/walk.log
+          # A walk that never started, or died before its first test, leaves an
+          # empty log and a zero exit. Require a test-result line in it, so
+          # "no tests ran" fails instead of passing quietly.
+          grep -qE "All tests passed|Some tests failed|[0-9]+ tests? passed|\+[0-9]+ ?-[0-9]+" /tmp/walk.log || { echo "::error::the walk produced no test result, so it cannot be read as having run"; exit 1; }
           kill "$capture" 2>/dev/null || true
           # Keep a spread of frames, not a hundred near-identical ones.
           ls screenshots-display | head -3
