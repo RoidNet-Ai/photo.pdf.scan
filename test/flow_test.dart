@@ -167,6 +167,45 @@ void main() {
         '٢',
         reason: 'the cap field starts on an Arabic-Indic digit',
       );
+      // The four size chips must read 1, 2, 5, 10 in the direction the language
+      // reads, however many fit on a row. A picture caught this being doubted;
+      // only a test keeps it. Checked at a narrow width, where they wrap, and at
+      // the phone's own width, where three fit on the first row.
+      Future<void> expectReadingOrder() async {
+        final chips = [
+          for (final label in [
+            '١ ميغابايت',
+            '٢ ميغابايت',
+            '٥ ميغابايت',
+            '١٠ ميغابايت',
+          ])
+            t.getRect(find.text(label)),
+        ];
+        for (var i = 0; i < chips.length - 1; i++) {
+          final a = chips[i];
+          final b = chips[i + 1];
+          if ((a.center.dy - b.center.dy).abs() < 6) {
+            expect(
+              a.center.dx,
+              greaterThan(b.center.dx),
+              reason: 'in Arabic the next chip sits to the left of the previous',
+            );
+          } else {
+            expect(
+              b.center.dy,
+              greaterThan(a.center.dy),
+              reason: 'a wrapped chip belongs on a later row',
+            );
+          }
+        }
+      }
+
+      await expectReadingOrder();
+      await t.binding.setSurfaceSize(const Size(411, 891));
+      await t.pumpAndSettle();
+      await expectReadingOrder();
+      await t.binding.setSurfaceSize(null);
+      await t.pumpAndSettle();
       await t.runAsync(() => shot(t, 'scanner-cap-ar.png'));
       await t.enterText(find.byType(TextField), '0.01');
       await t.tap(find.text('إنشاء معاينة'));
