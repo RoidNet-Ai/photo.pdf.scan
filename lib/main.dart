@@ -1931,6 +1931,17 @@ class _LibraryState extends ConsumerState<LibraryPage> {
     final l = context.l;
     final docs = ref.watch(libraryProvider);
     final needle = _query.text.trim().toLowerCase();
+    // The app names a kept file scan-<date>-<time>-<pages>p.pdf, so a search on
+    // the name alone finds almost nothing: the date is the part a person
+    // remembers, and it is matched in whichever digits they type.
+    String searchable(SavedDocument doc) {
+      final day = doc.savedAt.day;
+      final month = doc.savedAt.month;
+      final year = doc.savedAt.year;
+      return '${doc.name} $day/$month/$year '
+              '${context.num(day)}/${context.num(month)}/${context.num(year)}'
+          .toLowerCase();
+    }
     return FocusPage(
       title: l.library,
       description: l.libraryIntro,
@@ -1986,12 +1997,10 @@ class _LibraryState extends ConsumerState<LibraryPage> {
                       const SizedBox(height: 12),
                     ],
                     for (final doc in items)
-                      if (needle.isEmpty || doc.name.toLowerCase().contains(needle))
+                      if (needle.isEmpty || searchable(doc).contains(needle))
                         _DocumentRow(key: ValueKey(doc.id), doc: doc),
                     if (needle.isNotEmpty &&
-                        !items.any(
-                          (d) => d.name.toLowerCase().contains(needle),
-                        ))
+                        !items.any((d) => searchable(d).contains(needle)))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 20),
                         child: Text(

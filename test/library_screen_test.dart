@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
@@ -285,5 +286,46 @@ void main() {
       isFalse,
       reason: 'the English row cut the date off the end of its line',
     );
+  });
+
+  testWidgets('a document can be found by the day it was made', (t) async {
+    // A kept file is named scan-<date>-<time>-<pages>p.pdf, so a search on the
+    // name alone finds almost nothing. The date is what a person remembers, and
+    // it is matched in whichever digits they type.
+    final records = <Map<String, Object?>>[];
+    for (final (id, name, madeAt) in [
+      ('1', 'december.pdf', '2026-12-13T09:00:00'),
+      ('2', 'november.pdf', '2026-11-02T09:00:00'),
+      ('3', 'october.pdf', '2026-10-05T09:00:00'),
+    ]) {
+      final path = '${tmp.path}/$id-$name';
+      File(path).writeAsBytesSync(List<int>.filled(400000, 3));
+      records.add({
+        'id': id,
+        'name': name,
+        'path': path,
+        'pages': 2,
+        'bytes': 400000,
+        'savedAt': madeAt,
+      });
+    }
+    File('${tmp.path}/index.json').writeAsStringSync(jsonEncode(records));
+    await open(t);
+    expect(find.byType(TextField), findsOneWidget);
+    // Arabic-Indic digits, the form the row shows.
+    await t.enterText(find.byType(TextField), '٢/١١/٢٠٢٦');
+    await t.pump();
+    expect(find.text('november.pdf'), findsOneWidget);
+    expect(find.text('december.pdf'), findsNothing);
+    expect(find.text('october.pdf'), findsNothing);
+    // Latin digits, the form a keyboard produces by default.
+    await t.enterText(find.byType(TextField), '5/10/2026');
+    await t.pump();
+    expect(find.text('october.pdf'), findsOneWidget);
+    expect(find.text('november.pdf'), findsNothing);
+    // A day nothing was made on says so rather than showing an empty list.
+    await t.enterText(find.byType(TextField), '1/1/2020');
+    await t.pump();
+    expect(find.textContaining('لا مستند بهذا الاسم'), findsOneWidget);
   });
 }
