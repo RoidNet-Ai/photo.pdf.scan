@@ -186,4 +186,84 @@ void main() {
     }
     expect(find.textContaining('تعذر'), findsOneWidget);
   });
+
+  testWidgets('a long document can be crossed in one tap, from the counter', (
+    t,
+  ) async {
+    // Twelve pages used to be twelve taps on the next arrow. The counter is
+    // the control that reaches a page you are not next to, and the list marks
+    // the page you are on so it is not a guess.
+    final tmp = Directory.systemTemp.createTempSync('viewer-jump');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+    final file = File('${tmp.path}/doc.pdf')..writeAsBytesSync([1, 2, 3]);
+    final doc = SavedDocument(
+      id: '1',
+      name: 'عقد.pdf',
+      path: file.path,
+      pages: 12,
+      bytes: 3,
+      savedAt: DateTime.now(),
+    );
+    final source = FakeSource(12);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [pdfSourceProvider.overrideWithValue(source)],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DocumentViewPage(doc: doc),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await t.pump(const Duration(milliseconds: 25));
+      if (find.text('الصفحة ١ من ١٢').evaluate().isNotEmpty) break;
+    }
+    await t.tap(find.text('الصفحة ١ من ١٢'));
+    await t.pumpAndSettle();
+    expect(find.text('انتقل إلى صفحة'), findsOneWidget);
+    // The page you are on is the selected row.
+    final selected = t
+        .widgetList<ListTile>(find.byType(ListTile))
+        .where((tile) => tile.selected)
+        .length;
+    expect(selected, 1);
+    // The list scrolls: page seven is below the fold in a dialog, and a row
+    // that is not built cannot be tapped. The tile is named inside the dialog,
+    // because the counter behind it can carry the same words.
+    final tile = find.descendant(
+      of: find.byType(SimpleDialog),
+      matching: find.text('الصفحة ٧ من ١٢'),
+    );
+    await t.scrollUntilVisible(
+      tile,
+      90,
+      scrollable: find.byType(Scrollable).last,
+      maxScrolls: 30,
+    );
+    await t.pumpAndSettle();
+    await t.tap(tile);
+    // Closing a dialog and rasterising a page are both async, so the loop waits
+    // for the page to be asked for rather than assuming the next frame.
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      if (source.rendered.contains(6) &&
+          find.byType(SimpleDialog).evaluate().isEmpty) {
+        break;
+      }
+    }
+    await t.pumpAndSettle();
+    // The picker closes and the seventh page is the one on screen.
+    expect(find.byType(SimpleDialog), findsNothing);
+    expect(source.rendered, contains(6));
+  });
 }

@@ -201,6 +201,7 @@
   "documentOptions": "Document options",
   "documentRenamed": "Renamed.",
   "previous": "Previous",
+  "jumpToPage": "Go to page",
   "pageOf": "Page {index} of {count}",
   "loadingPage": "Rendering the page…",
   "@pageOf": {

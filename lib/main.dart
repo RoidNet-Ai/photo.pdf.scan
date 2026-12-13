@@ -1725,6 +1725,37 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
     }
   }
 
+  /// A list of the pages, so a long document can be crossed in one tap. The
+  /// page you are on is marked, because a list that does not say where you are
+  /// is a list you have to guess from.
+  Future<void> _pickPage(int count, int index) async {
+    final l = context.l;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(l.jumpToPage),
+        children: [
+          SizedBox(
+            width: 240,
+            height: 320,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: count,
+              itemBuilder: (_, i) => ListTile(
+                selected: i == index,
+                title: Text(
+                  l.pageOf(context.num(i + 1), context.num(count)),
+                ),
+                onTap: () => Navigator.of(c).pop(i),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && picked != index) await _open(picked);
+  }
+
   Future<void> _share() async {
     try {
       await SharePlus.instance.share(
@@ -1784,15 +1815,34 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
                     icon: const Icon(Icons.chevron_right),
                   ),
                   Expanded(
-                    child: Text(
-                      count == 0
-                          ? l.loadingPage
-                          : l.pageOf(
-                              context.num(index + 1),
-                              context.num(count),
+                    // A twelve-page document used to be twelve taps to reach
+                    // the last page. The counter is the control that gets you
+                    // to a page you are not next to, and it stays plain text
+                    // when there is only one page to be on.
+                    child: count <= 1
+                        ? Text(
+                            count == 0
+                                ? l.loadingPage
+                                : l.pageOf(
+                                    context.num(index + 1),
+                                    context.num(count),
+                                  ),
+                            textAlign: TextAlign.center,
+                          )
+                        : InkWell(
+                            onTap: _busy ? null : () => _pickPage(count, index),
+                            borderRadius: BorderRadius.circular(7),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Text(
+                                l.pageOf(
+                                  context.num(index + 1),
+                                  context.num(count),
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
-                      textAlign: TextAlign.center,
-                    ),
+                          ),
                   ),
                   IconButton(
                     tooltip: l.next,

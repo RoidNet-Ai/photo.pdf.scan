@@ -201,6 +201,7 @@
   "documentOptions": "خيارات المستند",
   "documentRenamed": "تم تغيير الاسم.",
   "previous": "السابق",
+  "jumpToPage": "انتقل إلى صفحة",
   "pageOf": "الصفحة {index} من {count}",
   "loadingPage": "جارٍ عرض الصفحة…",
   "@pageOf": {
