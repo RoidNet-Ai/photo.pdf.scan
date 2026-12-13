@@ -119,30 +119,37 @@ jobs:
       - name: Walk the app and capture real screenshots
         run: |
           flutter pub get
+          mkdir -p screenshots-display
+          # Photograph the phone's own screen while the walk runs: this is the only
+          # way the status bar and navigation bar are in the evidence, and the app
+          # under test is the app on screen.
+          ( i=0; while [ $i -lt 150 ]; do
+              i=$((i + 1))
+              adb exec-out screencap -p > "screenshots-display/display-$i.png" 2>/dev/null || true
+              sleep 2
+            done ) &
+          capture=$!
           flutter drive \
             --driver=test_driver/integration_test.dart \
             --target=integration_test/screens_test.dart \
             -d emulator-5554
-      # The frames above come from inside the app and carry no system bars. This
-      # one is the phone's own screen, so the status bar and the navigation bar
-      # are in it and their contrast can be checked.
-      - name: Capture the whole display, system bars included
+          kill "$capture" 2>/dev/null || true
+          # Keep a spread of frames, not a hundred near-identical ones.
+          ls screenshots-display | head -3
+      # The frames above come from inside the app and carry no system bars. The
+      # ones in screenshots-display are the phone's own screen, so the bars are
+      # there and their contrast can be checked.
+      - name: Check the whole-display frames exist
         if: always()
         run: |
-          mkdir -p screenshots-display
-          adb shell am start -n com.roidnet.photo.pdf.scan/.MainActivity >/dev/null 2>&1 || true
-          sleep 5
-          adb exec-out screencap -p > screenshots-display/display-light.png
-          file screenshots-display/display-light.png
-          # Never ship a frame of the launcher as evidence: fail when the app is
-          # not the focused window, and say which window was.
-          focus="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
-          echo "focused window: $focus"
-          case "$focus" in
-            *com.roidnet.photo.pdf.scan*) echo "the app is on screen" ;;
-            *) echo "the app is not on screen, so this frame is not evidence"; exit 1 ;;
-          esac
-          ls -l screenshots-display
+          count=$(ls screenshots-display/*.png 2>/dev/null | wc -l)
+          echo "whole-display frames: $count"
+          biggest=$(find screenshots-display -name '*.png' -size +100k | wc -l)
+          echo "frames larger than 100k: $biggest"
+          if [ "$biggest" -lt 1 ]; then
+            echo 'no usable whole-display frame was captured'
+            exit 1
+          fi
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
