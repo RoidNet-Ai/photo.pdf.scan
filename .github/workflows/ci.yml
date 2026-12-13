@@ -134,6 +134,14 @@ jobs:
           sleep 5
           adb exec-out screencap -p > screenshots-display/display-light.png
           file screenshots-display/display-light.png
+          # Never ship a frame of the launcher as evidence: fail when the app is
+          # not the focused window, and say which window was.
+          focus="$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)"
+          echo "focused window: $focus"
+          case "$focus" in
+            *com.roidnet.photo.pdf.scan*) echo "the app is on screen" ;;
+            *) echo "the app is not on screen, so this frame is not evidence"; exit 1 ;;
+          esac
           ls -l screenshots-display
       - name: Upload the screenshots
         if: always()
