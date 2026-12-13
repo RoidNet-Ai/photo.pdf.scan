@@ -123,10 +123,29 @@ jobs:
             --driver=test_driver/integration_test.dart \
             --target=integration_test/screens_test.dart \
             -d emulator-5554
+      # The frames above come from inside the app and carry no system bars. This
+      # one is the phone's own screen, so the status bar and the navigation bar
+      # are in it and their contrast can be checked.
+      - name: Capture the whole display, system bars included
+        if: always()
+        run: |
+          mkdir -p screenshots-display
+          adb shell am start -n com.roidnet.photo.pdf.scan/.MainActivity >/dev/null 2>&1 || true
+          sleep 5
+          adb exec-out screencap -p > screenshots-display/display-light.png
+          file screenshots-display/display-light.png
+          ls -l screenshots-display
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: emulator-screenshots
           path: screenshots/
+          if-no-files-found: error
+      - name: Upload the whole-display frames
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: emulator-display
+          path: screenshots-display/
           if-no-files-found: error
