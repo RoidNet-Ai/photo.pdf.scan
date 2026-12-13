@@ -173,7 +173,11 @@ void main() {
     await t.tap(find.byIcon(Icons.picture_as_pdf_outlined).first);
     await until(t, find.byType(DocumentViewPage), timeout: const Duration(seconds: 60));
     expect(find.byType(DocumentViewPage), findsOneWidget);
-    expect(find.textContaining('من ٣'), findsOneWidget);
+    // The counter is written once pdfx has opened the file and reported its
+    // pages, which is a platform call, so the frame that shows the viewer is
+    // not the frame that shows the counter. Settling proves nothing here: the
+    // walk has to wait for the text it asserts on.
+    await until(t, find.textContaining('من ٣'));
     await capture(t, 'scanner-document-viewer-ar');
   });
 }
