@@ -25,6 +25,8 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
+      groups:
+        - appstore
       vars:
         BUNDLE_ID: com.roidnet.photo.pdf.scan
     scripts:
