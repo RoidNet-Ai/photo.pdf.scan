@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,6 +73,22 @@ extension L10n on BuildContext {
   AppLocalizations get l => AppLocalizations.of(this)!;
 }
 
+/// The status bar sits on the app's own surface, so its icons must be chosen
+/// from that colour rather than from the app bar's. Guessing from a transparent
+/// or theme-default bar colour is how light icons end up on a cream background.
+SystemUiOverlayStyle overlayStyleFor(Color surface) {
+  final dark = surface.computeLuminance() > 0.5;
+  final icons = dark ? Brightness.dark : Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: surface,
+    statusBarIconBrightness: icons,
+    // iOS reports the opposite: the brightness of the bar itself.
+    statusBarBrightness: dark ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: surface,
+    systemNavigationBarIconBrightness: icons,
+  );
+}
+
 ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
   final dark = brightness == Brightness.dark;
   final colors =
@@ -118,6 +135,7 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
     appBarTheme: AppBarTheme(
       backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
+      systemOverlayStyle: overlayStyleFor(colors.surface),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
