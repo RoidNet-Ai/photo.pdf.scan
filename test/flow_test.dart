@@ -156,6 +156,18 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(InteractiveViewer), findsOneWidget);
       expect(find.byTooltip('إغلاق'), findsOneWidget);
+      // The dismiss control belongs on the same side as the reader's back
+      // arrow: the leading edge, which is the right in Arabic.
+      expect(
+        t.getRect(find.byTooltip('إغلاق')).center.dx,
+        greaterThan(t.view.physicalSize.width / t.view.devicePixelRatio / 2),
+      );
+      // The page fills the height, so its sides run past the screen; the
+      // screen has to say so rather than let the page look cut.
+      expect(
+        find.text('اسحب جانباً لرؤية بقية الصفحة، واقرص بإصبعين لرؤيتها كاملة.'),
+        findsOneWidget,
+      );
       // Let the full page decode, or the frame shows an empty dialog and
       // proves nothing.
       for (var i = 0; i < 20; i++) {

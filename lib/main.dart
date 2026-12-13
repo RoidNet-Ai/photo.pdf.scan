@@ -657,14 +657,14 @@ class PageViewPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        // The dismiss control sits where the reader's back arrow sits: the
+        // leading edge. Two screens in one app must not disagree about it.
+        leading: IconButton(
+          tooltip: l.close,
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.close),
+        ),
         title: Text(l.page(context.num(index + 1))),
-        actions: [
-          IconButton(
-            tooltip: l.close,
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close),
-          ),
-        ],
       ),
       body: SafeArea(
         top: false,
@@ -683,15 +683,55 @@ class PageViewPage extends ConsumerWidget {
                     if (!snap.hasData) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    return Center(
-                      child: InteractiveViewer(
-                        maxScale: 5,
-                        child: Image.memory(
-                          snap.data!,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                      ),
+                    // The page takes the height it has: a page shape is
+                    // narrower than a phone, so filling the height pushes the
+                    // sides past the screen, where they can be dragged into
+                    // view. Pinching out shows the whole sheet at once.
+                    return LayoutBuilder(
+                      builder: (context, box) {
+                        // Filling the height crops the sides on a page this
+                        // shape. Say so on the screen instead of letting the
+                        // reader believe the page ends where the screen does.
+                        final (w, h) = pageSize(snap.data!);
+                        final cropped = box.maxHeight > 0 &&
+                            w / h > box.maxWidth / box.maxHeight;
+                        return Column(
+                          children: [
+                            Expanded(
+                              child: ClipRect(
+                                child: InteractiveViewer(
+                                  minScale: 0.5,
+                                  maxScale: 5,
+                                  child: SizedBox.expand(
+                                    child: Image.memory(
+                                      snap.data!,
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.center,
+                                      filterQuality: FilterQuality.medium,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (cropped)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  l.viewerPanHint,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall!
+                                      .copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     );
                   },
                 ),
