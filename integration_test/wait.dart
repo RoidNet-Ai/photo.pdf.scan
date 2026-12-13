@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Waits for the screen a tap was supposed to reach, then returns.
@@ -23,4 +24,27 @@ Future<void> until(
     if (finder.evaluate().isNotEmpty) return;
   }
   fail('never appeared within ${timeout.inSeconds}s: $finder');
+}
+
+/// Scrolls a list until [finder] matches something, then returns.
+///
+/// [WidgetController.dragUntilVisible] cannot be used for this: it wants a
+/// finder that resolves to exactly one element, so `.first` throws "No element"
+/// on the very first pass before the target has been scrolled into view, and a
+/// plain finder throws "Too many elements" when several rows carry the same
+/// line. This scrolls on a plain finder, so both cases are ordinary.
+Future<void> scrollUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  required Offset step,
+  int maxScrolls = 40,
+  Duration settle = const Duration(milliseconds: 350),
+}) async {
+  for (var i = 0; i < maxScrolls; i++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.drag(find.byType(Scrollable).first, step);
+    await tester.pump(settle);
+    await tester.pumpAndSettle();
+  }
+  fail('never scrolled into view: $finder');
 }
