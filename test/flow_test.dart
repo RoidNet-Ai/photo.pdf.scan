@@ -162,13 +162,7 @@ void main() {
         t.getRect(find.byTooltip('إغلاق')).center.dx,
         greaterThan(t.view.physicalSize.width / t.view.devicePixelRatio / 2),
       );
-      // The page fills the height, so its sides run past the screen; the
-      // screen has to say so rather than let the page look cut.
-      expect(
-        find.text('اسحب جانباً لرؤية بقية الصفحة، واقرص بإصبعين لرؤيتها كاملة.'),
-        findsOneWidget,
-      );
-      // Let the full page decode, or the frame shows an empty dialog and
+      // Let the full page decode, or the frame shows an empty screen and
       // proves nothing.
       for (var i = 0; i < 20; i++) {
         await t.runAsync(
@@ -176,7 +170,27 @@ void main() {
         );
         await t.pump(const Duration(milliseconds: 60));
       }
+      // The page opens whole. Telling someone to drag a page that already
+      // fits would be a lie, so the note stays away until they zoom in.
+      final panNote = find.text('اسحب لرؤية بقية الصفحة.');
+      expect(panNote, findsNothing);
       await t.runAsync(() => shot(t, 'scanner-page-viewer-ar.png'));
+
+      final centre = t.getCenter(find.byType(InteractiveViewer));
+      final a = await t.startGesture(centre - const Offset(40, 0));
+      final b = await t.startGesture(centre + const Offset(40, 0));
+      await a.moveBy(const Offset(-140, 0));
+      await b.moveBy(const Offset(140, 0));
+      await t.pump();
+      await a.up();
+      await b.up();
+      await t.pumpAndSettle();
+      expect(
+        panNote,
+        findsOneWidget,
+        reason: 'once the page is bigger than the screen, say the rest is a drag away',
+      );
+      await t.runAsync(() => shot(t, 'scanner-page-viewer-zoomed-ar.png'));
       await t.tap(find.byTooltip('إغلاق'));
       await t.pumpAndSettle();
       expect(find.byType(InteractiveViewer), findsNothing);

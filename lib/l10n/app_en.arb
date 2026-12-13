@@ -14,7 +14,7 @@
   "cancel": "Cancel",
   "viewPage": "View page",
   "close": "Close",
-  "viewerPanHint": "Drag sideways to see the rest of the page, or pinch to see all of it.",
+  "viewerPanHint": "Drag to see the rest of the page.",
   "pageViewError": "This page could not be opened. Try again.",
   "done": "Done",
   "next": "Next",

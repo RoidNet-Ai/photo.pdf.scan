@@ -687,56 +687,83 @@ class PageViewPage extends ConsumerWidget {
                     // narrower than a phone, so filling the height pushes the
                     // sides past the screen, where they can be dragged into
                     // view. Pinching out shows the whole sheet at once.
-                    return LayoutBuilder(
-                      builder: (context, box) {
-                        // Filling the height crops the sides on a page this
-                        // shape. Say so on the screen instead of letting the
-                        // reader believe the page ends where the screen does.
-                        final (w, h) = pageSize(snap.data!);
-                        final cropped = box.maxHeight > 0 &&
-                            w / h > box.maxWidth / box.maxHeight;
-                        return Column(
-                          children: [
-                            Expanded(
-                              child: ClipRect(
-                                child: InteractiveViewer(
-                                  minScale: 0.5,
-                                  maxScale: 5,
-                                  child: SizedBox.expand(
-                                    child: Image.memory(
-                                      snap.data!,
-                                      fit: BoxFit.cover,
-                                      alignment: Alignment.center,
-                                      filterQuality: FilterQuality.medium,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (cropped)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                  l.viewerPanHint,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall!
-                                      .copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    );
+                    return _PageCanvas(bytes: snap.data!);
                   },
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// The page, whole, by default. Zoom is the deliberate act: pinch in to read
+/// the small print, and once the page is bigger than the screen the screen
+/// says the rest is a drag away. Filling the height instead cut the sides off
+/// a page someone opened in order to read it.
+class _PageCanvas extends StatefulWidget {
+  const _PageCanvas({required this.bytes});
+  final Uint8List bytes;
+  @override
+  State<_PageCanvas> createState() => _PageCanvasState();
+}
+
+class _PageCanvasState extends State<_PageCanvas> {
+  final _zoom = TransformationController();
+  bool _past = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _zoom.addListener(_onZoom);
+  }
+
+  @override
+  void dispose() {
+    _zoom.removeListener(_onZoom);
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  void _onZoom() {
+    // 1.0 is the whole page fitting; anything above it means the page now
+    // runs past the screen and the note becomes true.
+    final past = _zoom.value.getMaxScaleOnAxis() > 1.05;
+    if (past != _past) setState(() => _past = past);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return Column(
+      children: [
+        Expanded(
+          child: ClipRect(
+            child: InteractiveViewer(
+              transformationController: _zoom,
+              maxScale: 5,
+              child: SizedBox.expand(
+                child: Image.memory(
+                  widget.bytes,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.center,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_past)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l.viewerPanHint,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
