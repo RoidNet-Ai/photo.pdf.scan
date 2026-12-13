@@ -38,6 +38,8 @@ Future<void> until(WidgetTester t, Finder finder) async {
 }
 
 void main() {
+  // A tap that misses is a test that proves nothing.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   setUpAll(loadAppFonts);
 
   testWidgets(

@@ -10,7 +10,17 @@ import 'package:photo_pdf_scan/draft.dart';
 import 'package:photo_pdf_scan/l10n/app_localizations.dart';
 import 'package:photo_pdf_scan/main.dart';
 
+/// Waits out the notice so it cannot swallow a tap meant for a button.
+Future<void> _settleNotice(WidgetTester t) async {
+  for (var i = 0; i < 60; i++) {
+    if (find.byType(SnackBar).evaluate().isEmpty) return;
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
+  // A tap that misses is a test that proves nothing. Make it fail.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   testWidgets('editor rotates a page, whitens a stroke and writes it back', (
     t,
   ) async {
@@ -212,6 +222,88 @@ void main() {
       find.textContaining('Marks cleared'),
       findsOneWidget,
       reason: 'dropping a mark without saying so looks like losing work',
+    );
+  });
+
+  testWidgets('undo brings the marks back with the page', (t) async {
+    final tmp = Directory.systemTemp.createTempSync('scanner-editor-undo');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+    final container = ProviderContainer(
+      overrides: [cacheProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(container.dispose);
+    final sample =
+        ((jsonDecode(File('assets/guides.json').readAsStringSync()) as List)
+                .expand((g) => g['pages'] as List)
+                .first['path'])
+            as String;
+    await t.runAsync(
+      () => container.read(draftProvider.notifier).add([XFile(sample)]),
+    );
+    final path = container.read(draftProvider).single;
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const PageEditorPage(index: 0),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    final box = t.getRect(find.byType(Image).first);
+    await t.tapAt(box.center);
+    for (var i = 0; i < 20; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    // Rotate: the marks go, the page turns.
+    await t.runAsync(() async {
+      await t.tap(find.text('Rotate'));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    await t.pump(const Duration(milliseconds: 200));
+    // The notice sits over the buttons while it is up; let it go before
+    // tapping anything underneath it, or the tap lands on the notice.
+    await _settleNotice(t);
+    // Undo: the page turns back AND the marks come back with it.
+    await t.runAsync(() async {
+      await t.tap(find.text('Undo'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await t.pump(const Duration(milliseconds: 200));
+    await _settleNotice(t);
+    await t.runAsync(() async {
+      await t.tap(find.text('Done'));
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+    });
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    final saved = im.decodeJpg(File(path).readAsBytesSync())!;
+    // The marked row must be covered in what was saved: the undo gave the
+    // marks back rather than only the page.
+    final row = (saved.height * 0.5).round();
+    var bright = 0;
+    for (var x = 0; x < saved.width; x++) {
+      if (saved.getPixel(x, row).r > 235) bright++;
+    }
+    expect(
+      bright,
+      greaterThan(saved.width * 0.9),
+      reason: 'the mark did not survive the undo, so undo lost the work',
     );
   });
 }

@@ -804,7 +804,7 @@ class PageEditorPage extends ConsumerStatefulWidget {
 class _EditorState extends ConsumerState<PageEditorPage> {
   Uint8List? _bytes;
   int _width = 1, _height = 1;
-  final _history = <(Uint8List, int, int)>[];
+  final _history = <_PageState>[];
   final _segments = <double>[];
   final _bands = <double>[];
   double? _lastX, _lastY;
@@ -827,6 +827,20 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     }
   }
 
+  /// Page and marks are one state: a transform that drops the marks has to be
+  /// able to bring them back, or the undo gives the page back without the work.
+  void _remember() {
+    _history.add(
+      _PageState(
+        _bytes!,
+        _width,
+        _height,
+        List<double>.of(_segments),
+        List<double>.of(_bands),
+      ),
+    );
+  }
+
   Future<void> _rotate() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
@@ -835,7 +849,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     final next = await compute(rotateQuarter, bytes);
     if (!mounted) return;
     setState(() {
-      _history.add((bytes, _width, _height));
+      _remember();
       _bytes = next;
       final swap = _width;
       _width = _height;
@@ -855,7 +869,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     final next = await compute(enhancePage, bytes);
     if (!mounted) return;
     setState(() {
-      _history.add((bytes, _width, _height));
+      _remember();
       _bytes = next;
       _segments.clear();
       _dirty = true;
@@ -871,7 +885,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     final next = await compute(cropToPage, bytes);
     if (!mounted) return;
     setState(() {
-      _history.add((bytes, _width, _height));
+      _remember();
       _bytes = next;
       final (w, h) = pageSize(next);
       _width = w;
@@ -892,7 +906,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     final next = await compute(blackAndWhite, bytes);
     if (!mounted) return;
     setState(() {
-      _history.add((bytes, _width, _height));
+      _remember();
       _bytes = next;
       _segments.clear();
       _bands.clear();
@@ -915,7 +929,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       return;
     }
     setState(() {
-      _history.add((bytes, _width, _height));
+      _remember();
       _bytes = next;
       final (w, h) = pageSize(next);
       _width = w;
@@ -959,12 +973,20 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       return;
     }
     if (_history.isEmpty) return;
-    final (bytes, w, h) = _history.removeLast();
+    final snapshot = _history.removeLast();
     setState(() {
-      _bytes = bytes;
-      _width = w;
-      _height = h;
-      _dirty = _history.isNotEmpty;
+      _bytes = snapshot.bytes;
+      _width = snapshot.width;
+      _height = snapshot.height;
+      _segments
+        ..clear()
+        ..addAll(snapshot.segments);
+      _bands
+        ..clear()
+        ..addAll(snapshot.bands);
+      _dirty = _history.isNotEmpty ||
+          _segments.isNotEmpty ||
+          _bands.isNotEmpty;
     });
   }
 
@@ -1112,6 +1134,14 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       ),
     );
   }
+}
+
+/// One step back: the page as it was, and the marks that were on it.
+class _PageState {
+  const _PageState(this.bytes, this.width, this.height, this.segments, this.bands);
+  final Uint8List bytes;
+  final int width, height;
+  final List<double> segments, bands;
 }
 
 class _WhiteOutPainter extends CustomPainter {
