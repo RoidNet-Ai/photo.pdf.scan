@@ -203,6 +203,17 @@ void main() {
       lessThan(middleBright),
       reason: 'the rest of the page keeps its ink',
     );
+    // The document's own border has to survive the band: a gap in it sits level
+    // with the row that was removed, which points at the redaction.
+    var borderDark = 0;
+    for (var x = 0; x < (after.width * 0.12).round(); x++) {
+      if (after.getPixel(x, middleRow).r < 200) borderDark++;
+    }
+    expect(
+      borderDark,
+      greaterThan(0),
+      reason: 'the left border was cut level with the removed row',
+    );
   });
 
   testWidgets('a transform says the marks it had to drop', (t) async {

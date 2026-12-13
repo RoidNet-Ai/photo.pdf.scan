@@ -505,7 +505,7 @@ void main() {
     expect(bottom * 800, greaterThanOrEqualTo(216 + 4),
         reason: 'the box ends below the ink');
 
-    final hidden = im.decodeJpg(hideBands((jpg, [top, bottom])))!;
+    final hidden = im.decodeJpg(hideBands((jpg, box)))!;
     // Not one dark pixel may be left where the row's ink was.
     for (var y = 198; y <= 218; y++) {
       for (var x = 40; x <= 360; x++) {
@@ -577,6 +577,55 @@ void main() {
     final top = box[0], bottom = box[1];
     expect(bottom - top, lessThan(0.25));
     expect(bottom - top, greaterThan(0.01));
+  });
+
+  test('a hidden row leaves the page border whole', () {
+    // A photographed document carries its own frame: two vertical rules running
+    // the full height. A band that spans the page slices them, and the gap sits
+    // level with the row that was removed, which is the one thing a redaction
+    // must not do.
+    final page = im.Image(width: 400, height: 800, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(250, 250, 250));
+    for (final x in [30, 31, 368, 369]) {
+      im.fillRect(
+        page,
+        x1: x,
+        y1: 10,
+        x2: x,
+        y2: 789,
+        color: im.ColorRgb8(20, 20, 20),
+      );
+    }
+    im.fillRect(
+      page,
+      x1: 60,
+      y1: 400,
+      x2: 340,
+      y2: 416,
+      color: im.ColorRgb8(20, 20, 20),
+    );
+    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 95));
+
+    final box = inkRowAt((jpg, 408 / 800));
+    final hidden = im.decodeJpg(hideBands((jpg, box)))!;
+
+    for (var y = 400; y <= 416; y++) {
+      for (var x = 60; x <= 340; x++) {
+        expect(hidden.getPixel(x, y).r, greaterThan(235),
+            reason: 'ink survived at ($x, $y): the redaction is a lie');
+      }
+    }
+    final top = (box[0] * 800).round(), bottom = (box[1] * 800).round();
+    for (var y = top; y <= bottom; y++) {
+      for (final x in [30, 31, 368, 369]) {
+        expect(
+          hidden.getPixel(x, y).r,
+          lessThan(120),
+          reason: 'the page border was cut at ($x, $y), level with the '
+              'removed row',
+        );
+      }
+    }
   });
 
   test('enhance leaves a page with no contrast alone instead of blowing it out', () {

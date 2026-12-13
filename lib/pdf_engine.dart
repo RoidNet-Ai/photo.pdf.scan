@@ -387,6 +387,10 @@ im.Image _cropImage(im.Image page) {
 /// widened by a margin. Covering this box hides a whole line: its Arabic label,
 /// its English line and the space between them. A fixed-height band leaves the
 /// tops of the glyphs showing, which is a redaction that lies about itself.
+/// The line box under a tap, as fractions of the page: top, bottom, left and
+/// right. The box is as wide as the row's own ink, never the full page: a band
+/// that runs to both edges of a photographed document erases a slice of its
+/// border, and a gap in the border points at the one row that was removed.
 List<double> inkRowAt((Uint8List, double) input) {
   final (jpeg, y) = input;
   final page = _decode(jpeg);
@@ -421,6 +425,21 @@ List<double> inkRowAt((Uint8List, double) input) {
     return false;
   }
 
+  int lum(int i) =>
+      (src[i] * 299 + src[i + 1] * 587 + src[i + 2] * 114) ~/ 1000;
+
+  // Columns dark down most of the page are the document's own rules, not the
+  // row's text. The band has to leave them alone.
+  final darkPerColumn = List<int>.filled(width, 0);
+  for (var row = 0; row < height; row++) {
+    final base = row * width * 3;
+    for (var x = 0; x < width; x++) {
+      if (lum(base + x * 3) < inkBelow) darkPerColumn[x]++;
+    }
+  }
+  final ruleRun = (height * 0.5).round();
+  bool isRule(int x) => darkPerColumn[x] >= ruleRun;
+
   final tap = (y.clamp(0.0, 1.0) * height).round().clamp(0, height - 1);
   var top = tap, bottom = tap;
   if (rowHasInk(tap)) {
@@ -441,28 +460,66 @@ List<double> inkRowAt((Uint8List, double) input) {
   final margin = ((bottom - top) * 0.35).round().clamp(6, height ~/ 6);
   top = (top - margin).clamp(0, height - 1);
   bottom = (bottom + margin).clamp(0, height - 1);
-  return [top / height, bottom / height];
+
+  // The content margin: inside the outermost rules, or the page itself when the
+  // document has no frame.
+  var contentLeft = 0, contentRight = width - 1;
+  for (var x = 0; x < width ~/ 2; x++) {
+    if (isRule(x)) contentLeft = x + 2;
+  }
+  for (var x = width - 1; x > width ~/ 2; x--) {
+    if (isRule(x)) contentRight = x - 2;
+  }
+  if (contentRight - contentLeft < width ~/ 4) {
+    contentLeft = 0;
+    contentRight = width - 1;
+  }
+
+  // How wide the row's own ink is, ignoring the rules it runs between.
+  var left = width, right = -1;
+  for (var x = contentLeft; x <= contentRight; x++) {
+    if (isRule(x)) continue;
+    for (var row = top; row <= bottom; row++) {
+      if (lum((row * width + x) * 3) < inkBelow) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        break;
+      }
+    }
+  }
+  final padX = ((bottom - top) * 0.35).round().clamp(6, width ~/ 6);
+  if (right < left) {
+    left = contentLeft;
+    right = contentRight;
+  } else {
+    left = (left - padX).clamp(contentLeft, contentRight);
+    right = (right + padX).clamp(contentLeft, contentRight);
+  }
+  return [top / height, bottom / height, left / width, right / width];
 }
 
-/// Covers a full-width band for each box. [boxes] are flat pairs of top and
-/// bottom fractions down the page, as [inkRowAt] returns them.
+/// Covers a band for each box. [boxes] are flat groups of four fractions: top,
+/// bottom, left and right, as [inkRowAt] returns them.
 Uint8List hideBands((Uint8List, List<double>) input) {
   final (bytes, boxes) = input;
   return _whiteJpeg(_bandsImage(_decode(bytes), boxes), 92);
 }
 
 im.Image _bandsImage(im.Image page, List<double> boxes) {
-  if (boxes.length < 2) return page;
+  if (boxes.length < 4) return page;
   final white = im.ColorRgb8(255, 255, 255);
-  for (var i = 0; i + 1 < boxes.length; i += 2) {
+  for (var i = 0; i + 3 < boxes.length; i += 4) {
     final top = (boxes[i] * page.height).round().clamp(0, page.height - 1);
     final bottom =
         (boxes[i + 1] * page.height).round().clamp(top, page.height - 1);
+    final left = (boxes[i + 2] * page.width).round().clamp(0, page.width - 1);
+    final right =
+        (boxes[i + 3] * page.width).round().clamp(left, page.width - 1);
     im.fillRect(
       page,
-      x1: 0,
+      x1: left,
       y1: top,
-      x2: page.width - 1,
+      x2: right,
       y2: bottom,
       color: white,
     );

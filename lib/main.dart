@@ -949,10 +949,11 @@ class _EditorState extends ConsumerState<PageEditorPage> {
 
   Future<void> _undo() async {
     if (_busy) return;
-    if (_bands.length >= 2) {
+    if (_bands.length >= 4) {
       setState(() {
-        _bands.removeLast();
-        _bands.removeLast();
+        for (var i = 0; i < 4; i++) {
+          _bands.removeLast();
+        }
       });
       return;
     }
@@ -1130,11 +1131,13 @@ class _WhiteOutPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bandPaint = Paint()..color = Colors.white;
-    for (var i = 0; i + 1 < bands.length; i += 2) {
+    for (var i = 0; i + 3 < bands.length; i += 4) {
       final top = bands[i] * size.height;
       final bottom = bands[i + 1] * size.height;
+      final left = bands[i + 2] * size.width;
+      final right = bands[i + 3] * size.width;
       canvas.drawRect(
-        Rect.fromLTRB(0, top, size.width, bottom),
+        Rect.fromLTRB(left, top, right, bottom),
         bandPaint,
       );
     }
