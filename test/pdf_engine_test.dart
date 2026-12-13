@@ -301,6 +301,58 @@ void main() {
     );
   });
 
+  test('crop to page drops the desk around the sheet', () {
+    // A sheet of paper on a dark desk, with unequal margins.
+    final scene = im.Image(width: 500, height: 700, numChannels: 3);
+    im.fill(scene, color: im.ColorRgb8(45, 42, 40));
+    im.fillRect(
+      scene,
+      x1: 60,
+      y1: 120,
+      x2: 439,
+      y2: 619,
+      color: im.ColorRgb8(246, 244, 240),
+    );
+    final jpg = Uint8List.fromList(im.encodeJpg(scene, quality: 92));
+    final cropped = im.decodeJpg(cropToPage(jpg))!;
+    expect(cropped.width, closeTo(380, 12));
+    expect(cropped.height, closeTo(500, 12));
+    // The corner is paper, not desk.
+    expect(cropped.getPixel(4, 4).r, greaterThan(200));
+  });
+
+  test('crop to page leaves a page it cannot find alone', () {
+    final flat = im.Image(width: 200, height: 300, numChannels: 3);
+    im.fill(flat, color: im.ColorRgb8(240, 240, 240));
+    final jpg = Uint8List.fromList(im.encodeJpg(flat, quality: 92));
+    final same = im.decodeJpg(cropToPage(jpg))!;
+    expect((same.width, same.height), (200, 300));
+  });
+
+  test('one tap hides a whole line and leaves the rest of the page', () {
+    final page = im.Image(width: 300, height: 600, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(250, 250, 250));
+    // Three lines of ink at known heights.
+    for (final y in [150, 300, 450]) {
+      im.fillRect(
+        page,
+        x1: 30,
+        y1: y - 4,
+        x2: 270,
+        y2: y + 4,
+        color: im.ColorRgb8(30, 30, 30),
+      );
+    }
+    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 92));
+    final hidden = im.decodeJpg(hideBands((jpg, [0.5], 0.05)))!;
+    expect(hidden.getPixel(150, 300).r, greaterThan(240),
+        reason: 'the tapped line is covered');
+    expect(hidden.getPixel(150, 150).r, lessThan(80),
+        reason: 'a line above is untouched');
+    expect(hidden.getPixel(150, 450).r, lessThan(80),
+        reason: 'a line below is untouched');
+  });
+
   test('enhance leaves a page with no contrast alone instead of blowing it out', () {
     final flat = im.Image(width: 200, height: 300, numChannels: 3);
     im.fill(flat, color: im.ColorRgb8(200, 200, 200));

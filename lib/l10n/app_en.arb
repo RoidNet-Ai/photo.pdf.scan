@@ -127,9 +127,10 @@
     }
   },
   "editPage": "Edit page",
-  "editPageHint": "Drag over anything you want to hide, such as an account number or a signature, then tap Done.",
+  "editPageHint": "Tap a line to hide it whole, or drag over any part you want hidden, then tap Done.",
   "rotate": "Rotate",
   "enhance": "Enhance",
+  "cropToPage": "Crop to page",
   "undo": "Undo",
   "edit": "Edit",
   "pageActions": "Page options",

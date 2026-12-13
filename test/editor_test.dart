@@ -57,6 +57,7 @@ void main() {
     // with a long-press tooltip is a tool most people never find.
     expect(find.text('Enhance'), findsOneWidget);
     expect(find.text('Rotate'), findsOneWidget);
+    expect(find.text('Crop to page'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
 
     await t.runAsync(() async {
@@ -75,5 +76,76 @@ void main() {
     expect(after.width, before.height);
     expect(after.height, before.width);
     expect(container.read(draftProvider), hasLength(1));
+  });
+
+  testWidgets('one tap hides the line under the finger, without drawing', (
+    t,
+  ) async {
+    final tmp = Directory.systemTemp.createTempSync('scanner-editor-tap');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+    final container = ProviderContainer(
+      overrides: [cacheProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(container.dispose);
+    final sample =
+        ((jsonDecode(File('assets/guides.json').readAsStringSync()) as List)
+                .expand((g) => g['pages'] as List)
+                .first['path'])
+            as String;
+    await t.runAsync(
+      () => container.read(draftProvider.notifier).add([XFile(sample)]),
+    );
+    final path = container.read(draftProvider).single;
+
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const PageEditorPage(index: 0),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    final page = find.byType(Image).first;
+    final box = t.getRect(page);
+    // Tap the middle of the page: that whole line must be covered.
+    await t.tapAt(box.center);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.runAsync(() async {
+      await t.tap(find.text('Done'));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    final after = im.decodeJpg(File(path).readAsBytesSync())!;
+    final middleRow = (after.height * 0.5).round();
+    final awayRow = (after.height * 0.2).round();
+    var middleBright = 0, awayBright = 0;
+    for (var x = 0; x < after.width; x++) {
+      if (after.getPixel(x, middleRow).r > 235) middleBright++;
+      if (after.getPixel(x, awayRow).r > 235) awayBright++;
+    }
+    expect(
+      middleBright,
+      greaterThan(after.width * 0.9),
+      reason: 'the tapped line is covered across the page',
+    );
+    expect(
+      awayBright,
+      lessThan(middleBright),
+      reason: 'the rest of the page keeps its ink',
+    );
   });
 }

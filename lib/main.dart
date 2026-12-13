@@ -806,6 +806,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
   int _width = 1, _height = 1;
   final _history = <(Uint8List, int, int)>[];
   final _segments = <double>[];
+  final _bands = <double>[];
   double? _lastX, _lastY;
   bool _busy = false;
   bool _dirty = false;
@@ -859,8 +860,41 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     });
   }
 
+  Future<void> _crop() async {
+    final bytes = _bytes;
+    if (bytes == null || _busy) return;
+    setState(() => _busy = true);
+    final next = await compute(cropToPage, bytes);
+    if (!mounted) return;
+    setState(() {
+      _history.add((bytes, _width, _height));
+      _bytes = next;
+      final (w, h) = pageSize(next);
+      _width = w;
+      _height = h;
+      _segments.clear();
+      _bands.clear();
+      _dirty = true;
+      _busy = false;
+    });
+  }
+
+  /// One tap covers the whole line under the finger. This is the drawing tool's
+  /// replacement for the case people actually use it for: hiding a line of text.
+  void _hideBandAt(Offset local, Size box) {
+    if (_busy || box.height <= 0) return;
+    setState(() {
+      _bands.add((local.dy / box.height).clamp(0.0, 1.0));
+      _dirty = true;
+    });
+  }
+
   void _undo() {
     if (_busy) return;
+    if (_bands.isNotEmpty) {
+      setState(_bands.removeLast);
+      return;
+    }
     if (_segments.isNotEmpty) {
       setState(_segments.clear);
       return;
@@ -884,12 +918,18 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     }
     setState(() => _busy = true);
     try {
-      final next = _segments.isEmpty
+      var next = _segments.isEmpty
           ? bytes
           : await compute(
               eraseStrokes,
               (bytes, List<double>.of(_segments), 0.055),
             );
+      if (_bands.isNotEmpty) {
+        next = await compute(
+          hideBands,
+          (next, List<double>.of(_bands), 0.05),
+        );
+      }
       await ref.read(draftProvider.notifier).replacePage(widget.index, next);
       if (mounted) Navigator.of(context).maybePop();
     } catch (_) {
@@ -944,12 +984,17 @@ class _EditorState extends ConsumerState<PageEditorPage> {
                                   _lastX = null;
                                   _lastY = null;
                                 }),
+                                onTapUp: (d) =>
+                                    _hideBandAt(d.localPosition, box.biggest),
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
                                     Image.memory(bytes, fit: BoxFit.fill),
                                     CustomPaint(
-                                      painter: _WhiteOutPainter(_segments),
+                                      painter: _WhiteOutPainter(
+                                        _segments,
+                                        _bands,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -969,35 +1014,23 @@ class _EditorState extends ConsumerState<PageEditorPage> {
                   // The tools carry their names. A scanner's whole value is
                   // the picture it produces, so the control that improves the
                   // picture must be findable without knowing the icons.
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: bytes == null || _busy ? null : _enhance,
-                          icon: const Icon(Icons.auto_fix_high_outlined,
-                              size: 18),
-                          label: Text(l.enhance),
+                      for (final tool in [
+                        (l.enhance, Icons.auto_fix_high_outlined, _enhance),
+                        (l.rotate, Icons.rotate_90_degrees_cw_outlined, _rotate),
+                        (l.cropToPage, Icons.crop_outlined, _crop),
+                        (l.undo, Icons.undo, _undo),
+                      ])
+                        OutlinedButton.icon(
+                          onPressed: bytes == null || _busy
+                              ? null
+                              : tool.$3,
+                          icon: Icon(tool.$2, size: 18),
+                          label: Text(tool.$1),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: bytes == null || _busy ? null : _rotate,
-                          icon: const Icon(
-                            Icons.rotate_90_degrees_cw_outlined,
-                            size: 18,
-                          ),
-                          label: Text(l.rotate),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: bytes == null || _busy ? null : _undo,
-                          icon: const Icon(Icons.undo, size: 18),
-                          label: Text(l.undo),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -1021,11 +1054,21 @@ class _EditorState extends ConsumerState<PageEditorPage> {
 }
 
 class _WhiteOutPainter extends CustomPainter {
-  const _WhiteOutPainter(this.segments);
+  const _WhiteOutPainter(this.segments, this.bands);
   final List<double> segments;
+  final List<double> bands;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final bandPaint = Paint()..color = Colors.white;
+    for (final centre in bands) {
+      final height = (size.height * 0.05).clamp(6.0, size.height);
+      final top = centre * size.height - height / 2;
+      canvas.drawRect(
+        Rect.fromLTWH(0, top, size.width, height),
+        bandPaint,
+      );
+    }
     if (segments.length < 4) return;
     final paint = Paint()
       ..color = Colors.white
@@ -1042,7 +1085,8 @@ class _WhiteOutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WhiteOutPainter old) => old.segments.length != segments.length;
+  bool shouldRepaint(_WhiteOutPainter old) =>
+      old.segments.length != segments.length || old.bands.length != bands.length;
 }
 
 class PreviewValue {

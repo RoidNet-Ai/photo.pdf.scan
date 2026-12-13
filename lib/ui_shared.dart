@@ -195,8 +195,13 @@ class FocusPage extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: AppConfig.pageWidth),
             child: Column(
               children: [
-                Expanded(
+                // The content takes the height it needs and no more, so a
+                // short page does not leave a dead band between its last line
+                // and the action bar. When the content is taller than the
+                // screen the list fills it and scrolls, and the bar stays put.
+                Flexible(
                   child: ListView(
+                    shrinkWrap: true,
                     padding: const EdgeInsets.fromLTRB(
                       AppConfig.pagePadding,
                       16,

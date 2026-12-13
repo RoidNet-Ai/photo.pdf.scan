@@ -147,6 +147,38 @@ void main() {
       await t.pumpAndSettle();
       await t.runAsync(() => shot(t, 'scanner-order-ar.png'));
 
+      // The red clear control must stand on its own rather than read as the
+      // last line of the hint above it: its gap is twice the hint's own gap
+      // from the list. Measured, because "it looked fine" is how it read wrong.
+      final hintRect = t.getRect(find.byKey(const Key('pages-hint')));
+      final clearRect = t.getRect(find.byKey(const Key('pages-clear-draft')));
+      final gapAbove =
+          hintRect.top - t.getRect(find.byType(ListTile).last).bottom;
+      final gapBelow = clearRect.top - hintRect.bottom;
+      expect(
+        gapBelow,
+        greaterThanOrEqualTo(2 * gapAbove),
+        reason: 'the destructive control needs twice the hint gap to read as a '
+            'control and not as the hint last line; measured $gapBelow against '
+            '$gapAbove',
+      );
+      expect(
+        gapBelow,
+        greaterThanOrEqualTo(12),
+        reason: 'a gap under 12 logical pixels still reads as one block',
+      );
+      // A short page must not leave a dead band between its content and the
+      // action bar: the bar follows the content instead of sinking to the
+      // bottom of the screen.
+      final barGap =
+          t.getRect(find.text('إضافة صفحات')).top - clearRect.bottom;
+      expect(
+        barGap,
+        lessThan(60),
+        reason: 'the action bar must sit under the content, and the gap '
+            'measured $barGap',
+      );
+
       // The page row looks tappable, so it must do something: show the page at
       // full size, where the small print can actually be judged.
       await t.tap(find.text('الصفحة ٢'));

@@ -154,6 +154,109 @@ Uint8List enhancePage(Uint8List jpeg) {
   return _whiteJpeg(out, 92);
 }
 
+/// Crops the page to the sheet, dropping the desk, the hand and the shadow
+/// around it. Rows and columns count as page when most of them are as bright
+/// as the paper; a page with no clear edge is returned untouched rather than
+/// cut down to nothing.
+Uint8List cropToPage(Uint8List jpeg) {
+  final page = _decode(jpeg);
+  final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
+  final src = rgb.toUint8List();
+  final width = rgb.width, height = rgb.height;
+  if (width < 8 || height < 8) return _whiteJpeg(page, 94);
+
+  final hist = List<int>.filled(256, 0);
+  final total = width * height;
+  for (var i = 0; i + 2 < src.length; i += 3) {
+    hist[(src[i] * 299 + src[i + 1] * 587 + src[i + 2] * 114) ~/ 1000]++;
+  }
+  var seen = 0, paper = 255;
+  for (var v = 0; v < 256; v++) {
+    seen += hist[v];
+    if (seen >= total * 0.9) {
+      paper = v;
+      break;
+    }
+  }
+  final bright = (paper * 0.75).round();
+  bool isBright(int i) =>
+      (src[i] * 299 + src[i + 1] * 587 + src[i + 2] * 114) ~/ 1000 >= bright;
+
+  bool rowIsPage(int y) {
+    var hits = 0;
+    for (var x = 0; x < width; x++) {
+      if (isBright((y * width + x) * 3)) hits++;
+    }
+    return hits * 2 > width;
+  }
+
+  bool columnIsPage(int x) {
+    var hits = 0;
+    for (var y = 0; y < height; y++) {
+      if (isBright((y * width + x) * 3)) hits++;
+    }
+    return hits * 2 > height;
+  }
+
+  var top = 0;
+  while (top < height && !rowIsPage(top)) {
+    top++;
+  }
+  var bottom = height - 1;
+  while (bottom > top && !rowIsPage(bottom)) {
+    bottom--;
+  }
+  var left = 0;
+  while (left < width && !columnIsPage(left)) {
+    left++;
+  }
+  var right = width - 1;
+  while (right > left && !columnIsPage(right)) {
+    right--;
+  }
+  if (top >= bottom || left >= right) return _whiteJpeg(page, 94);
+  final cropWidth = right - left + 1, cropHeight = bottom - top + 1;
+  // A crop that throws away most of the picture is more likely a misread than
+  // a sheet on a desk, so leave the page alone.
+  if (cropWidth < width * 0.3 || cropHeight < height * 0.3) {
+    return _whiteJpeg(page, 94);
+  }
+  final cropped = im.copyCrop(
+    page,
+    x: left,
+    y: top,
+    width: cropWidth,
+    height: cropHeight,
+  );
+  return _whiteJpeg(cropped, 94);
+}
+
+/// Covers a full-width band at each centre. [centres] are 0..1 down the page
+/// and [heightFraction] is the band's height, so one tap hides a whole line of
+/// text without anyone having to draw.
+Uint8List hideBands((Uint8List, List<double>, double) input) {
+  final (bytes, centres, heightFraction) = input;
+  final page = _decode(bytes);
+  if (centres.isEmpty) return _whiteJpeg(page, 92);
+  final white = im.ColorRgb8(255, 255, 255);
+  final bandHeight =
+      (heightFraction * page.height).round().clamp(6, page.height);
+  for (final centre in centres) {
+    final middle = (centre * page.height).round().clamp(0, page.height - 1);
+    final top = (middle - bandHeight ~/ 2).clamp(0, page.height - 1);
+    final bottom = (middle + bandHeight ~/ 2).clamp(top, page.height - 1);
+    im.fillRect(
+      page,
+      x1: 0,
+      y1: top,
+      x2: page.width - 1,
+      y2: bottom,
+      color: white,
+    );
+  }
+  return _whiteJpeg(page, 92);
+}
+
 /// Paints opaque white over the strokes. Strokes are [x0,y0,x1,y1,...] in 0..1.
 Uint8List eraseStrokes((Uint8List, List<double>, double) input) {
   final (bytes, flat, radius) = input;
