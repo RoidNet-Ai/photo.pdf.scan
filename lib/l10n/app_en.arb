@@ -143,5 +143,6 @@
   "shareHint": "Sharing opens your device's apps, and you choose the destination.",
   "capPagesUpTo": "up to",
   "capPagesLimitNote": "the page limit",
-  "capHintNote": "Counts are approximate; a photographed page takes more room than a text page."
+  "capHintNote": "Counts are approximate; a photographed page takes more room than a text page.",
+  "pageActionsHint": "The menu on each page rotates it, hides a part of it, or deletes it."
 }

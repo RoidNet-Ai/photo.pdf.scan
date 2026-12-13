@@ -593,7 +593,19 @@ class OrderPage extends ConsumerWidget {
             );
           },
         ),
-        if (pages.isNotEmpty)
+        if (pages.isNotEmpty) ...[
+          // The page menu holds the edit, rotate and delete actions, and a
+          // reviewer of the big scanners complains that features there are
+          // impossible to find. Name them once, here.
+          Text(
+            l.pageActionsHint,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 4),
           TextButton(
             onPressed: () async {
               if (!await confirmClear(context)) return;
@@ -605,6 +617,7 @@ class OrderPage extends ConsumerWidget {
             },
             child: Text(l.clearDraft),
           ),
+        ],
       ],
     );
   }
