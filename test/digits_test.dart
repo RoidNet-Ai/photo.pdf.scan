@@ -71,4 +71,45 @@ void main() {
     expect(context.amount(0.8), contains('٫'));
     expect(l.ofCap(context.amount(1.25), context.num(25)), contains('١٫٢٥'));
   });
+
+  test('no Arabic sentence from an asset carries a Latin digit', () {
+    // Content that comes from a JSON file never passes through the digit
+    // formatter, so the only place to catch it is the file itself. This is the
+    // shape of a defect found in another app: a number in an asset, rendered
+    // raw, in the middle of an Arabic sentence.
+    final arabicLetters = RegExp(r'[\u0600-\u06FF]');
+    final offenders = <String>[];
+    for (final path in ['assets/guides.json']) {
+      final strings = <String>[];
+      void walk(Object? node) {
+        if (node is String) {
+          strings.add(node);
+        } else if (node is List) {
+          for (final item in node) {
+            walk(item);
+          }
+        } else if (node is Map) {
+          for (final entry in node.entries) {
+            walk(entry.value);
+          }
+        }
+      }
+
+      walk(jsonDecode(File(path).readAsStringSync()));
+      for (final value in strings) {
+        if (arabicLetters.hasMatch(value) && latin.hasMatch(value)) {
+          offenders.add('$path: $value');
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: 'Latin digits in Arabic content: $offenders');
+  });
+
+  test('the asset check catches a Latin digit when one is planted', () {
+    final arabicLetters = RegExp(r'[\u0600-\u06FF]');
+    expect(arabicLetters.hasMatch('صفحة 2 من 4'), isTrue);
+    expect(latin.hasMatch('صفحة 2 من 4'), isTrue);
+    expect(latin.hasMatch('assets/samples/iqama-1.jpg'), isTrue);
+    expect(arabicLetters.hasMatch('assets/samples/iqama-1.jpg'), isFalse);
+  });
 }
