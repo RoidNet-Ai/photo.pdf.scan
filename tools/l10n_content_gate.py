@@ -19,7 +19,7 @@ Manifest shape (l10n_content.json):
   {
     "locales": ["en", "ar"],
     "min_coverage": 1.0,
-    "known_gaps": {"en": "todo-...: English pages not written yet"},
+    "known_gaps": {"en": {"todo": "todo-01ABC...", "note": "English pages not written yet"}},
     "sources": [
       {"kind": "json", "path": "assets/stories/stories.json",
        "neutral": ["id", "minutes"],
@@ -44,6 +44,11 @@ Field styles for "json":
 
 A source may carry "only_locales": ["ar"] when the content in it exists for
 those locales alone, so it is not counted against the others.
+
+A known gap is a debt with an owner, not a mute switch. Each entry names the
+todo that carries the fix, and the gate fails as soon as that locale is covered:
+the entry cannot outlive the fix, because the build goes red with the one line
+to delete. The value may be a plain string or {"todo": ..., "note": ...}.
 
 Exit codes: 0 everything declared is covered (or only declared known gaps are
 open), 1 a declared locale is below min_coverage, 2 the manifest or a source
@@ -243,6 +248,12 @@ SELF_TEST_CASES = [
      {'data.json': [{'titleEn': 'One', 'titleAr': 'واحد', 'body': 'text'},
                     {'titleEn': 'Two', 'titleAr': 'اثنان', 'body': 'more'}]},
      1),
+    ('stale known gap fails',
+     {'locales': ['en', 'ar'], 'known_gaps': {'ar': 'todo-x: fixed since'},
+      'sources': [{'kind': 'json', 'path': 'data.json',
+                   'fields': [{'name': 'text', 'style': 'sidecar', 'keys': {'en': 'en', 'ar': 'ar'}}]}]},
+     {'data.json': [{'en': 'One', 'ar': 'واحد'}, {'en': 'Two', 'ar': 'اثنان'}]},
+     1),
     ('declared known gap passes, strict fails',
      {'locales': ['en', 'ar'], 'known_gaps': {'ar': 'todo-x: not written yet'},
       'sources': [{'kind': 'json', 'path': 'data.json',
@@ -273,7 +284,7 @@ def self_test():
             if got != want:
                 failures.append(f'{name}: expected exit {want}, got {got}')
     strict_want = 1
-    name, manifest, files, _ = SELF_TEST_CASES[3]
+    name, manifest, files, _ = SELF_TEST_CASES[4]
     with tempfile.TemporaryDirectory() as tmp:
         for rel, data in files.items():
             with open(os.path.join(tmp, rel), 'w', encoding='utf-8') as f:
@@ -348,11 +359,14 @@ def main(argv=None):
 
     coverage = {c: (hits[c] / expected[c]) if expected[c] else 1.0 for c in locales}
     failed = []
+    stale = []
     for c in locales:
         if coverage[c] + 1e-9 < min_cov:
             if c in known and not args.strict:
                 continue
             failed.append(c)
+        elif c in known:
+            stale.append(c)
 
     report = {
         'locales': locales,
@@ -363,6 +377,7 @@ def main(argv=None):
         'min_coverage': min_cov,
         'known_gaps': known,
         'failed': failed,
+        'stale_known_gaps': stale,
         'sources': detail,
     }
     if args.as_json:
@@ -373,14 +388,29 @@ def main(argv=None):
             state = 'ok'
             if coverage[c] + 1e-9 < min_cov:
                 state = 'KNOWN GAP' if c in known and not args.strict else 'FAIL'
-            print(f'  {c}: {coverage[c] * 100:6.1f}%  ({hits[c]}/{expected[c]})  {state}'
-                  + (f'  {known[c]}' if c in known and coverage[c] + 1e-9 < min_cov else ''))
+            elif c in known:
+                state = 'STALE KNOWN GAP'
+            gap = known.get(c)
+            gap_detail = ''
+            if gap and (coverage[c] + 1e-9 < min_cov or c in stale):
+                if isinstance(gap, dict):
+                    gap_detail = f'  [{gap.get("todo", "no todo")}] {gap.get("note", "")}'
+                else:
+                    gap_detail = f'  {gap}'
+            print(f'  {c}: {coverage[c] * 100:6.1f}%  ({hits[c]}/{expected[c]})  {state}{gap_detail}')
+        for c in stale:
+            gap = known[c]
+            todo = gap.get('todo') if isinstance(gap, dict) else gap
+            print(f'STALE: {c} is now covered, so its known_gaps entry exempts nothing. '
+                  f'Delete it from the manifest ({todo}).')
         for d in detail:
             print(f'  - {d["kind"]:20s} {d["source"]}: {d["items"]} units '
                   + ' '.join(f'{c}={d["per_locale"][c]}' for c in locales))
         if failed:
             print(f'FAIL: chrome-only or incomplete content for: {", ".join(failed)}')
-    return 1 if failed else 0
+        if stale:
+            print(f'FAIL: known_gaps entries that have outlived their fix: {", ".join(stale)}')
+    return 1 if (failed or stale) else 0
 
 
 if __name__ == '__main__':
