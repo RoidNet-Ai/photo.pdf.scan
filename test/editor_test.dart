@@ -150,4 +150,68 @@ void main() {
       reason: 'the rest of the page keeps its ink',
     );
   });
+
+  testWidgets('a transform says the marks it had to drop', (t) async {
+    final tmp = Directory.systemTemp.createTempSync('scanner-editor-marks');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+    final container = ProviderContainer(
+      overrides: [cacheProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(container.dispose);
+    final sample =
+        ((jsonDecode(File('assets/guides.json').readAsStringSync()) as List)
+                .expand((g) => g['pages'] as List)
+                .first['path'])
+            as String;
+    await t.runAsync(
+      () => container.read(draftProvider.notifier).add([XFile(sample)]),
+    );
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const PageEditorPage(index: 0),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    // No marks yet: rotating says nothing.
+    await t.runAsync(() async {
+      await t.tap(find.text('Rotate'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('Marks cleared'), findsNothing);
+
+    // Put a mark down, then rotate: the mark cannot survive, so say so.
+    final box = t.getRect(find.byType(Image).first);
+    await t.tapAt(box.center);
+    for (var i = 0; i < 20; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await t.pump(const Duration(milliseconds: 40));
+    }
+    await t.runAsync(() async {
+      await t.tap(find.text('Rotate'));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    await t.pump(const Duration(milliseconds: 200));
+    expect(
+      find.textContaining('Marks cleared'),
+      findsOneWidget,
+      reason: 'dropping a mark without saying so looks like losing work',
+    );
+  });
 }

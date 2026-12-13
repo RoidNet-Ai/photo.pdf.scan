@@ -134,6 +134,7 @@
   "straighten": "Straighten",
   "blackWhite": "Black and white",
   "alreadyLevel": "The page is already level.",
+  "marksCleared": "Marks cleared because the page changed. Add them again on the new page.",
   "undo": "Undo",
   "edit": "Edit",
   "pageActions": "Page options",

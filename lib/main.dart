@@ -830,6 +830,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
   Future<void> _rotate() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
+    final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
     setState(() => _busy = true);
     final next = await compute(rotateQuarter, bytes);
     if (!mounted) return;
@@ -840,9 +841,11 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       _width = _height;
       _height = swap;
       _segments.clear();
+      _bands.clear();
       _dirty = true;
       _busy = false;
     });
+    if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
   Future<void> _enhance() async {
@@ -863,6 +866,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
   Future<void> _crop() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
+    final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
     setState(() => _busy = true);
     final next = await compute(cropToPage, bytes);
     if (!mounted) return;
@@ -877,11 +881,13 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       _dirty = true;
       _busy = false;
     });
+    if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
   Future<void> _blackAndWhite() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
+    final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
     setState(() => _busy = true);
     final next = await compute(blackAndWhite, bytes);
     if (!mounted) return;
@@ -893,11 +899,13 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       _dirty = true;
       _busy = false;
     });
+    if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
   Future<void> _straighten() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
+    final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
     setState(() => _busy = true);
     final next = await compute(straightenPage, bytes);
     if (!mounted) return;
@@ -917,6 +925,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       _dirty = true;
       _busy = false;
     });
+    if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
   /// One tap covers the whole line under the finger. This is the drawing tool's
