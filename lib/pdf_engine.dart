@@ -24,6 +24,10 @@ class PdfLimitException implements Exception {
   const PdfLimitException();
 }
 
+/// How many steps the onboarding has. The step eyebrow says "of {total}" and
+/// takes this number, so the copy cannot claim a different count.
+const onboardingSteps = 4;
+
 abstract final class PdfSettings {
   static const maxPages = 30;
   static const sourceMaxEdge = 2700;

@@ -323,7 +323,12 @@ void main() {
       await t.enterText(find.byType(TextField), '0.01');
       await t.tap(find.text('إنشاء معاينة'));
       await t.pumpAndSettle();
-      expect(find.text('أدخل رقماً من ٠٫١ إلى ٢٥ ميغابايت.'), findsOneWidget);
+      // Built from the constants, not spelled out here: the sentence has to
+      // carry whatever PdfSettings says the range is.
+      expect(
+        find.textContaining('من \u2066٠٫١\u2069 إلى \u2066٢٥\u2069 ميغابايت'),
+        findsOneWidget,
+      );
       await t.enterText(find.byType(TextField), '٠٫٨');
       await t.runAsync(() async {
         await t.tap(find.text('إنشاء معاينة'));

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_pdf_scan/l10n/app_localizations.dart';
+import 'package:photo_pdf_scan/pdf_engine.dart';
 import 'package:photo_pdf_scan/ui_shared.dart';
 
 import 'l10n_guard.dart';
@@ -53,7 +54,7 @@ void main() {
     );
     final l = AppLocalizations.of(context)!;
     final texts = [
-      l.step(context.num(2)),
+      l.step(context.num(2), context.num(onboardingSteps)),
       l.page(context.num(1)),
       l.page(context.num(12)),
       l.pageCount(context.num(3)),
@@ -64,11 +65,26 @@ void main() {
       expect(latin.hasMatch(text), isFalse, reason: text);
       expect(RegExp('[٠-٩]').hasMatch(text), isTrue, reason: text);
     }
-    expect(l.step(context.num(2)), contains('٢'));
+    expect(
+      l.step(context.num(2), context.num(onboardingSteps)),
+      contains('٢'),
+    );
     expect(l.page(context.num(12)), contains('١٢'));
-    expect(l.badCap, contains('٠٫١'));
-    expect(l.badCap, isNot(contains('0.1')));
-    expect(l.pageLimit, contains('٣٠'));
+    expect(
+      l.badCap(context.amount(PdfSettings.minMb), context.amount(PdfSettings.maxMb)),
+      contains('٠٫١'),
+    );
+    expect(
+      l.badCap(context.amount(PdfSettings.minMb), context.amount(PdfSettings.maxMb)),
+      isNot(contains('0.1')),
+    );
+    expect(
+      l.pageLimit(
+        context.num(PdfSettings.maxPages),
+        l.unitPages(PdfSettings.maxPages),
+      ),
+      contains('٣٠'),
+    );
 
     // The page noun changes with the count: one, two, three to ten, and eleven
     // and up each take a different form. A fixed noun is wrong at most values

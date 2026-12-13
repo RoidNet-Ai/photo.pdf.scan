@@ -402,7 +402,13 @@ class _PickState extends ConsumerState<PickPage> {
     final draft = ref.read(draftProvider.notifier);
     final remain = PdfSettings.maxPages - ref.read(draftProvider).length;
     if (remain <= 0) {
-      notice(context, context.l.pageLimit);
+      notice(
+        context,
+        context.l.pageLimit(
+          context.num(PdfSettings.maxPages),
+          context.l.unitPages(PdfSettings.maxPages),
+        ),
+      );
       return;
     }
     final l = context.l;
@@ -454,7 +460,7 @@ class _PickState extends ConsumerState<PickPage> {
     return FocusPage(
       title: l.sourceQuestion,
       icon: Icons.image_search_outlined,
-      eyebrow: l.step(context.num(1)),
+      eyebrow: l.step(context.num(1), context.num(onboardingSteps)),
       children: [
         if (busy) const LinearProgressIndicator(),
         if (!widget.adding && pages.isNotEmpty) ...[
@@ -502,7 +508,7 @@ class OrderPage extends ConsumerWidget {
     final draft = ref.read(draftProvider.notifier);
     return FocusPage(
       title: l.reorder,
-      eyebrow: l.step(context.num(2)),
+      eyebrow: l.step(context.num(2), context.num(onboardingSteps)),
       description: pages.isEmpty ? l.empty : l.reorderIntro,
       icon: Icons.reorder,
       actions: [
@@ -1225,7 +1231,12 @@ class _LimitState extends ConsumerState<LimitPage> {
     final l = context.l;
     final target = parseLimit(cap.text);
     if (target == null) {
-      setState(() => error = l.badCap);
+      setState(
+        () => error = l.badCap(
+          context.amount(PdfSettings.minMb),
+          context.amount(PdfSettings.maxMb),
+        ),
+      );
       return;
     }
     final pages = ref.read(draftProvider);
@@ -1266,7 +1277,7 @@ class _LimitState extends ConsumerState<LimitPage> {
       canPop: !busy,
       child: FocusPage(
         title: l.chooseLimit,
-        eyebrow: l.step(context.num(3)),
+        eyebrow: l.step(context.num(3), context.num(onboardingSteps)),
         description: l.capIntro,
         icon: Icons.data_usage_outlined,
         actions: [
@@ -1368,7 +1379,7 @@ class _PreviewState extends State<PreviewPage> {
     final result = widget.value.result;
     return FocusPage(
       title: l.preview,
-      eyebrow: l.step(context.num(4)),
+      eyebrow: l.step(context.num(4), context.num(onboardingSteps)),
       description: l.previewIntro,
       icon: Icons.preview_outlined,
       actions: [

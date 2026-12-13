@@ -25,7 +25,7 @@
   "start": "Choose photos",
   "camera": "Take a photo",
   "guides": "Paperwork guides and samples",
-  "step": "STEP {n} OF 4",
+  "step": "STEP {n} OF {total}",
   "@step": {
     "placeholders": {
       "n": {
@@ -59,7 +59,17 @@
     }
   },
   "capLabel": "Size limit in MB",
-  "badCap": "Enter a number from 0.1 to 25 MB.",
+  "badCap": "Enter a number from {min} to {max} MB.",
+  "@badCap": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "create": "Create a preview",
   "working": "Making your PDF on this device…",
   "tooSmall": "This limit is too low at the minimum quality setting. Raise the limit or remove pages.",
@@ -86,7 +96,17 @@
   "saved": "PDF saved.",
   "exportError": "Could not finish exporting. Try another destination.",
   "newDocument": "Start another PDF",
-  "pageLimit": "You can include up to 30 pages per PDF.",
+  "pageLimit": "You can include up to {pages} {unit} per PDF.",
+  "@pageLimit": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "badPhotos": "Some images could not be opened. Try a JPEG or PNG photo.",
   "pickError": "Could not open the camera or photo picker. Check permissions or try the other option.",
   "startOverTitle": "Clear these pages?",
