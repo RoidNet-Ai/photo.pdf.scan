@@ -167,6 +167,28 @@ void main() {
     expect(find.byType(ListTile), findsNothing);
     await capture(t, 'scanner-library-ar');
 
+    // The search box only exists once there is something to search, which is
+    // more than two documents: a person with one file does not need a box above
+    // it. Two more copies are kept so the box appears, then one name fragment
+    // narrows the list to a single row and the frame shows that it did.
+    for (final extra in ['إقامة-2025.pdf', 'عقد-إيجار.pdf']) {
+      await container
+          .read(libraryProvider.notifier)
+          .keep(
+            source: File(cached),
+            name: extra,
+            pages: shown.value.result.pages.length,
+            bytes: shown.value.result.bytes.length,
+          );
+    }
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'عقد');
+    await t.pumpAndSettle();
+    expect(find.text('عقد-إيجار.pdf'), findsOneWidget);
+    expect(find.text(name), findsNothing);
+    await capture(t, 'scanner-library-search-ar');
+
     // Opening a kept document rasterises the page through pdfx. This is the one
     // frame that proves the native path works on a device; a widget test can
     // only prove the logic around it.
