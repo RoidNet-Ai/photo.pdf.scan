@@ -10,6 +10,8 @@ import 'package:photo_pdf_scan/library.dart';
 import 'package:photo_pdf_scan/main.dart';
 import 'package:photo_pdf_scan/pdf_engine.dart';
 
+import 'wait.dart';
+
 /// Runs on a real Android emulator and captures what the app actually draws.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -33,8 +35,7 @@ void main() {
     await capture(t, 'scanner-home-ar');
 
     await t.tap(find.text('ابدأ إنشاء الملف'));
-    await t.pumpAndSettle();
-    expect(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'), findsWidgets);
+    await until(t, find.text('أدلة تجهيز الأوراق ونماذج للتجربة'));
     await capture(t, 'scanner-source-ar');
 
     await t.tap(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'));
@@ -43,9 +44,10 @@ void main() {
     await t.pumpAndSettle();
     await capture(t, 'scanner-guide-ar');
 
+    // The sample pages are written to the device before the order screen can
+    // show them, so this crosses a platform channel: wait for the screen.
     await t.tap(find.text('جرّب هذه الصفحات التوضيحية'));
-    await t.pumpAndSettle(const Duration(seconds: 2));
-    expect(find.byType(OrderPage), findsOneWidget);
+    await until(t, find.byType(OrderPage), timeout: const Duration(seconds: 40));
     await capture(t, 'scanner-pages-ar');
 
     // Make one page look different from the others, then move it. Three
@@ -111,8 +113,7 @@ void main() {
     await t.pumpAndSettle();
 
     await t.tap(find.text('التالي'));
-    await t.pumpAndSettle();
-    expect(find.byType(TextField), findsWidgets);
+    await until(t, find.byType(TextField));
     await capture(t, 'scanner-cap-ar');
 
     await t.enterText(find.byType(TextField), '٠٫٨');
@@ -167,8 +168,10 @@ void main() {
     // Opening a kept document rasterises the page through pdfx. This is the one
     // frame that proves the native path works on a device; a widget test can
     // only prove the logic around it.
+    // Opening a saved file rasterises it natively, which is the slowest step in
+    // the app: wait for the viewer rather than for a settle.
     await t.tap(find.byIcon(Icons.picture_as_pdf_outlined).first);
-    await t.pumpAndSettle(const Duration(seconds: 10));
+    await until(t, find.byType(DocumentViewPage), timeout: const Duration(seconds: 60));
     expect(find.byType(DocumentViewPage), findsOneWidget);
     expect(find.textContaining('من ٣'), findsOneWidget);
     await capture(t, 'scanner-document-viewer-ar');
