@@ -220,4 +220,70 @@ void main() {
       );
     },
   );
+
+  testWidgets('the same line fits in English, where the date is Latin digits', (
+    t,
+  ) async {
+    // The line is measured in one locale and cut in another if nobody looks:
+    // "13/12/2026" is shorter than the Arabic form but the words around it are
+    // longer, so the width is measured here too rather than assumed.
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    late SavedDocument doc;
+    await t.runAsync(() async {
+      final source = File('${tmp.path}/source.pdf');
+      await source.writeAsBytes(List<int>.filled(1234567, 4));
+      doc = await container
+          .read(libraryProvider.notifier)
+          .keep(
+            source: source,
+            name: 'iqama-2026.pdf',
+            pages: 12,
+            bytes: 3488112,
+          );
+    });
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          // The app's English theme takes the platform font, which a widget
+          // test does not have: measuring in the test font measures boxes. The
+          // app ships NotoLatin as its fallback, so that is what this line is
+          // measured in.
+          theme: buildTheme(Brightness.light).copyWith(
+            textTheme: buildTheme(
+              Brightness.light,
+            ).textTheme.apply(fontFamily: 'NotoLatin'),
+          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LibraryPage(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await t.pump(const Duration(milliseconds: 25));
+      if (find.text('iqama-2026.pdf').evaluate().isNotEmpty) break;
+    }
+    final stamp =
+        '${doc.savedAt.day}/${doc.savedAt.month}/${doc.savedAt.year}';
+    expect(find.textContaining(stamp), findsOneWidget);
+    final line = t.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.textContaining(stamp),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(
+      line.didExceedMaxLines,
+      isFalse,
+      reason: 'the English row cut the date off the end of its line',
+    );
+  });
 }
