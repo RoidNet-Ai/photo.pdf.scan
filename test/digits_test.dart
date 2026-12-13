@@ -18,6 +18,7 @@ void main() {
 
   test('no Arabic UI string contains a Latin digit', () {
     final offenders = <String>[];
+    expect(arabic.entries, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
     for (final entry in arabic.entries) {
       if (entry.key.startsWith('@')) continue;
       final value = entry.value;
