@@ -14,6 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// `if (!...VISUAL_QA...) return;` at the top of a function.
 final _absolute = RegExp(r"""(?:File|Directory)\(\s*'/[^']*'""");
 
+/// A fixed absolute path kept in a variable and opened later:
+/// `final p = '/downloads/x'; File(p);`.
+final _literalAssignment = RegExp(r"""(\w+)\s*=\s*'/[^']+'""");
+final _pathFromName = RegExp(r"""(?:File|Directory)\(\s*(\w+)\s*[,)]""");
+
 /// A named flag read from the visual switch, as in
 /// `const writePreviews = bool.fromEnvironment('VISUAL_QA');`.
 final _flagDecl =
@@ -24,9 +29,12 @@ const _guard = 'VISUAL_QA';
 /// Lines that name a fixed absolute path without a guard above them.
 List<String> unguardedAbsolutePaths(List<String> lines) {
   final flags = <String>{};
+  final absoluteNames = <String>{};
   for (final line in lines) {
     final declared = _flagDecl.firstMatch(line);
     if (declared != null) flags.add(declared.group(1)!);
+    final assigned = _literalAssignment.firstMatch(line);
+    if (assigned != null) absoluteNames.add(assigned.group(1)!);
   }
   final offenders = <String>[];
   // Each open guard: the indent of the line that opened it, and whether it
@@ -47,7 +55,10 @@ List<String> unguardedAbsolutePaths(List<String> lines) {
       guards.add((indent: indent, sameIndent: trimmed.contains('return;')));
       continue;
     }
-    if (guards.isEmpty && _absolute.hasMatch(trimmed)) {
+    final viaName = _pathFromName.firstMatch(trimmed)?.group(1);
+    final touchesAbsolute = _absolute.hasMatch(trimmed) ||
+        (viaName != null && absoluteNames.contains(viaName));
+    if (guards.isEmpty && touchesAbsolute) {
       offenders.add('line ${i + 1}: $trimmed');
     }
   }
@@ -67,6 +78,32 @@ void main() {
       }
     }
     expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
+  test('every real capture fails the check once its guard is removed', () {
+    // The planted examples prove the rule. This proves the rule is what lets
+    // the real captures through: strip the guard out of the file that owns a
+    // capture, and the check has to start complaining about that file.
+    final captures = Directory('test')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .where((f) => !f.path.endsWith('absolute_path_test.dart'))
+        .where((f) => f.readAsStringSync().contains('/downloads'))
+        .toList();
+    expect(captures, isNotEmpty, reason: 'no file owns a capture any more');
+    for (final file in captures) {
+      final stripped = file
+          .readAsLinesSync()
+          .where((l) => !l.contains('VISUAL_QA') && !l.contains('writePreviews'))
+          .toList();
+      expect(
+        unguardedAbsolutePaths(stripped),
+        isNotEmpty,
+        reason: 'with its guard removed, ${file.path} still passed the check, '
+            'so the guard was not what allowed that path',
+      );
+    }
   });
 
   test('the guard catches a fixed path and passes a switched one', () {
@@ -98,6 +135,33 @@ void main() {
         "  if (!const bool.fromEnvironment('VISUAL_QA')) return;",
         "  File('/downloads/shot.png').writeAsBytesSync(bytes);",
         '}',
+      ]),
+      isEmpty,
+    );
+    // A fixed path kept in a variable is still a fixed path.
+    expect(
+      unguardedAbsolutePaths([
+        'void main() {',
+        "  final proof = '/downloads/proof.pdf';",
+        '  File(proof).writeAsBytesSync(bytes);',
+        '}',
+      ]),
+      hasLength(1),
+    );
+    expect(
+      unguardedAbsolutePaths([
+        "  final proof = '/downloads/proof.pdf';",
+        "  if (const bool.fromEnvironment('VISUAL_QA')) {",
+        '    File(proof).writeAsBytesSync(bytes);',
+        '  }',
+      ]),
+      isEmpty,
+    );
+    // A literal that is returned rather than opened is not a file handle.
+    expect(
+      unguardedAbsolutePaths([
+        "String save() => '/test/saved.pdf';",
+        "final isPdf = pdf.contains('/Font');",
       ]),
       isEmpty,
     );
