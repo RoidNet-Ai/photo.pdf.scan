@@ -1,0 +1,28 @@
+{
+ "locales": [
+  "en",
+  "ar"
+ ],
+ "min_coverage": 1.0,
+ "sources": [
+  {
+   "kind": "json",
+   "path": "assets/guides.json",
+   "neutral": [
+    "id",
+    "url",
+    "minutes"
+   ],
+   "fields": [
+    {
+     "name": "text",
+     "style": "sidecar",
+     "keys": {
+      "en": "en",
+      "ar": "ar"
+     }
+    }
+   ]
+  }
+ ]
+}

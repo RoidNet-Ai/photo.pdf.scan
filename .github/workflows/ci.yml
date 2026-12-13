@@ -41,6 +41,8 @@ jobs:
           flutter test
           flutter build apk --debug --target-platform android-arm64
 
+      - name: Locale content gate
+        run: python3 tools/l10n_content_gate.py
   emulator:
     # Cost control: this job only runs when a dispatch asks for it.
     if: ${{ inputs.emulator }}
