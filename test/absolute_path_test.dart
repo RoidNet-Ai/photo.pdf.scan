@@ -11,7 +11,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// A fixed absolute path is allowed only under the VISUAL_QA switch, which is
 /// what makes the screenshot and proof files opt-in. Two shapes count as a
 /// guard: a block opened by a VISUAL_QA condition, and an early
-/// `if (!...VISUAL_QA...) return;` at the top of a function.
+/// `if (!...VISUAL_QA...) return;` at the top of a function. A flag read once
+/// from the switch and then tested by name counts too.
+///
+/// What this cannot see, so nobody trusts it further than it goes:
+///   * a path built at the call site, `File('$base/x')` or `File(a + '/x')`;
+///   * `File.fromUri(Uri.file('/x'))`;
+///   * a guard spelled in a way the rule does not know, such as a flag
+///     declared without const or final, or a condition wrapped over two lines.
+/// The last one produces a false alarm rather than a silent pass, which is the
+/// direction to fail in. The first two would pass unnoticed; neither appears in
+/// this test tree today.
 final _absolute = RegExp(r"""(?:File|Directory)\(\s*'/[^']*'""");
 
 /// A fixed absolute path kept in a variable and opened later:
