@@ -239,11 +239,13 @@ class ScanHome extends ConsumerWidget {
                 ),
                 const SizedBox(height: 11),
                 if (paths.isEmpty)
+                  // A filled panel, not an outlined one: a bordered box reads as a
+                  // button, and this is only the empty state of the draft.
                   Container(
                     height: 104,
                     alignment: AlignmentDirectional.centerStart,
                     decoration: BoxDecoration(
-                      border: Border.all(color: color.outlineVariant),
+                      color: color.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 13),
