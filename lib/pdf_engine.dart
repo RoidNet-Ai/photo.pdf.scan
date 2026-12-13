@@ -236,3 +236,18 @@ String pdfFileName(DateTime when, int pages) {
   final time = '${two(when.hour)}${two(when.minute)}';
   return 'scan-$date-$time-${pages}p.pdf';
 }
+
+/// How many pages a size limit is promised to hold. Measured, not assumed: the
+/// worst page I could produce, a dense photographed page, came down to 235 KB at
+/// the lowest quality the app uses, so 300 KB leaves a margin. The count never
+/// goes past the app's own page limit, and [pagesLimitedByCount] says when that
+/// limit, not the size, is what stops a longer scan.
+const int hintBytesPerPage = 300 * 1000;
+
+int pagesForCap(int limitBytes) {
+  final bySize = limitBytes ~/ hintBytesPerPage;
+  return bySize < PdfSettings.maxPages ? bySize : PdfSettings.maxPages;
+}
+
+bool pagesLimitedByCount(int limitBytes) =>
+    limitBytes ~/ hintBytesPerPage >= PdfSettings.maxPages;

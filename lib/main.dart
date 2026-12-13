@@ -939,9 +939,32 @@ class _LimitState extends ConsumerState<LimitPage> {
                           cap.text = context.num(n);
                           error = null;
                         }),
-                  child: Text(l.mb(context.num(n))),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(l.mb(context.num(n))),
+                      const SizedBox(height: 2),
+                      Text(
+                        // Measured capacity, so the number is one the app keeps.
+                        pagesLimitedByCount(n * PdfSettings.mbBytes)
+                            ? '${context.num(PdfSettings.maxPages)} ${l.unitPages(PdfSettings.maxPages)} · ${l.capPagesLimitNote}'
+                            : '${l.capPagesUpTo} ${context.num(pagesForCap(n * PdfSettings.mbBytes))} ${l.unitPages(pagesForCap(n * PdfSettings.mbBytes))}',
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l.capHintNote,
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 16),
           TextField(

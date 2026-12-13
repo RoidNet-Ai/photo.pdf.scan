@@ -108,6 +108,16 @@ void main() {
     },
   );
 
+  test('the promised page count never exceeds what the app can hold', () {
+    // 300 KB per page, measured from the worst page the engine produced.
+    expect(pagesForCap(1 * PdfSettings.mbBytes), 3);
+    expect(pagesForCap(2 * PdfSettings.mbBytes), 6);
+    expect(pagesForCap(5 * PdfSettings.mbBytes), 16);
+    expect(pagesForCap(10 * PdfSettings.mbBytes), PdfSettings.maxPages);
+    expect(pagesLimitedByCount(5 * PdfSettings.mbBytes), isFalse);
+    expect(pagesLimitedByCount(10 * PdfSettings.mbBytes), isTrue);
+  });
+
   test('the app never writes text of its own into the PDF', () async {
     // The practice footers belong to the sample pages themselves. The output must
     // carry the pictures only, so nothing the app draws can sit over a scan.

@@ -140,5 +140,8 @@
   },
   "unitKb": "KB",
   "saveHint": "Saving opens your device's file picker, and you choose the place.",
-  "shareHint": "Sharing opens your device's apps, and you choose the destination."
+  "shareHint": "Sharing opens your device's apps, and you choose the destination.",
+  "capPagesUpTo": "up to",
+  "capPagesLimitNote": "the page limit",
+  "capHintNote": "Counts are approximate; a photographed page takes more room than a text page."
 }
