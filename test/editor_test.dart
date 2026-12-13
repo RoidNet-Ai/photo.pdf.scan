@@ -325,4 +325,67 @@ void main() {
       reason: 'the mark did not survive the undo, so undo lost the work',
     );
   });
+
+  testWidgets('a page that is already level says so and changes nothing', (
+    t,
+  ) async {
+    final tmp = Directory.systemTemp.createTempSync('scanner-editor-level');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+    final container = ProviderContainer(
+      overrides: [cacheProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(container.dispose);
+    final sample =
+        ((jsonDecode(File('assets/guides.json').readAsStringSync()) as List)
+                .expand((g) => g['pages'] as List)
+                .first['path'])
+            as String;
+    await t.runAsync(
+      () => container.read(draftProvider.notifier).add([XFile(sample)]),
+    );
+    final path = container.read(draftProvider).single;
+    final before = File(path).readAsBytesSync();
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const PageEditorPage(index: 0),
+        ),
+      ),
+    );
+    for (var i = 0; i < 60; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    // The sample pages are straight, so the tool has nothing to do.
+    await t.runAsync(() async {
+      await t.tap(find.text('Straighten'));
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+    });
+    await t.pump(const Duration(milliseconds: 200));
+    expect(
+      find.textContaining('already level'),
+      findsOneWidget,
+      reason: 'a button that does nothing must say it did nothing, once',
+    );
+    await _settleNotice(t);
+    await t.runAsync(() async {
+      await t.tap(find.text('Done'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await t.pump(const Duration(milliseconds: 100));
+    expect(
+      File(path).readAsBytesSync(),
+      before,
+      reason: 'nothing changed, so the page must not be rewritten',
+    );
+  });
 }
