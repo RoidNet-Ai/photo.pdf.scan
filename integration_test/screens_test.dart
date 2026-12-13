@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:photo_pdf_scan/draft.dart';
 import 'package:photo_pdf_scan/main.dart';
 import 'package:photo_pdf_scan/pdf_engine.dart';
 
@@ -42,6 +43,39 @@ void main() {
     await t.pumpAndSettle(const Duration(seconds: 2));
     expect(find.byType(OrderPage), findsOneWidget);
     await capture(t, 'scanner-pages-ar');
+
+    // Make one page look different from the others, then move it. Three
+    // identical thumbnails would let a broken reorder produce a frame that is
+    // indistinguishable from a working one; a rotated page cannot.
+    final orderBefore = List<String>.of(
+      ProviderScope.containerOf(
+        t.element(find.byType(OrderPage)),
+      ).read(draftProvider),
+    );
+    expect(orderBefore, hasLength(3));
+    await t.tap(find.byIcon(Icons.more_vert).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('تعديل'));
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    await t.tap(find.byTooltip('تدوير'));
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    await t.tap(find.text('تم'));
+    await t.pumpAndSettle(const Duration(seconds: 3));
+    await capture(t, 'scanner-pages-rotated-ar');
+
+    await t.tap(find.byIcon(Icons.arrow_downward).first);
+    await t.pumpAndSettle(const Duration(seconds: 1));
+    final orderAfter = List<String>.of(
+      ProviderScope.containerOf(
+        t.element(find.byType(OrderPage)),
+      ).read(draftProvider),
+    );
+    expect(
+      orderAfter,
+      [orderBefore[1], orderBefore[0], orderBefore[2]],
+      reason: 'moving page one down must swap the first two pages',
+    );
+    await capture(t, 'scanner-pages-reordered-ar');
 
     await t.tap(find.text('التالي'));
     await t.pumpAndSettle();
