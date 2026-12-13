@@ -68,6 +68,16 @@ void main() {
     expect(l.badCap, contains('٠٫١'));
     expect(l.badCap, isNot(contains('0.1')));
     expect(l.pageLimit, contains('٣٠'));
+
+    // The page noun changes with the count: one, two, three to ten, and eleven
+    // and up each take a different form. A fixed noun is wrong at most values
+    // even when every digit is right.
+    expect(l.unitPages(0), 'صفحات');
+    expect(l.unitPages(1), 'صفحة');
+    expect(l.unitPages(2), 'صفحتان');
+    expect(l.unitPages(3), 'صفحات');
+    expect(l.unitPages(11), 'صفحة');
+    expect(l.unitPages(100), 'صفحة');
     expect(context.amount(0.8), contains('٫'));
     expect(l.ofCap(context.amount(1.25), context.num(25)), contains('١٫٢٥'));
   });
