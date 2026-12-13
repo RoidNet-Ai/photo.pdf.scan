@@ -99,18 +99,22 @@ Uint8List normalizePickedPage((String, String) paths) {
 
 /// 90 degrees clockwise, keeping the page's pixels and quality.
 Uint8List rotateQuarter(Uint8List jpeg) =>
-    _whiteJpeg(im.copyRotate(_decode(jpeg), angle: 90), 94);
+    _whiteJpeg(_rotateImage(_decode(jpeg)), 94);
+
+im.Image _rotateImage(im.Image page) => im.copyRotate(page, angle: 90);
 
 /// Makes a photographed page read like a scan: the paper goes to white and
 /// the ink to black. Each colour channel is stretched between its own ink and
 /// paper levels, so a page shot under a warm lamp comes out neutral instead of
 /// turning yellow, and a flat page with nothing to stretch is left alone.
-Uint8List enhancePage(Uint8List jpeg) {
-  final page = _decode(jpeg);
+Uint8List enhancePage(Uint8List jpeg) =>
+    _whiteJpeg(_enhanceImage(_decode(jpeg)), 92);
+
+im.Image _enhanceImage(im.Image page) {
   final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
   final src = Uint8List.fromList(rgb.toUint8List());
   final pixels = src.length ~/ 3;
-  if (pixels == 0) return _whiteJpeg(page, 92);
+  if (pixels == 0) return page;
 
   final hist = List.generate(3, (_) => List<int>.filled(256, 0));
   for (var i = 0; i + 2 < src.length; i += 3) {
@@ -147,14 +151,13 @@ Uint8List enhancePage(Uint8List jpeg) {
     src[i + 1] = luts[1][src[i + 1]];
     src[i + 2] = luts[2][src[i + 2]];
   }
-  final out = im.Image.fromBytes(
+  return im.Image.fromBytes(
     width: rgb.width,
     height: rgb.height,
     bytes: src.buffer,
     numChannels: 3,
     order: im.ChannelOrder.rgb,
   );
-  return _whiteJpeg(out, 92);
 }
 
 /// How far the page is off level, in degrees, positive meaning the ink rows
@@ -162,8 +165,10 @@ Uint8List enhancePage(Uint8List jpeg) {
 /// that makes the rows of dark pixels line up sharpest is the angle it is off
 /// by. The search is deliberately small: a page photographed by hand is tilted
 /// a few degrees, not ninety.
-double detectSkewDegrees(Uint8List jpeg) {
-  final page = _decode(jpeg);
+double detectSkewDegrees(Uint8List jpeg) =>
+    detectSkewOnImage(_decode(jpeg));
+
+double detectSkewOnImage(im.Image page) {
   final small = im.copyResize(page, width: 400);
   final rgb = small.convert(format: im.Format.uint8, numChannels: 3);
   final src = rgb.toUint8List();
@@ -210,12 +215,14 @@ double detectSkewDegrees(Uint8List jpeg) {
 /// A black-and-white copy: every pixel becomes paper or ink, nothing between.
 /// The cut sits at the page's own paper level, so a dim page and a bright one
 /// both come out as clean text, and the file gets much smaller.
-Uint8List blackAndWhite(Uint8List jpeg) {
-  final page = _decode(jpeg);
+Uint8List blackAndWhite(Uint8List jpeg) =>
+    _whiteJpeg(_blackWhiteImage(_decode(jpeg)), 92);
+
+im.Image _blackWhiteImage(im.Image page) {
   final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
   final src = rgb.toUint8List();
   final total = rgb.width * rgb.height;
-  if (total == 0) return _whiteJpeg(page, 92);
+  if (total == 0) return page;
   final hist = List<int>.filled(256, 0);
   final luma = Uint8List(total);
   for (var i = 0; i < total; i++) {
@@ -239,14 +246,13 @@ Uint8List blackAndWhite(Uint8List jpeg) {
     src[i * 3 + 1] = value;
     src[i * 3 + 2] = value;
   }
-  final out = im.Image.fromBytes(
+  return im.Image.fromBytes(
     width: rgb.width,
     height: rgb.height,
     bytes: src.buffer,
     numChannels: 3,
     order: im.ChannelOrder.rgb,
   );
-  return _whiteJpeg(out, 92);
 }
 
 /// Levels a page that was photographed at an angle. A page already within half
@@ -254,25 +260,63 @@ Uint8List blackAndWhite(Uint8List jpeg) {
 Uint8List straightenPage(Uint8List jpeg) {
   final angle = detectSkewDegrees(jpeg);
   if (angle.abs() < 0.5) return jpeg;
-  final page = _decode(jpeg);
-  final straight = im.copyRotate(
-    page,
-    angle: -angle,
-    interpolation: im.Interpolation.linear,
-  );
-  return _whiteJpeg(straight, 94);
+  return _whiteJpeg(_straightenImage(_decode(jpeg), angle), 94);
+}
+
+im.Image _straightenImage(im.Image page, double angle) => im.copyRotate(
+  page,
+  angle: -angle,
+  interpolation: im.Interpolation.linear,
+);
+
+/// One step of an edit, kept so a page can be rebuilt from its original bytes
+/// in a single encode. Re-encoding at every step loses a little detail each
+/// time, and nobody notices until they zoom into the small print.
+class EditOp {
+  const EditOp(this.kind, [this.values = const []]);
+  final String kind;
+  final List<double> values;
+}
+
+const editRotate = 'rotate';
+const editEnhance = 'enhance';
+const editCrop = 'crop';
+const editStraighten = 'straighten';
+const editBlackWhite = 'blackWhite';
+const editBands = 'bands';
+const editStrokes = 'strokes';
+
+/// Applies every edit to the original bytes in order and encodes once.
+Uint8List applyEdits((Uint8List, List<EditOp>) input) {
+  final (source, ops) = input;
+  var page = _decode(source);
+  for (final op in ops) {
+    page = switch (op.kind) {
+      editRotate => _rotateImage(page),
+      editEnhance => _enhanceImage(page),
+      editCrop => _cropImage(page),
+      editStraighten => _straightenImage(page, op.values.first),
+      editBlackWhite => _blackWhiteImage(page),
+      editBands => _bandsImage(page, op.values),
+      editStrokes => _strokesImage(page, op.values, 0.055),
+      _ => page,
+    };
+  }
+  return _whiteJpeg(page, 94);
 }
 
 /// Crops the page to the sheet, dropping the desk, the hand and the shadow
 /// around it. Rows and columns count as page when most of them are as bright
 /// as the paper; a page with no clear edge is returned untouched rather than
 /// cut down to nothing.
-Uint8List cropToPage(Uint8List jpeg) {
-  final page = _decode(jpeg);
+Uint8List cropToPage(Uint8List jpeg) =>
+    _whiteJpeg(_cropImage(_decode(jpeg)), 94);
+
+im.Image _cropImage(im.Image page) {
   final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
   final src = rgb.toUint8List();
   final width = rgb.width, height = rgb.height;
-  if (width < 8 || height < 8) return _whiteJpeg(page, 94);
+  if (width < 8 || height < 8) return page;
 
   final hist = List<int>.filled(256, 0);
   final total = width * height;
@@ -323,21 +367,20 @@ Uint8List cropToPage(Uint8List jpeg) {
   while (right > left && !columnIsPage(right)) {
     right--;
   }
-  if (top >= bottom || left >= right) return _whiteJpeg(page, 94);
+  if (top >= bottom || left >= right) return page;
   final cropWidth = right - left + 1, cropHeight = bottom - top + 1;
   // A crop that throws away most of the picture is more likely a misread than
   // a sheet on a desk, so leave the page alone.
   if (cropWidth < width * 0.3 || cropHeight < height * 0.3) {
-    return _whiteJpeg(page, 94);
+    return page;
   }
-  final cropped = im.copyCrop(
+  return im.copyCrop(
     page,
     x: left,
     y: top,
     width: cropWidth,
     height: cropHeight,
   );
-  return _whiteJpeg(cropped, 94);
 }
 
 /// The vertical extent of the ink block that contains [y] (0..1), already
@@ -405,8 +448,11 @@ List<double> inkRowAt((Uint8List, double) input) {
 /// bottom fractions down the page, as [inkRowAt] returns them.
 Uint8List hideBands((Uint8List, List<double>) input) {
   final (bytes, boxes) = input;
-  final page = _decode(bytes);
-  if (boxes.length < 2) return _whiteJpeg(page, 92);
+  return _whiteJpeg(_bandsImage(_decode(bytes), boxes), 92);
+}
+
+im.Image _bandsImage(im.Image page, List<double> boxes) {
+  if (boxes.length < 2) return page;
   final white = im.ColorRgb8(255, 255, 255);
   for (var i = 0; i + 1 < boxes.length; i += 2) {
     final top = (boxes[i] * page.height).round().clamp(0, page.height - 1);
@@ -421,13 +467,16 @@ Uint8List hideBands((Uint8List, List<double>) input) {
       color: white,
     );
   }
-  return _whiteJpeg(page, 92);
+  return page;
 }
 
 /// Paints opaque white over the strokes. Strokes are [x0,y0,x1,y1,...] in 0..1.
 Uint8List eraseStrokes((Uint8List, List<double>, double) input) {
   final (bytes, flat, radius) = input;
-  final page = _decode(bytes);
+  return _whiteJpeg(_strokesImage(_decode(bytes), flat, radius), 92);
+}
+
+im.Image _strokesImage(im.Image page, List<double> flat, double radius) {
   final thickness = (radius * page.width).round().clamp(4, 400);
   final white = im.ColorRgb8(255, 255, 255);
   for (var i = 0; i + 3 < flat.length; i += 4) {
@@ -442,7 +491,7 @@ Uint8List eraseStrokes((Uint8List, List<double>, double) input) {
       antialias: true,
     );
   }
-  return _whiteJpeg(page, 92);
+  return page;
 }
 
 /// Pixel size from the JPEG header, without decoding the whole page.

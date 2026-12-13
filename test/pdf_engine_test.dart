@@ -514,6 +514,55 @@ void main() {
         reason: 'the row below is untouched');
   });
 
+  test('four edits cost one encode, not four', () {
+    // A page of fine stripes: detail that a chain of re-encodes would soften.
+    final page = im.Image(width: 600, height: 800, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(250, 250, 250));
+    for (var y = 0; y < 800; y += 6) {
+      im.fillRect(page,
+          x1: 0, y1: y, x2: 599, y2: y + 2, color: im.ColorRgb8(20, 20, 20));
+    }
+    final source = Uint8List.fromList(im.encodeJpg(page, quality: 95));
+
+    // Replayed from the original: four quarter turns back to where it started.
+    const ops = [
+      EditOp(editRotate),
+      EditOp(editRotate),
+      EditOp(editRotate),
+      EditOp(editRotate),
+    ];
+    final replayed = im.decodeJpg(applyEdits((source, ops)))!;
+
+    // The old way: each step decoded and re-encoded the previous result.
+    var chained = source;
+    for (var i = 0; i < 4; i++) {
+      chained = rotateQuarter(chained);
+    }
+    final chainedImage = im.decodeJpg(chained)!;
+
+    // Fidelity against the picture before it was ever encoded. Ringing from
+    // repeated JPEG passes can look like sharpness, so compare to the source.
+    double error(im.Image image) {
+      var total = 0.0;
+      var counted = 0;
+      for (var y = 100; y < image.height - 100; y++) {
+        for (var x = 100; x < image.width - 100; x++) {
+          total += (image.getPixel(x, y).r - page.getPixel(x, y).r).abs();
+          counted++;
+        }
+      }
+      return total / counted;
+    }
+
+    expect(
+      error(replayed),
+      lessThan(error(chainedImage)),
+      reason: 'replaying from the original must stay closer to the capture '
+          'than a chain of re-encodes: replay ${error(replayed)}, '
+          'chain ${error(chainedImage)}',
+    );
+  });
+
   test('a tap on paper covers a band rather than the whole page', () {
     final page = im.Image(width: 300, height: 600, numChannels: 3);
     im.fill(page, color: im.ColorRgb8(248, 248, 248));

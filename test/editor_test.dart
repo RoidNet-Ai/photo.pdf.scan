@@ -261,8 +261,27 @@ void main() {
       await t.pump(const Duration(milliseconds: 50));
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
+    // Tap a row that really carries ink, or the check below proves nothing.
+    final original = im.decodeJpg(File(sample).readAsBytesSync())!;
+    var inkRow = -1;
+    for (var y = (original.height * 0.2).round();
+        y < original.height * 0.8;
+        y++) {
+      var dark = 0;
+      for (var x = 0; x < original.width; x++) {
+        if (original.getPixel(x, y).r < 120) dark++;
+      }
+      if (dark > original.width * 0.2) {
+        inkRow = y;
+        break;
+      }
+    }
+    expect(inkRow, greaterThan(0), reason: 'the sample has ink somewhere');
+    final inkFraction = inkRow / original.height;
     final box = t.getRect(find.byType(Image).first);
-    await t.tapAt(box.center);
+    await t.tapAt(
+      Offset(box.center.dx, box.top + box.height * inkFraction),
+    );
     for (var i = 0; i < 20; i++) {
       await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 40)),
@@ -293,9 +312,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 60));
     }
     final saved = im.decodeJpg(File(path).readAsBytesSync())!;
-    // The marked row must be covered in what was saved: the undo gave the
-    // marks back rather than only the page.
-    final row = (saved.height * 0.5).round();
+    // The marked row must be covered in what was saved, and it must have had
+    // ink before: a blank row would make this pass for the wrong reason.
+    final row = (saved.height * inkFraction).round();
     var bright = 0;
     for (var x = 0; x < saved.width; x++) {
       if (saved.getPixel(x, row).r > 235) bright++;

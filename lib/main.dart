@@ -802,9 +802,13 @@ class PageEditorPage extends ConsumerStatefulWidget {
 }
 
 class _EditorState extends ConsumerState<PageEditorPage> {
+  Uint8List? _original;
   Uint8List? _bytes;
   int _width = 1, _height = 1;
-  final _history = <_PageState>[];
+  final _ops = <EditOp>[];
+  // Marks a transform had to drop, kept with the step that dropped them so
+  // undoing that step brings them back. Page and marks are one state.
+  final _dropped = <int, (List<double>, List<double>)>{};
   final _segments = <double>[];
   final _bands = <double>[];
   double? _lastX, _lastY;
@@ -819,6 +823,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     try {
       final bytes = File(pages[widget.index]).readAsBytesSync();
       final (w, h) = pageSize(bytes);
+      _original = bytes;
       _bytes = bytes;
       _width = w;
       _height = h;
@@ -827,74 +832,68 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     }
   }
 
-  /// Page and marks are one state: a transform that drops the marks has to be
-  /// able to bring them back, or the undo gives the page back without the work.
-  void _remember() {
-    _history.add(
-      _PageState(
-        _bytes!,
-        _width,
-        _height,
-        List<double>.of(_segments),
-        List<double>.of(_bands),
-      ),
-    );
+  /// Rebuilds what is on screen from the page as it was opened, applying every
+  /// edit in order. The file is written the same way, once, so a page that has
+  /// been rotated, cropped and straightened is not three re-encodes away from
+  /// the capture.
+  Future<void> _replay() async {
+    final original = _original;
+    if (original == null) return;
+    final next = _ops.isEmpty
+        ? original
+        : await compute(applyEdits, (original, List<EditOp>.of(_ops)));
+    if (!mounted) return;
+    final (w, h) = pageSize(next);
+    setState(() {
+      _bytes = next;
+      _width = w;
+      _height = h;
+      _dirty = _ops.isNotEmpty || _segments.isNotEmpty || _bands.isNotEmpty;
+      _busy = false;
+    });
+  }
+
+  void _stashMarks() {
+    if (_segments.isEmpty && _bands.isEmpty) return;
+    _dropped[_ops.length] = (List<double>.of(_segments), List<double>.of(_bands));
+    _segments.clear();
+    _bands.clear();
   }
 
   Future<void> _rotate() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
     final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
-    setState(() => _busy = true);
-    final next = await compute(rotateQuarter, bytes);
-    if (!mounted) return;
     setState(() {
-      _remember();
-      _bytes = next;
-      final swap = _width;
-      _width = _height;
-      _height = swap;
-      _segments.clear();
-      _bands.clear();
-      _dirty = true;
-      _busy = false;
+      _busy = true;
+      _stashMarks();
+      _ops.add(const EditOp(editRotate));
     });
+    await _replay();
     if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
   Future<void> _enhance() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
-    setState(() => _busy = true);
-    final next = await compute(enhancePage, bytes);
-    if (!mounted) return;
     setState(() {
-      _remember();
-      _bytes = next;
-      _segments.clear();
-      _dirty = true;
-      _busy = false;
+      _busy = true;
+      _stashMarks();
+      _ops.add(const EditOp(editEnhance));
     });
+    await _replay();
   }
 
   Future<void> _crop() async {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
     final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
-    setState(() => _busy = true);
-    final next = await compute(cropToPage, bytes);
-    if (!mounted) return;
     setState(() {
-      _remember();
-      _bytes = next;
-      final (w, h) = pageSize(next);
-      _width = w;
-      _height = h;
-      _segments.clear();
-      _bands.clear();
-      _dirty = true;
-      _busy = false;
+      _busy = true;
+      _stashMarks();
+      _ops.add(const EditOp(editCrop));
     });
+    await _replay();
     if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
@@ -902,17 +901,12 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     final bytes = _bytes;
     if (bytes == null || _busy) return;
     final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
-    setState(() => _busy = true);
-    final next = await compute(blackAndWhite, bytes);
-    if (!mounted) return;
     setState(() {
-      _remember();
-      _bytes = next;
-      _segments.clear();
-      _bands.clear();
-      _dirty = true;
-      _busy = false;
+      _busy = true;
+      _stashMarks();
+      _ops.add(const EditOp(editBlackWhite));
     });
+    await _replay();
     if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
@@ -921,24 +915,18 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     if (bytes == null || _busy) return;
     final hadMarks = _segments.isNotEmpty || _bands.isNotEmpty;
     setState(() => _busy = true);
-    final next = await compute(straightenPage, bytes);
+    final angle = await compute(detectSkewDegrees, bytes);
     if (!mounted) return;
-    if (identical(next, bytes)) {
+    if (angle.abs() < 0.5) {
       setState(() => _busy = false);
       notice(context, context.l.alreadyLevel);
       return;
     }
     setState(() {
-      _remember();
-      _bytes = next;
-      final (w, h) = pageSize(next);
-      _width = w;
-      _height = h;
-      _segments.clear();
-      _bands.clear();
-      _dirty = true;
-      _busy = false;
+      _stashMarks();
+      _ops.add(EditOp(editStraighten, [angle]));
     });
+    await _replay();
     if (hadMarks && mounted) notice(context, context.l.marksCleared);
   }
 
@@ -959,7 +947,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     });
   }
 
-  void _undo() {
+  Future<void> _undo() async {
     if (_busy) return;
     if (_bands.length >= 2) {
       setState(() {
@@ -972,22 +960,21 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       setState(_segments.clear);
       return;
     }
-    if (_history.isEmpty) return;
-    final snapshot = _history.removeLast();
+    if (_ops.isEmpty) return;
+    final dropped = _dropped.remove(_ops.length - 1);
     setState(() {
-      _bytes = snapshot.bytes;
-      _width = snapshot.width;
-      _height = snapshot.height;
-      _segments
-        ..clear()
-        ..addAll(snapshot.segments);
-      _bands
-        ..clear()
-        ..addAll(snapshot.bands);
-      _dirty = _history.isNotEmpty ||
-          _segments.isNotEmpty ||
-          _bands.isNotEmpty;
+      _ops.removeLast();
+      if (dropped != null) {
+        _segments
+          ..clear()
+          ..addAll(dropped.$1);
+        _bands
+          ..clear()
+          ..addAll(dropped.$2);
+      }
+      _busy = true;
     });
+    await _replay();
   }
 
   Future<void> _done() async {
@@ -999,18 +986,17 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     }
     setState(() => _busy = true);
     try {
-      var next = _segments.isEmpty
-          ? bytes
-          : await compute(
-              eraseStrokes,
-              (bytes, List<double>.of(_segments), 0.055),
-            );
-      if (_bands.isNotEmpty) {
-        next = await compute(
-          hideBands,
-          (next, List<double>.of(_bands)),
-        );
-      }
+      // One encode: every edit, then the marks, applied to the page as it was
+      // opened.
+      final original = _original ?? bytes;
+      final finalOps = [
+        ..._ops,
+        if (_segments.isNotEmpty) EditOp(editStrokes, List<double>.of(_segments)),
+        if (_bands.isNotEmpty) EditOp(editBands, List<double>.of(_bands)),
+      ];
+      final next = finalOps.isEmpty
+          ? original
+          : await compute(applyEdits, (original, finalOps));
       await ref.read(draftProvider.notifier).replacePage(widget.index, next);
       if (mounted) Navigator.of(context).maybePop();
     } catch (_) {
@@ -1134,14 +1120,6 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       ),
     );
   }
-}
-
-/// One step back: the page as it was, and the marks that were on it.
-class _PageState {
-  const _PageState(this.bytes, this.width, this.height, this.segments, this.bands);
-  final Uint8List bytes;
-  final int width, height;
-  final List<double> segments, bands;
 }
 
 class _WhiteOutPainter extends CustomPainter {
