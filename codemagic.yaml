@@ -49,3 +49,26 @@ workflows:
         api_key: $APP_STORE_CONNECT_PRIVATE_KEY
         key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
         issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+
+  # A build that proves the iOS toolchain compiles this app, and nothing else.
+  # It has no signing step and no App Store Connect step, so it cannot reach a
+  # store account: an upload is a publishing action, and this is not that.
+  # ios-testflight above stays exactly as it was written, for the day publishing
+  # is decided.
+  ios-build-only:
+    name: iOS build only, no store
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: com.roidnet.photo.pdf.scan
+    scripts:
+      - name: Flutter packages
+        script: flutter packages pub get
+      - name: Build the iOS app without signing
+        script: flutter build ios --release --no-codesign
+    artifacts:
+      - build/ios/iphoneos/Runner.app
