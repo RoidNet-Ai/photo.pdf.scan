@@ -38,31 +38,23 @@ def stamp(path: pathlib.Path, position: int) -> str:
     image = Image.open(path).convert("RGB")
     width, height = image.size
     draw = ImageDraw.Draw(image)
-    # The footer band, measured as fractions of the page so a differently sized
-    # export keeps working.
-    left, right = int(width * 0.05), int(width * 0.62)
     top, bottom = int(height * 0.862), int(height * 0.912)
-    background = image.getpixel((int(width * 0.5), int(height * 0.5)))
-    # The page is a photograph of paper: fill with the paper colour sampled
-    # beside the band rather than pure white.
-    paper = image.getpixel((int(width * 0.5), top - 4))
-    draw.rectangle([left, top, right, bottom], fill=paper)
-    # The old label ran through the page's left border, so the blanking takes a
-    # slice of the border with it: find the border on the row above the band and
-    # put that stretch back.
+    # The page's own border, found on the row just above the band: the label has
+    # to sit inside it and the blanking must not touch it, or the card gets a
+    # break in its corner exactly where the old label used to be.
     probe_y = top - 6
     border_x, border_colour = min(
-        ((x, image.getpixel((x, probe_y))) for x in range(0, int(width * 0.09))),
+        ((x, image.getpixel((x, probe_y))) for x in range(0, int(width * 0.12))),
         key=lambda pair: sum(pair[1]),
     )
-    if sum(border_colour) < 3 * 200:
-        draw.line(
-            [(border_x, top), (border_x, bottom)], fill=border_colour, width=2
-        )
+    left = border_x + int(width * 0.008)
+    right = int(width * 0.62)
+    paper = image.getpixel((int(width * 0.5), top - 4))
+    draw.rectangle([left, top, right, bottom], fill=paper)
     size = max(10, int(height * 0.0165))
     font = ImageFont.truetype(str(LATIN_FONT), size)
     text = label_for(position)
-    draw.text((left + 2, top + int(height * 0.012)), text, font=font, fill=(40, 40, 40))
+    draw.text((left + 6, top + int(height * 0.012)), text, font=font, fill=(40, 40, 40))
     image.save(path, quality=92)
     return text
 

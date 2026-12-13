@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:image/image.dart' as im;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,59 @@ void main() {
       checked,
       reason: 'the manifest labels ${labels.length} pages, the guides list $checked',
     );
+    expect(
+      checked,
+      onDisk,
+      reason: 'the guides list $checked pages but assets/samples holds $onDisk',
+    );
+  });
+
+  test('the card border runs unbroken through the footer band', () {
+    // Stamping a label into a photographed page is a chance to cut the card's
+    // own border in the corner, which is what the first attempt did: the label
+    // started on the border line and the blanking took a slice of it. Reading
+    // the text would need OCR; holding that a line is unbroken does not.
+    final guides =
+        jsonDecode(File('assets/guides.json').readAsStringSync()) as List;
+    final onDisk = Directory('assets/samples')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.toLowerCase().endsWith('.jpg'))
+        .length;
+    var checked = 0;
+    for (final guide in guides) {
+      for (final page in (guide as Map)['pages'] as List) {
+        final path = (page as Map)['path'] as String;
+        final image = im.decodeJpg(File(path).readAsBytesSync())!;
+        final width = image.width, height = image.height;
+        var borderX = 0;
+        var darkest = 1 << 30;
+        final probeY = (height * 0.83).round();
+        for (var x = 0; x < (width * 0.12).round(); x++) {
+          final p = image.getPixel(x, probeY);
+          final sum = p.r.toInt() + p.g.toInt() + p.b.toInt();
+          if (sum < darkest) {
+            darkest = sum;
+            borderX = x;
+          }
+        }
+        for (var y = (height * 0.80).round(); y < (height * 0.95).round(); y++) {
+          var ink = 1 << 30;
+          for (var x = borderX - 2; x <= borderX + 2; x++) {
+            if (x < 0 || x >= width) continue;
+            final p = image.getPixel(x, y);
+            final sum = p.r.toInt() + p.g.toInt() + p.b.toInt();
+            if (sum < ink) ink = sum;
+          }
+          expect(
+            ink,
+            lessThan(690),
+            reason: '$path has a gap in its border at y=$y, x=$borderX',
+          );
+        }
+        checked++;
+      }
+    }
     expect(
       checked,
       onDisk,
