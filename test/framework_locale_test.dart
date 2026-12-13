@@ -15,6 +15,14 @@ import 'package:photo_pdf_scan/draft.dart';
 import 'package:photo_pdf_scan/main.dart';
 import 'package:photo_pdf_scan/ui_shared.dart';
 
+class _FixedLanguage extends AppLanguage {
+  _FixedLanguage(this.code);
+  final String code;
+
+  @override
+  String build() => code;
+}
+
 Future<void> _pumpWith(WidgetTester t, String code) async {
   final tmp = Directory.systemTemp.createTempSync('scan_');
   addTearDown(() => tmp.deleteSync(recursive: true));
