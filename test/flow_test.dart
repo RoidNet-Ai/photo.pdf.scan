@@ -84,6 +84,22 @@ void main() {
       await t.tap(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'));
       final guide = find.text('السعودية · تجديد الإقامة');
       await until(t, guide);
+      // A list that scrolls has to be walked to its end: a guide below the fold
+      // is never built, so finding the first one proves nothing about the rest.
+      final lastGuide = find.text('ملف استلام أو تسليم المسكن');
+      await t.scrollUntilVisible(
+        lastGuide,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+      expect(lastGuide, findsOneWidget);
+      await t.scrollUntilVisible(
+        guide,
+        -240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
       await t.tap(guide);
       await t.pumpAndSettle();
       final trySample = find.text('جرّب هذه الصفحات التوضيحية');
