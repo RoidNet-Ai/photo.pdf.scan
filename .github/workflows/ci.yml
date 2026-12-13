@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       emulator:
-        description: 'Also run the emulator screenshot job'
+        description: 'Unused: the emulator job now runs on every dispatch. Kept so dispatch commands that pass it keep working.'
         type: boolean
         default: false
 
@@ -49,8 +49,8 @@ jobs:
       - name: Locale content gate
         run: python3 tools/l10n_content_gate.py
   emulator:
-    # Cost control: this job only runs when a dispatch asks for it.
-    if: ${{ inputs.emulator }}
+    # Every dispatch boots a device. This job used to be gated behind an input, so a
+    # plain dispatch went green while nothing ran, which is worse than no dispatch.
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 30
