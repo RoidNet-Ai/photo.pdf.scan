@@ -87,7 +87,9 @@ void main() {
     await capture(t, 'scanner-pages-reordered-ar');
 
     // The page row looks tappable, so it opens the page at full size.
-    await t.tap(find.text('الصفحة ٢'));
+    // Page three, not two: page two is the rotated one, and a sideways frame
+    // cannot show whether the viewer fits an ordinary page.
+    await t.tap(find.text('الصفحة ٣'));
     await t.pumpAndSettle(const Duration(seconds: 2));
     expect(find.byType(InteractiveViewer), findsOneWidget);
     await capture(t, 'scanner-page-viewer-ar');
