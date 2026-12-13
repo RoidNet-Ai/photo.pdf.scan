@@ -63,6 +63,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Cache the Gradle artifacts
+        # A refused artifact mirror (429 from repo.maven.apache.org) killed two
+        # emulator runs on 2026-12-13 before the build even started. With the
+        # caches and the wrapper on disk a repeat run resolves from disk instead
+        # of asking the mirror again.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'android/**/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -136,18 +149,15 @@ jobs:
               sleep 2
             done ) &
           capture=$!
-          set -o pipefail
-          flutter drive \
-            --driver=test_driver/integration_test.dart \
-            --target=integration_test/screens_test.dart \
-            -d emulator-5554 2>&1 | tee /tmp/walk.log
-          # A walk that never started, or died before its first test, leaves an
-          # empty log and a zero exit. Require a test-result line in it, so
-          # "no tests ran" fails instead of passing quietly.
-          grep -qE "All tests passed|Some tests failed|[0-9]+ tests? passed|\+[0-9]+ ?-[0-9]+" /tmp/walk.log || { echo "::error::the walk produced no test result, so it cannot be read as having run"; exit 1; }
+          # The walk itself, with the one retry a refused artifact mirror earns,
+          # lives in tools/walk_emulator.sh: a script can be run against stub
+          # commands and watched failing, a workflow line cannot.
+          walk_status=0
+          bash tools/walk_emulator.sh || walk_status=$?
           kill "$capture" 2>/dev/null || true
           # Keep a spread of frames, not a hundred near-identical ones.
           ls screenshots-display | head -3
+          exit "$walk_status"
       # The frames above come from inside the app and carry no system bars. The
       # ones in screenshots-display are the phone's own screen, so the bars are
       # there and their contrast can be checked.
