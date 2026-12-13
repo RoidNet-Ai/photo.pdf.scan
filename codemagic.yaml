@@ -1,0 +1,49 @@
+# Codemagic configuration for this app.
+#
+# One workflow: build a signed App Store archive and upload it to TestFlight.
+# The signing certificate and provisioning profile are created from the App
+# Store Connect API key on the first run and reused on every later run, so the
+# same three secrets serve every app in this fleet.
+#
+# Required app-level environment variables (Codemagic UI, or the API):
+#   APP_STORE_CONNECT_PRIVATE_KEY     the .p8 contents
+#   APP_STORE_CONNECT_KEY_IDENTIFIER  the key id
+#   APP_STORE_CONNECT_ISSUER_ID       the issuer id
+# Without them the build stops at "Fetch signing files" and spends no more
+# minutes than that step.
+#
+# Do not start a build for an app that has no App Store Connect record yet: the
+# archive succeeds and the upload fails at the last step, after the minutes are
+# spent.
+
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: com.roidnet.photo.pdf.scan
+    scripts:
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch signing files
+        script: app_store_connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+      - name: Set up signing certificate
+        script: keychain add-certificates
+      - name: Set up code signing settings on Xcode project
+        script: xcode-project use-profiles
+      - name: Flutter packages
+        script: flutter packages pub get
+      - name: Build ipa
+        script: flutter build ipa --release --export-options-plist=$HOME/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
