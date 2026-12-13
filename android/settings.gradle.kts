@@ -11,6 +11,13 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        // The plugin portal hands plugin artifacts over to Maven Central, and
+        // Central throttles this runner (429 on kotlin-gradle-plugins-bom).
+        // Google's mirror of Central answers here instead. This is the same
+        // treatment android/build.gradle.kts already gives its repositories.
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
