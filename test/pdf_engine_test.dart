@@ -204,6 +204,112 @@ void main() {
     expect(PdfSettings.maxPages, 30);
   });
 
+  test('enhance turns a dim photo of a page into white paper and black ink', () {
+    // A photo taken indoors: the paper is grey and the ink is washed out.
+    final dim = im.Image(width: 400, height: 600, numChannels: 3);
+    im.fill(dim, color: im.ColorRgb8(186, 183, 178));
+    for (var y = 40; y < 560; y += 40) {
+      im.drawLine(
+        dim,
+        x1: 40,
+        y1: y,
+        x2: 360,
+        y2: y,
+        color: im.ColorRgb8(96, 92, 88),
+        thickness: 6,
+      );
+    }
+    final before = Uint8List.fromList(im.encodeJpg(dim, quality: 92));
+    final enhanced = enhancePage(before);
+    final after = im.decodeJpg(enhanced)!;
+    if (const bool.fromEnvironment('VISUAL_QA')) {
+      File('/downloads/enhance-before.png')
+          .writeAsBytesSync(im.encodePng(im.decodeJpg(before)!));
+      File('/downloads/enhance-after.png').writeAsBytesSync(im.encodePng(after));
+    }
+
+    expect(after.width, 400);
+    expect(after.height, 600);
+    int luma(im.Pixel p) => (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
+
+    // Paper away from any line.
+    final paperBefore = luma(im.decodeJpg(before)!.getPixel(200, 20));
+    final paperAfter = luma(after.getPixel(200, 20));
+    expect(paperBefore, lessThan(200), reason: 'the sample really is dim');
+    expect(paperAfter, greaterThan(238));
+
+    // Ink on a line.
+    final inkBefore = luma(im.decodeJpg(before)!.getPixel(200, 40));
+    final inkAfter = luma(after.getPixel(200, 40));
+    expect(inkAfter, lessThan(45));
+    expect(
+      paperAfter - inkAfter,
+      greaterThan(paperBefore - inkBefore),
+      reason: 'the page must separate paper from ink more than it did',
+    );
+  });
+
+  test('enhance recovers a real page photographed in bad light', () {
+    // Take a real sample page and make it look like a photo taken under a
+    // warm, dim lamp: darker overall and tinted. The text must come back.
+    final real = im.decodeJpg(File('$sample/iqama-1.jpg').readAsBytesSync())!;
+    final dim = im.Image.from(real);
+    for (final p in dim) {
+      p
+        ..r = (p.r * 0.62 + 22).round().clamp(0, 255)
+        ..g = (p.g * 0.60 + 20).round().clamp(0, 255)
+        ..b = (p.b * 0.55 + 12).round().clamp(0, 255);
+    }
+    final before = Uint8List.fromList(im.encodeJpg(dim, quality: 92));
+    final after = im.decodeJpg(enhancePage(before))!;
+    if (const bool.fromEnvironment('VISUAL_QA')) {
+      File('/downloads/real-before.png')
+          .writeAsBytesSync(im.encodePng(im.decodeJpg(before)!));
+      File('/downloads/real-after.png').writeAsBytesSync(im.encodePng(after));
+    }
+    int luma(im.Pixel p) => (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
+    // A patch of paper near the top of the page.
+    var sumBefore = 0, sumAfter = 0;
+    final beforeImg = im.decodeJpg(before)!;
+    for (var y = 4; y < 24; y++) {
+      for (var x = 4; x < 24; x++) {
+        sumBefore += luma(beforeImg.getPixel(x, y));
+        sumAfter += luma(after.getPixel(x, y));
+      }
+    }
+    expect(sumBefore ~/ 400, lessThan(215));
+    expect(sumAfter ~/ 400, greaterThan(sumBefore ~/ 400));
+
+    // Paper has to come out neutral. A first version of this filter stretched
+    // the channels together and turned a warm photo into a yellow page; only
+    // the colour spread catches that, brightness never does.
+    var r = 0, g = 0, b = 0;
+    for (var y = 4; y < 24; y++) {
+      for (var x = 4; x < 24; x++) {
+        final p = after.getPixel(x, y);
+        r += p.r.round();
+        g += p.g.round();
+        b += p.b.round();
+      }
+    }
+    final spread =
+        [r, g, b].reduce(max) ~/ 400 - [r, g, b].reduce(min) ~/ 400;
+    expect(
+      spread,
+      lessThan(14),
+      reason: 'paper must be neutral, not tinted, after enhancing',
+    );
+  });
+
+  test('enhance leaves a page with no contrast alone instead of blowing it out', () {
+    final flat = im.Image(width: 200, height: 300, numChannels: 3);
+    im.fill(flat, color: im.ColorRgb8(200, 200, 200));
+    final before = Uint8List.fromList(im.encodeJpg(flat, quality: 92));
+    final after = im.decodeJpg(enhancePage(before))!;
+    final value = after.getPixel(100, 150).r;
+    expect(value, inInclusiveRange(185, 215));
+  });
+
   test('guide sample set paths resolve and have bilingual content', () {
     final guides =
         jsonDecode(File('assets/guides.json').readAsStringSync()) as List;

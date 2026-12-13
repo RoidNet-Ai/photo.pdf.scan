@@ -98,6 +98,62 @@ Uint8List normalizePickedPage((String, String) paths) {
 Uint8List rotateQuarter(Uint8List jpeg) =>
     _whiteJpeg(im.copyRotate(_decode(jpeg), angle: 90), 94);
 
+/// Makes a photographed page read like a scan: the paper goes to white and
+/// the ink to black. Each colour channel is stretched between its own ink and
+/// paper levels, so a page shot under a warm lamp comes out neutral instead of
+/// turning yellow, and a flat page with nothing to stretch is left alone.
+Uint8List enhancePage(Uint8List jpeg) {
+  final page = _decode(jpeg);
+  final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
+  final src = Uint8List.fromList(rgb.toUint8List());
+  final pixels = src.length ~/ 3;
+  if (pixels == 0) return _whiteJpeg(page, 92);
+
+  final hist = List.generate(3, (_) => List<int>.filled(256, 0));
+  for (var i = 0; i + 2 < src.length; i += 3) {
+    hist[0][src[i]]++;
+    hist[1][src[i + 1]]++;
+    hist[2][src[i + 2]]++;
+  }
+  int level(List<int> channel, double fraction) {
+    final target = (pixels * fraction).round();
+    var seen = 0;
+    for (var value = 0; value < 256; value++) {
+      seen += channel[value];
+      if (seen >= target) return value;
+    }
+    return 255;
+  }
+
+  final luts = <List<int>>[];
+  for (final channel in hist) {
+    final ink = level(channel, 0.02);
+    final paper = level(channel, 0.98);
+    luts.add(
+      List<int>.generate(256, (value) {
+        if (paper - ink < 10) return value; // Nothing to stretch here.
+        final t = ((value - ink) / (paper - ink)).clamp(0.0, 1.0);
+        // A gentle S keeps the mid-tones while paper and ink reach the ends.
+        final curved = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+        return (curved * 255).round();
+      }),
+    );
+  }
+  for (var i = 0; i + 2 < src.length; i += 3) {
+    src[i] = luts[0][src[i]];
+    src[i + 1] = luts[1][src[i + 1]];
+    src[i + 2] = luts[2][src[i + 2]];
+  }
+  final out = im.Image.fromBytes(
+    width: rgb.width,
+    height: rgb.height,
+    bytes: src.buffer,
+    numChannels: 3,
+    order: im.ChannelOrder.rgb,
+  );
+  return _whiteJpeg(out, 92);
+}
+
 /// Paints opaque white over the strokes. Strokes are [x0,y0,x1,y1,...] in 0..1.
 Uint8List eraseStrokes((Uint8List, List<double>, double) input) {
   final (bytes, flat, radius) = input;

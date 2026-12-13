@@ -705,6 +705,21 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     });
   }
 
+  Future<void> _enhance() async {
+    final bytes = _bytes;
+    if (bytes == null || _busy) return;
+    setState(() => _busy = true);
+    final next = await compute(enhancePage, bytes);
+    if (!mounted) return;
+    setState(() {
+      _history.add((bytes, _width, _height));
+      _bytes = next;
+      _segments.clear();
+      _dirty = true;
+      _busy = false;
+    });
+  }
+
   void _undo() {
     if (_busy) return;
     if (_segments.isNotEmpty) {
@@ -762,21 +777,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     final l = context.l;
     final bytes = _bytes;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.editPage),
-        actions: [
-          IconButton(
-            tooltip: l.rotate,
-            onPressed: bytes == null || _busy ? null : _rotate,
-            icon: const Icon(Icons.rotate_90_degrees_cw_outlined),
-          ),
-          IconButton(
-            tooltip: l.undo,
-            onPressed: bytes == null || _busy ? null : _undo,
-            icon: const Icon(Icons.undo),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(l.editPage)),
       body: SafeArea(
         top: false,
         child: Column(
@@ -826,6 +827,41 @@ class _EditorState extends ConsumerState<PageEditorPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // The tools carry their names. A scanner's whole value is
+                  // the picture it produces, so the control that improves the
+                  // picture must be findable without knowing the icons.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: bytes == null || _busy ? null : _enhance,
+                          icon: const Icon(Icons.auto_fix_high_outlined,
+                              size: 18),
+                          label: Text(l.enhance),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: bytes == null || _busy ? null : _rotate,
+                          icon: const Icon(
+                            Icons.rotate_90_degrees_cw_outlined,
+                            size: 18,
+                          ),
+                          label: Text(l.rotate),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: bytes == null || _busy ? null : _undo,
+                          icon: const Icon(Icons.undo, size: 18),
+                          label: Text(l.undo),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     l.editPageHint,
                     style: Theme.of(context).textTheme.bodySmall,

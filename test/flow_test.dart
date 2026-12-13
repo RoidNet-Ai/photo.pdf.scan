@@ -104,15 +104,15 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 40)),
         );
         await t.pump(const Duration(milliseconds: 40));
-        if (find.byTooltip('تدوير').evaluate().isNotEmpty &&
+        if (find.text('تدوير').evaluate().isNotEmpty &&
             find.byType(CircularProgressIndicator).evaluate().isEmpty) {
           break;
         }
       }
-      expect(find.byTooltip('تدوير'), findsOneWidget);
+      expect(find.text('تدوير'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await t.runAsync(() async {
-        await t.tap(find.byTooltip('تدوير'));
+        await t.tap(find.text('تدوير'));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       for (var i = 0; i < 40; i++) {

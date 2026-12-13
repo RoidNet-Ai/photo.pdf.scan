@@ -53,9 +53,14 @@ void main() {
     }
     expect(find.text('Edit page'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
+    // Every tool is named on the screen. A tool that exists only as an icon
+    // with a long-press tooltip is a tool most people never find.
+    expect(find.text('Enhance'), findsOneWidget);
+    expect(find.text('Rotate'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
 
     await t.runAsync(() async {
-      await t.tap(find.byTooltip('Rotate'));
+      await t.tap(find.text('Rotate'));
       await Future<void>.delayed(const Duration(milliseconds: 500));
     });
     await t.pump(const Duration(milliseconds: 100));

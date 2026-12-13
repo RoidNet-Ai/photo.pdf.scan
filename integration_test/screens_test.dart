@@ -57,7 +57,16 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('تعديل'));
     await t.pumpAndSettle(const Duration(seconds: 2));
-    await t.tap(find.byTooltip('تدوير'));
+    await capture(t, 'scanner-editor-ar');
+    // The tools now carry their names, and the one that improves the picture
+    // is the point of a scanner. Prove it is on the screen and does something.
+    expect(find.text('تحسين'), findsOneWidget);
+    expect(find.text('تدوير'), findsOneWidget);
+    expect(find.text('تراجع'), findsOneWidget);
+    await t.tap(find.text('تحسين'));
+    await t.pumpAndSettle(const Duration(seconds: 4));
+    await capture(t, 'scanner-editor-enhanced-ar');
+    await t.tap(find.text('تدوير'));
     await t.pumpAndSettle(const Duration(seconds: 2));
     await t.tap(find.text('تم'));
     await t.pumpAndSettle(const Duration(seconds: 3));
