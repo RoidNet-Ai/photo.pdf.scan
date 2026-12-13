@@ -131,6 +131,35 @@ class Library extends AsyncNotifier<List<SavedDocument>> {
     return doc;
   }
 
+  /// Renames a kept document. The file keeps the id in front of its name so two
+  /// documents can still share a name on disk; what the user sees is the name
+  /// they typed.
+  Future<SavedDocument> rename(SavedDocument doc, String name) async {
+    final clean = name.trim().replaceAll(RegExp(r'[/\\]'), '-');
+    final withSuffix = clean.toLowerCase().endsWith('.pdf')
+        ? clean
+        : '$clean.pdf';
+    final dir = await _dirFn();
+    final file = File(doc.path);
+    final target = File('${dir.path}/${doc.id}-$withSuffix');
+    if (file.existsSync()) await file.rename(target.path);
+    final renamed = SavedDocument(
+      id: doc.id,
+      name: withSuffix,
+      path: target.path,
+      pages: doc.pages,
+      bytes: doc.bytes,
+      savedAt: doc.savedAt,
+    );
+    final next = [
+      for (final d in state.value ?? await _read())
+        if (d.id == doc.id) renamed else d,
+    ];
+    await _write(dir, next);
+    state = AsyncData(next);
+    return renamed;
+  }
+
   Future<void> remove(SavedDocument doc) async {
     final file = File(doc.path);
     if (file.existsSync()) {

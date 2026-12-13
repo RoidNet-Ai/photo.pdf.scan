@@ -112,10 +112,50 @@ void main() {
     expect(meta.contains('٫٠'), isFalse, reason: 'trailing zero in "$meta"');
   });
 
+  testWidgets('a row can be renamed, and the new name is what the list shows', (
+    t,
+  ) async {
+    await keep(t);
+    await open(t);
+    await t.tap(find.byTooltip('خيارات المستند'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('إعادة تسمية'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'عقد-الإيجار.pdf');
+    await t.tap(find.widgetWithText(FilledButton, 'حفظ الاسم'));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 40; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await t.pump(const Duration(milliseconds: 25));
+      if (find.text('عقد-الإيجار.pdf').evaluate().isNotEmpty) break;
+    }
+    expect(find.text('عقد-الإيجار.pdf'), findsOneWidget);
+    expect(find.text('ملف الإقامة.pdf'), findsNothing);
+  });
+
+  testWidgets('an empty name is refused instead of saving a nameless file', (
+    t,
+  ) async {
+    await keep(t);
+    await open(t);
+    await t.tap(find.byTooltip('خيارات المستند'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('إعادة تسمية'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '   ');
+    await t.tap(find.widgetWithText(FilledButton, 'حفظ الاسم'));
+    await t.pumpAndSettle();
+    expect(find.text('ملف الإقامة.pdf'), findsOneWidget);
+  });
+
   testWidgets('deleting a row asks first, then removes the file', (t) async {
     final doc = await keep(t);
     await open(t);
-    await t.tap(find.byTooltip('حذف هذه النسخة'));
+    await t.tap(find.byTooltip('خيارات المستند'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('حذف هذه النسخة').last);
     await t.pumpAndSettle();
     // The question names what is deleted and what is not.
     expect(find.textContaining('تُحذف النسخة داخل التطبيق'), findsOneWidget);

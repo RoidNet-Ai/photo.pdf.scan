@@ -172,5 +172,12 @@
   "documentDeleted": "Deleted.",
   "openFailed": "That file could not be opened.",
   "keptNotice": "Kept in My documents.",
-  "onePage": "1 page"
+  "onePage": "1 page",
+  "renameDocument": "Rename",
+  "renameSave": "Save name",
+  "nameEmpty": "A document needs a name.",
+  "searchDocuments": "Find a document",
+  "searchEmpty": "No document has that name.",
+  "documentOptions": "Document options",
+  "documentRenamed": "Renamed."
 }

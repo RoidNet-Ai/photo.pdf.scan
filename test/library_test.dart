@@ -117,6 +117,60 @@ void main() {
     expect(raw, isEmpty);
   });
 
+  test('renaming keeps the id on disk and the name the user typed', () async {
+    final library = container.read(libraryProvider.notifier);
+    await container.read(libraryProvider.future);
+    final kept = await library.keep(
+      source: await source('a.pdf', 10),
+      name: 'scan-2026-12-13.pdf',
+      pages: 2,
+      bytes: 10,
+    );
+    final renamed = await library.rename(kept, '  إقامة  ');
+    expect(renamed.name, 'إقامة.pdf');
+    expect(renamed.id, kept.id);
+    expect(File(renamed.path).existsSync(), isTrue);
+    expect(File(kept.path).existsSync(), isFalse);
+    expect(renamed.path, contains(kept.id));
+    final listed = container.read(libraryProvider).value!;
+    expect([for (final d in listed) d.name], ['إقامة.pdf']);
+    expect(listed.single.pages, 2);
+  });
+
+  test('a renamed document survives a restart', () async {
+    final library = container.read(libraryProvider.notifier);
+    await container.read(libraryProvider.future);
+    final kept = await library.keep(
+      source: await source('a.pdf', 10),
+      name: 'old.pdf',
+      pages: 1,
+      bytes: 10,
+    );
+    await library.rename(kept, 'new');
+    final second = ProviderContainer(
+      overrides: [libraryDirProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(second.dispose);
+    final reloaded = await second.read(libraryProvider.future);
+    expect([for (final d in reloaded) d.name], ['new.pdf']);
+    expect(File(reloaded.single.path).existsSync(), isTrue);
+  });
+
+  test('a name cannot escape the documents folder', () async {
+    final library = container.read(libraryProvider.notifier);
+    await container.read(libraryProvider.future);
+    final kept = await library.keep(
+      source: await source('a.pdf', 10),
+      name: 'a.pdf',
+      pages: 1,
+      bytes: 10,
+    );
+    final renamed = await library.rename(kept, '../../etc/passwd');
+    expect(renamed.path, startsWith(tmp.path));
+    expect(renamed.name.contains('/'), isFalse);
+    expect(File(renamed.path).existsSync(), isTrue);
+  });
+
   test('removing a document deletes the file and the record', () async {
     final library = container.read(libraryProvider.notifier);
     await container.read(libraryProvider.future);

@@ -172,5 +172,12 @@
   "documentDeleted": "تم الحذف.",
   "openFailed": "تعذر فتح هذا الملف.",
   "keptNotice": "محفوظ في مستنداتي.",
-  "onePage": "صفحة واحدة"
+  "onePage": "صفحة واحدة",
+  "renameDocument": "إعادة تسمية",
+  "renameSave": "حفظ الاسم",
+  "nameEmpty": "يحتاج المستند إلى اسم.",
+  "searchDocuments": "ابحث في المستندات",
+  "searchEmpty": "لا مستند بهذا الاسم.",
+  "documentOptions": "خيارات المستند",
+  "documentRenamed": "تم تغيير الاسم."
 }

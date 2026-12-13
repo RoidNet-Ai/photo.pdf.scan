@@ -1659,17 +1659,76 @@ class ExportSummary extends StatelessWidget {
   }
 }
 
+/// The name field lives in its own stateful dialog so its controller is
+/// disposed with the dialog, not while the route is still animating out.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.initial});
+  final String initial;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _field = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return AlertDialog(
+      title: Text(l.renameDocument),
+      content: TextField(
+        controller: _field,
+        autofocus: true,
+        textDirection: TextDirection.ltr,
+        decoration: InputDecoration(labelText: l.renameDocument),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_field.text),
+          child: Text(l.renameSave),
+        ),
+      ],
+    );
+  }
+}
+
 /// The documents the app kept. A row opens the system share sheet for the
 /// stored copy, which is what "send it again" means; the delete action removes
 /// this app's copy and says so, because a copy already sent is not ours to
 /// delete.
-class LibraryPage extends ConsumerWidget {
+class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryPage> createState() => _LibraryState();
+}
+
+class _LibraryState extends ConsumerState<LibraryPage> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
     final docs = ref.watch(libraryProvider);
+    final needle = _query.text.trim().toLowerCase();
     return FocusPage(
       title: l.library,
       description: l.libraryIntro,
@@ -1709,8 +1768,35 @@ class LibraryPage extends ConsumerWidget {
                 )
               : Column(
                   children: [
+                    // A search field only once there is something to search:
+                    // one document does not need a box above it.
+                    if (items.length > 2) ...[
+                      TextField(
+                        controller: _query,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: l.searchDocuments,
+                          prefixIcon: const Icon(Icons.search),
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     for (final doc in items)
-                      _DocumentRow(key: ValueKey(doc.id), doc: doc),
+                      if (needle.isEmpty || doc.name.toLowerCase().contains(needle))
+                        _DocumentRow(key: ValueKey(doc.id), doc: doc),
+                    if (needle.isNotEmpty &&
+                        !items.any(
+                          (d) => d.name.toLowerCase().contains(needle),
+                        ))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          l.searchEmpty,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
                   ],
                 ),
         ),
@@ -1740,6 +1826,21 @@ class _DocumentRow extends ConsumerWidget {
     } catch (_) {
       if (context.mounted) notice(context, l.openFailed);
     }
+  }
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final l = context.l;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameDialog(initial: doc.name),
+    );
+    if (name == null) return;
+    if (name.trim().isEmpty) {
+      if (context.mounted) notice(context, l.nameEmpty);
+      return;
+    }
+    await ref.read(libraryProvider.notifier).rename(doc, name);
+    if (context.mounted) notice(context, l.documentRenamed);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
@@ -1819,10 +1920,19 @@ class _DocumentRow extends ConsumerWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l.deleteCopy,
-                  onPressed: () => _delete(context, ref),
-                  icon: const Icon(Icons.delete_outline),
+                PopupMenuButton<String>(
+                  tooltip: l.documentOptions,
+                  onSelected: (choice) {
+                    if (choice == 'rename') _rename(context, ref);
+                    if (choice == 'delete') _delete(context, ref);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'rename',
+                      child: Text(l.renameDocument),
+                    ),
+                    PopupMenuItem(value: 'delete', child: Text(l.deleteCopy)),
+                  ],
                 ),
               ],
             ),
