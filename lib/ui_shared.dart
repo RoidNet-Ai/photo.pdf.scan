@@ -152,6 +152,14 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
   );
 }
 
+/// A "goes somewhere" chevron that points the way the language reads: left in
+/// Arabic, right in English. A hardcoded one is wrong in exactly one language.
+Widget forwardChevron(BuildContext context) => Icon(
+  Directionality.of(context) == TextDirection.rtl
+      ? Icons.chevron_left
+      : Icons.chevron_right,
+);
+
 class FocusPage extends StatelessWidget {
   const FocusPage({
     super.key,
@@ -303,14 +311,14 @@ class SettingsPage extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.lock_outline),
           title: Text(l.privacy),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: forwardChevron(context),
           onTap: () => context.push('/privacy'),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.description_outlined),
           title: Text(l.terms),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: forwardChevron(context),
           onTap: () => context.push('/terms'),
         ),
         const SizedBox(height: 12),
