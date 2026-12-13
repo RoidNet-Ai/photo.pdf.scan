@@ -50,6 +50,13 @@ void main() {
     });
   });
 
+  test('the adapter asks pdfx for a one-based page', () {
+    // The first device run showed the viewer with a page count and no page:
+    // pdfx numbers pages from one and the adapter passed zero.
+    expect(pdfxPageNumber(0), 1);
+    expect(pdfxPageNumber(2), 3);
+  });
+
   test('only the page on screen and its neighbours are kept', () async {
     final source = FakeSource(10);
     final reader = PdfReaderState(

@@ -36,7 +36,7 @@ class PdfxSource implements PdfPageSource {
   Future<Uint8List> renderPage(File file, int page) async {
     final doc = await pdfx.PdfDocument.openFile(file.path);
     try {
-      final pdfPage = await doc.getPage(page);
+      final pdfPage = await doc.getPage(pdfxPageNumber(page));
       try {
         // Twice the page box: a phone screen at 2x wants roughly that, and a
         // page rendered at 1x looks soft on every device sold today.
@@ -58,6 +58,11 @@ class PdfxSource implements PdfPageSource {
     }
   }
 }
+
+/// pdfx numbers pages from one, this app from zero. Getting this wrong renders
+/// nothing at all and throws, which is what the first device run showed; the
+/// conversion lives here so a test can hold it.
+int pdfxPageNumber(int zeroBased) => zeroBased + 1;
 
 final pdfSourceProvider = Provider<PdfPageSource>((_) => const PdfxSource());
 

@@ -1702,7 +1702,10 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
         _error = null;
         _busy = false;
       });
-    } catch (_) {
+    } catch (error, stack) {
+      // The rasteriser is native, so a failure has to be readable somewhere:
+      // the screen says it could not open the file, the log says why.
+      debugPrint('document view failed on page $page: $error\n$stack');
       if (!mounted) return;
       setState(() {
         _error = context.l.openFailed;
