@@ -1,0 +1,107 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:photo_pdf_scan/l10n/app_localizations.dart';
+import 'package:photo_pdf_scan/library.dart';
+import 'package:photo_pdf_scan/main.dart';
+
+void main() {
+  late Directory tmp;
+  late ProviderContainer container;
+
+  setUp(() {
+    tmp = Directory.systemTemp.createTempSync('scanner-library-screen');
+    container = ProviderContainer(
+      overrides: [libraryDirProvider.overrideWithValue(() async => tmp)],
+    );
+    addTearDown(container.dispose);
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+  });
+
+  Future<void> open(WidgetTester t) async {
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LibraryPage(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await t.pump(const Duration(milliseconds: 25));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+  }
+
+  /// Real file I/O has to run inside runAsync, or the fake clock in a widget
+  /// test never lets the copy finish.
+  Future<SavedDocument> keep(WidgetTester t) async {
+    late SavedDocument doc;
+    await t.runAsync(() async {
+      final source = File('${tmp.path}/source.pdf');
+      await source.writeAsBytes(List<int>.filled(1234567, 4));
+      doc = await container
+          .read(libraryProvider.notifier)
+          .keep(
+            source: source,
+            name: 'ملف الإقامة.pdf',
+            pages: 3,
+            bytes: 1234567,
+          );
+    });
+    return doc;
+  }
+
+  testWidgets('an empty library says so instead of showing a blank list', (
+    t,
+  ) async {
+    await open(t);
+    expect(find.textContaining('لا مستندات محفوظة بعد'), findsOneWidget);
+  });
+
+  testWidgets('a kept document is a row with its pages and size in Arabic', (
+    t,
+  ) async {
+    await keep(t);
+    await open(t);
+    expect(find.text('ملف الإقامة.pdf'), findsOneWidget);
+    // Pages and size come from the same formatters the rest of the app uses,
+    // so the row cannot drift into Latin digits.
+    expect(find.textContaining('٣ صفحات'), findsOneWidget);
+    expect(find.textContaining('١٫٢'), findsOneWidget);
+    expect(find.textContaining('لا مستندات محفوظة بعد'), findsNothing);
+  });
+
+  testWidgets('deleting a row asks first, then removes the file', (t) async {
+    final doc = await keep(t);
+    await open(t);
+    await t.tap(find.byTooltip('حذف هذه النسخة'));
+    await t.pumpAndSettle();
+    // The question names what is deleted and what is not.
+    expect(find.textContaining('تُحذف النسخة داخل التطبيق'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'حذف هذه النسخة'));
+    await t.pumpAndSettle();
+    // Deleting is real file I/O, so wait for the row to go rather than assuming
+    // the frame after the tap is the one after the delete.
+    for (var i = 0; i < 40; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await t.pump(const Duration(milliseconds: 25));
+      if (find.text('ملف الإقامة.pdf').evaluate().isEmpty) break;
+    }
+    expect(find.text('ملف الإقامة.pdf'), findsNothing);
+    expect(find.textContaining('لا مستندات محفوظة بعد'), findsOneWidget);
+    expect(File(doc.path).existsSync(), isFalse);
+  });
+}

@@ -154,5 +154,22 @@
   "capPagesUpTo": "up to",
   "capPagesLimitNote": "the page limit",
   "capHintNote": "Counts are approximate; a photographed page takes more room than a text page.",
-  "pageActionsHint": "The menu on each page edits or deletes it; rotating and hiding parts are inside the editor."
+  "pageActionsHint": "The menu on each page edits or deletes it; rotating and hiding parts are inside the editor.",
+  "@documentCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "library": "My documents",
+  "libraryIntro": "Every file you save or share stays here, so you can send it again without building it a second time.",
+  "libraryEmpty": "No saved documents yet. The first file you save appears here.",
+  "documentCount": "{n, plural, =0{No documents} one{One document} other{{n} documents}}",
+  "sendAgain": "Send again",
+  "deleteCopy": "Delete this copy",
+  "deleteCopyBody": "The copy inside this app is deleted. A copy you already sent or saved somewhere else stays where it is.",
+  "documentDeleted": "Deleted.",
+  "openFailed": "That file could not be opened.",
+  "keptNotice": "Kept in My documents."
 }

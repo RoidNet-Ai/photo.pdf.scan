@@ -79,7 +79,16 @@ void main() {
       );
       expect(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'), findsNothing);
       expect(find.text('اختيار الصور'), findsNothing);
-      expect(find.byType(InkWell), findsOneWidget);
+      // The home has one primary card; the library is a secondary control.
+      // Counting every InkWell would make this pass or fail on how a button is
+      // built rather than on what the screen offers.
+      expect(
+        find.ancestor(
+          of: find.text('ابدأ إنشاء الملف'),
+          matching: find.byType(InkWell),
+        ),
+        findsOneWidget,
+      );
       await t.runAsync(() => shot(t, 'scanner-home-ar.png'));
       await t.tap(find.text('ابدأ إنشاء الملف'));
       await t.pumpAndSettle();

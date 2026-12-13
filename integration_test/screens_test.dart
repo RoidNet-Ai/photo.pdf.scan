@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:photo_pdf_scan/draft.dart';
+import 'package:photo_pdf_scan/library.dart';
 import 'package:photo_pdf_scan/main.dart';
 import 'package:photo_pdf_scan/pdf_engine.dart';
 
@@ -133,5 +137,31 @@ void main() {
     await t.tap(find.text('حفظ أو مشاركة'));
     await t.pumpAndSettle();
     await capture(t, 'scanner-export-ar');
+
+    // The export is what fills the library, so keep this file the way an export
+    // does and then photograph the list: a frame of the empty state would prove
+    // nothing about the rows.
+    final exportContext = t.element(find.byType(ExportPage));
+    final container = ProviderScope.containerOf(exportContext);
+    final name = pdfFileName(
+      DateTime.now(),
+      shown.value.result.pages.length,
+    );
+    final cached = await container
+        .read(draftProvider.notifier)
+        .cacheExport(name, shown.value.result.bytes);
+    await container
+        .read(libraryProvider.notifier)
+        .keep(
+          source: File(cached),
+          name: name,
+          pages: shown.value.result.pages.length,
+          bytes: shown.value.result.bytes.length,
+        );
+    GoRouter.of(exportContext).go('/library');
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.byType(LibraryPage), findsOneWidget);
+    expect(find.byType(ListTile), findsNothing);
+    await capture(t, 'scanner-library-ar');
   });
 }

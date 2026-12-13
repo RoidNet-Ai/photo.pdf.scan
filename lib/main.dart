@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_config.dart';
 import 'draft.dart';
 import 'l10n/app_localizations.dart';
+import 'library.dart';
 import 'pdf_engine.dart';
 import 'ui_shared.dart';
 import 'pro.dart';
@@ -59,6 +60,7 @@ class _ScannerState extends ConsumerState<ScannerApp> {
             : const PickPage(),
       ),
 
+      GoRoute(path: '/library', builder: (_, _) => const LibraryPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/privacy',
@@ -311,6 +313,29 @@ class ScanHome extends ConsumerWidget {
                       },
                     ),
                   ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/library'),
+                      icon: const Icon(Icons.folder_open_outlined, size: 18),
+                      label: Text(l.library),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        switch (ref.watch(libraryProvider)) {
+                          AsyncData(:final value) =>
+                            l.documentCount(value.length),
+                          _ => '',
+                        },
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: color.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 14),
                 Text(
                   l.draftLocal,
@@ -1468,6 +1493,27 @@ class _ExportState extends ConsumerState<ExportPage> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+    if (didExport && mounted) {
+      // The file the user just saved or sent is kept in the app too, so the
+      // same document can be sent again without rebuilding it.
+      try {
+        await ref
+            .read(libraryProvider.notifier)
+            .keep(
+              source: File(
+                await ref.read(draftProvider.notifier).cacheExport(
+                  name,
+                  widget.value.result.bytes,
+                ),
+              ),
+              name: name,
+              pages: widget.value.result.pages.length,
+              bytes: widget.value.result.bytes.length,
+            );
+      } catch (_) {
+        // A full disk must not turn a successful export into a failure.
+      }
+    }
     await finishIntro();
   }
 
@@ -1608,6 +1654,178 @@ class ExportSummary extends StatelessWidget {
           stat(context.num(pages), context.l.unitPages(pages)),
           stat(size.number, size.unit),
         ],
+      ),
+    );
+  }
+}
+
+/// The documents the app kept. A row opens the system share sheet for the
+/// stored copy, which is what "send it again" means; the delete action removes
+/// this app's copy and says so, because a copy already sent is not ours to
+/// delete.
+class LibraryPage extends ConsumerWidget {
+  const LibraryPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final docs = ref.watch(libraryProvider);
+    return FocusPage(
+      title: l.library,
+      description: l.libraryIntro,
+      icon: Icons.folder_open_outlined,
+      children: [
+        docs.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 30),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, _) => Text(l.openFailed),
+          data: (items) => items.isEmpty
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 26,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.folder_off_outlined,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l.libraryEmpty,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final doc in items)
+                      _DocumentRow(key: ValueKey(doc.id), doc: doc),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DocumentRow extends ConsumerWidget {
+  const _DocumentRow({super.key, required this.doc});
+  final SavedDocument doc;
+
+  Future<void> _send(BuildContext context) async {
+    final l = context.l;
+    final file = File(doc.path);
+    if (!file.existsSync()) {
+      notice(context, l.openFailed);
+      return;
+    }
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(doc.path, mimeType: 'application/pdf')],
+          subject: doc.name,
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) notice(context, l.openFailed);
+    }
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final l = context.l;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.deleteCopy),
+        content: Text(l.deleteCopyBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(l.deleteCopy),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await ref.read(libraryProvider.notifier).remove(doc);
+    if (context.mounted) notice(context, l.documentDeleted);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final size = fileSize(context, doc.bytes);
+    final day = context.num(doc.savedAt.day);
+    final month = context.num(doc.savedAt.month);
+    final year = context.num(doc.savedAt.year);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(6),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _send(context),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.outlineVariant),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.picture_as_pdf_outlined, color: colors.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        doc.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${context.num(doc.pages)} ${l.unitPages(doc.pages)}'
+                        ' · ${size.number} ${size.unit}'
+                        ' · \u2066$day/$month/$year\u2069',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.deleteCopy,
+                  onPressed: () => _delete(context, ref),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

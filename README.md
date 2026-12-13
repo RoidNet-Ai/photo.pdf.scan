@@ -2,6 +2,10 @@
 
 A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf.scan`). Arabic-first layout and English are built in. Take a photo or pick existing photos, reorder the pages, set a file limit, inspect the exact images embedded in the output, then save or share. No account, tracking, ads, Firebase, or automatic network calls from the app.
 
+## My documents
+
+Every export that succeeds, by saving or by sharing, is also kept inside the app: the PDF is copied into the app's own documents folder and listed on **مستنداتي / My documents** with its page count, size and date. A row sends the stored copy again through the system share sheet, and deleting a row deletes this app's copy only, which the confirmation says in as many words. The list follows the disk: a file removed in a file manager stops being offered rather than failing when tapped. Nothing is uploaded, and clearing the app's data removes the copies with it.
+
 ## Limits and privacy
 
 - Edit any page before exporting with six named tools: enhance a dim photo, rotate a quarter turn, crop to the sheet, straighten a tilted page, take a black-and-white copy, and undo. Hiding a line of text does not need drawing: tap the line and the whole row box under your finger is covered edge to edge. Dragging still paints white over any shape for anything a row cannot cover. The edit is written into the page file, so the PDF carries it.
