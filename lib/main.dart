@@ -753,8 +753,12 @@ class _PageCanvasState extends State<_PageCanvas> {
           ),
         ),
         if (_past)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
+          // A solid strip, not text floating over the page: a photograph of
+          // a receipt is dark, and a note printed on it would vanish.
+          Container(
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: Text(
               l.viewerPanHint,
               textAlign: TextAlign.center,

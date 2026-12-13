@@ -190,6 +190,13 @@ void main() {
         findsOneWidget,
         reason: 'once the page is bigger than the screen, say the rest is a drag away',
       );
+      // The note must sit on a surface of its own: over a dark photograph of
+      // a receipt, text printed on the page itself would vanish.
+      final strip = t.widget<Container>(
+        find.ancestor(of: panNote, matching: find.byType(Container)).first,
+      );
+      expect(strip.color, isNotNull, reason: 'the note needs a surface');
+      expect(strip.color!.a, 1.0, reason: 'a see-through strip lets the page through');
       await t.runAsync(() => shot(t, 'scanner-page-viewer-zoomed-ar.png'));
       await t.tap(find.byTooltip('إغلاق'));
       await t.pumpAndSettle();
