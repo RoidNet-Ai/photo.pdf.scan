@@ -606,7 +606,9 @@ class OrderPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 4),
-          TextButton(
+          // A destructive action has to look like one: an icon and the error
+          // colour, so it is findable and its weight matches what it does.
+          TextButton.icon(
             onPressed: () async {
               if (!await confirmClear(context)) return;
               try {
@@ -615,7 +617,11 @@ class OrderPage extends ConsumerWidget {
                 if (context.mounted) notice(context, l.clearError);
               }
             },
-            child: Text(l.clearDraft),
+            icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+            label: Text(l.clearDraft),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
           ),
         ],
       ],
