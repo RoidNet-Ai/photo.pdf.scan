@@ -628,6 +628,39 @@ void main() {
     }
   });
 
+  test('a page with no rules gets a band as wide as its ink, not its width', () {
+    // Text on a blank sheet, a receipt or a handwritten note: no dark column
+    // runs the page height, so there is no margin to find. The band must still
+    // be the row's own width rather than falling back to the whole page.
+    final page = im.Image(width: 400, height: 800, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(250, 250, 250));
+    im.fillRect(
+      page,
+      x1: 120,
+      y1: 400,
+      x2: 280,
+      y2: 416,
+      color: im.ColorRgb8(30, 30, 30),
+    );
+    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 95));
+
+    final box = inkRowAt((jpg, 408 / 800));
+    expect(box[2], greaterThan(0.1),
+        reason: 'the band starts inside the page, not at its edge');
+    expect(box[3], lessThan(0.9),
+        reason: 'the band stops inside the page, not at its edge');
+
+    final hidden = im.decodeJpg(hideBands((jpg, box)))!;
+    for (var y = 400; y <= 416; y++) {
+      for (var x = 120; x <= 280; x++) {
+        expect(hidden.getPixel(x, y).r, greaterThan(235),
+            reason: 'ink survived at ($x, $y)');
+      }
+    }
+    expect(hidden.getPixel(20, 408).r, greaterThan(235),
+        reason: 'the paper left of the band is untouched');
+  });
+
   test('enhance leaves a page with no contrast alone instead of blowing it out', () {
     final flat = im.Image(width: 200, height: 300, numChannels: 3);
     im.fill(flat, color: im.ColorRgb8(200, 200, 200));
