@@ -34,6 +34,9 @@ abstract final class PdfSettings {
   static const maxMb = 25.0;
   // Order favours text detail over lowering resolution first.
   static const profiles = [
+    // A single page keeps the full detail of the normalised capture; the cap
+    // walks down this ladder only when it has to.
+    (2700, 88),
     (2400, 88),
     (2400, 73),
     (2100, 72),
