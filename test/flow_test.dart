@@ -146,6 +146,28 @@ void main() {
       );
       await t.pumpAndSettle();
       await t.runAsync(() => shot(t, 'scanner-order-ar.png'));
+
+      // The page row looks tappable, so it must do something: show the page at
+      // full size, where the small print can actually be judged.
+      await t.tap(find.text('الصفحة ٢'));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byTooltip('إغلاق'), findsOneWidget);
+      // Let the full page decode, or the frame shows an empty dialog and
+      // proves nothing.
+      for (var i = 0; i < 20; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)),
+        );
+        await t.pump(const Duration(milliseconds: 60));
+      }
+      await t.runAsync(() => shot(t, 'scanner-page-viewer-ar.png'));
+      await t.tap(find.byTooltip('إغلاق'));
+      await t.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsNothing);
       // Read-only thumbnail strip on the home screen should reflect the real draft.
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();

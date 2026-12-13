@@ -86,6 +86,14 @@ void main() {
     );
     await capture(t, 'scanner-pages-reordered-ar');
 
+    // The page row looks tappable, so it opens the page at full size.
+    await t.tap(find.text('الصفحة ٢'));
+    await t.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await capture(t, 'scanner-page-viewer-ar');
+    await t.tap(find.byTooltip('إغلاق'));
+    await t.pumpAndSettle();
+
     await t.tap(find.text('التالي'));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsWidgets);
