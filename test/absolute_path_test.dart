@@ -14,10 +14,20 @@ import 'package:flutter_test/flutter_test.dart';
 /// `if (!...VISUAL_QA...) return;` at the top of a function.
 final _absolute = RegExp(r"""(?:File|Directory)\(\s*'/[^']*'""");
 
+/// A named flag read from the visual switch, as in
+/// `const writePreviews = bool.fromEnvironment('VISUAL_QA');`.
+final _flagDecl =
+    RegExp(r'''(?:const|final)\s+(\w+)\s*=\s*(?:bool\.)?fromEnvironment\(\s*['"]VISUAL_QA''');
+
 const _guard = 'VISUAL_QA';
 
 /// Lines that name a fixed absolute path without a guard above them.
 List<String> unguardedAbsolutePaths(List<String> lines) {
+  final flags = <String>{};
+  for (final line in lines) {
+    final declared = _flagDecl.firstMatch(line);
+    if (declared != null) flags.add(declared.group(1)!);
+  }
   final offenders = <String>[];
   // Each open guard: the indent of the line that opened it, and whether it
   // covers the same indent (an early return covers its own block's lines) or
@@ -32,7 +42,8 @@ List<String> unguardedAbsolutePaths(List<String> lines) {
       (g) => g.sameIndent ? indent < g.indent : indent <= g.indent,
     );
     final isComment = trimmed.startsWith('//');
-    if (!isComment && trimmed.contains(_guard)) {
+    final namesSwitch = trimmed.contains(_guard) || flags.any(trimmed.contains);
+    if (!isComment && namesSwitch && trimmed.contains('if (')) {
       guards.add((indent: indent, sameIndent: trimmed.contains('return;')));
       continue;
     }
@@ -89,6 +100,20 @@ void main() {
         '}',
       ]),
       isEmpty,
+    );
+    // A named flag from the switch guards a return-early block too.
+    expect(
+      unguardedAbsolutePaths([
+        "const writePreviews = bool.fromEnvironment('VISUAL_QA');",
+        'Future<void> shot() async {',
+        '  if (!writePreviews) return;',
+        "  File('/downloads/shot.png').writeAsBytesSync(bytes);",
+        '}',
+        'void main() {',
+        "  File('/downloads/loose.png').writeAsBytesSync(bytes);",
+        '}',
+      ]),
+      hasLength(1),
     );
     // A guard that has closed does not cover a later line at its own indent.
     expect(
