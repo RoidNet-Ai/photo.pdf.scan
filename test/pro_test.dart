@@ -47,6 +47,7 @@ void main() {
     final map =
         jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
             as Map<String, dynamic>;
+    expect(map, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
     for (final item in map.entries.where((e) => !e.key.startsWith('@'))) {
       final text = userVisibleText(item.value as String);
       expect(RegExp(r'[A-Za-z]').hasMatch(text), isFalse, reason: item.key);

@@ -102,7 +102,8 @@ void main() {
         if (node is String) {
           strings.add(node);
         } else if (node is List) {
-          for (final item in node) {
+          expect(node, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
+      for (final item in node) {
             walk(item);
           }
         } else if (node is Map) {
