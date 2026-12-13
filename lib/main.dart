@@ -599,16 +599,20 @@ class OrderPage extends ConsumerWidget {
           // impossible to find. Name them once, here.
           Text(
             l.pageActionsHint,
+            key: const Key('pages-hint'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 4),
+          // Twice the gap the hint has above it, so the red control stands on
+          // its own instead of reading as the last line of the hint.
+          const SizedBox(height: 16),
           // A destructive action has to look like one: an icon and the error
           // colour, so it is findable and its weight matches what it does.
           TextButton.icon(
+            key: const Key('pages-clear-draft'),
             onPressed: () async {
               if (!await confirmClear(context)) return;
               try {
