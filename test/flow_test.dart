@@ -153,10 +153,9 @@ void main() {
         await t.tap(find.text('تم'));
         await Future<void>.delayed(const Duration(milliseconds: 500));
       });
-      for (var i = 0; i < 20; i++) {
-        await t.pump(const Duration(milliseconds: 60));
-        if (find.text('رتّب الصفحات').evaluate().isNotEmpty) break;
-      }
+      // Coming back from the editor is an encode on an isolate, then a pop.
+      // A fixed 1.2s of pumping was enough here and not on the runner.
+      await until(t, find.text('رتّب الصفحات'));
       expect(find.text('رتّب الصفحات'), findsOneWidget);
       expect(container.read(draftProvider), hasLength(3));
       await t.runAsync(
