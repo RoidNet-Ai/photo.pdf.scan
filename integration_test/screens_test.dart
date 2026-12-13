@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:photo_pdf_scan/draft.dart';
 import 'package:photo_pdf_scan/library.dart';
+import 'package:photo_pdf_scan/l10n/app_localizations.dart';
 import 'package:photo_pdf_scan/main.dart';
+import 'package:photo_pdf_scan/ui_shared.dart';
 import 'package:photo_pdf_scan/pdf_engine.dart';
 
 import 'wait.dart';
@@ -179,5 +181,25 @@ void main() {
     // walk has to wait for the text it asserts on.
     await until(t, find.textContaining('من ٣'));
     await capture(t, 'scanner-document-viewer-ar');
+
+    // The counter is the way to a page you are not next to. A widget test holds
+    // the logic of that; only a device frame holds the gesture, so the walk taps
+    // the counter, photographs the picker, picks the second page and waits for
+    // the counter to say so.
+    final viewerContext = t.element(find.byType(DocumentViewPage));
+    final l = AppLocalizations.of(viewerContext)!;
+    final firstPage = l.pageOf(viewerContext.num(1), viewerContext.num(3));
+    final secondPage = l.pageOf(viewerContext.num(2), viewerContext.num(3));
+    await t.tap(find.text(firstPage));
+    await until(t, find.text(l.jumpToPage));
+    await capture(t, 'scanner-page-picker-ar');
+    await t.tap(
+      find.descendant(
+        of: find.byType(SimpleDialog),
+        matching: find.text(secondPage),
+      ),
+    );
+    await until(t, find.text(secondPage));
+    await capture(t, 'scanner-page-two-ar');
   });
 }
