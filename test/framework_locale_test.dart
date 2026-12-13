@@ -26,7 +26,11 @@ Future<void> _pumpWith(WidgetTester t, String code) async {
   );
   addTearDown(container.dispose);
   await t.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const ScannerApp()),
+    UncontrolledProviderScope(
+      key: ValueKey(code),
+      container: container,
+      child: const ScannerApp(),
+    ),
   );
   await t.pumpAndSettle();
 }
