@@ -432,28 +432,52 @@ void main() {
     expect((same.width, same.height), (200, 300));
   });
 
-  test('one tap hides a whole line and leaves the rest of the page', () {
-    final page = im.Image(width: 300, height: 600, numChannels: 3);
+  test('one tap covers a whole line box and no pixel of its ink survives', () {
+    // Two lines of text, each a block of ink, with clear paper between them.
+    final page = im.Image(width: 400, height: 800, numChannels: 3);
     im.fill(page, color: im.ColorRgb8(250, 250, 250));
-    // Three lines of ink at known heights.
-    for (final y in [150, 300, 450]) {
-      im.fillRect(
-        page,
-        x1: 30,
-        y1: y - 4,
-        x2: 270,
-        y2: y + 4,
-        color: im.ColorRgb8(30, 30, 30),
-      );
+    void line(int top, int bottom) => im.fillRect(
+      page,
+      x1: 40,
+      y1: top,
+      x2: 360,
+      y2: bottom,
+      color: im.ColorRgb8(30, 30, 30),
+    );
+    line(200, 216); // the row the finger lands on
+    line(500, 516); // a row that must survive
+    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 95));
+
+    final box = inkRowAt((jpg, 208 / 800));
+    final top = box[0], bottom = box[1];
+    expect(top * 800, lessThanOrEqualTo(200 - 4),
+        reason: 'the box starts above the ink');
+    expect(bottom * 800, greaterThanOrEqualTo(216 + 4),
+        reason: 'the box ends below the ink');
+
+    final hidden = im.decodeJpg(hideBands((jpg, [top, bottom])))!;
+    // Not one dark pixel may be left where the row's ink was.
+    for (var y = 198; y <= 218; y++) {
+      for (var x = 40; x <= 360; x++) {
+        expect(
+          hidden.getPixel(x, y).r,
+          greaterThan(235),
+          reason: 'ink survived at ($x, $y): the redaction is a lie',
+        );
+      }
     }
-    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 92));
-    final hidden = im.decodeJpg(hideBands((jpg, [0.5], 0.05)))!;
-    expect(hidden.getPixel(150, 300).r, greaterThan(240),
-        reason: 'the tapped line is covered');
-    expect(hidden.getPixel(150, 150).r, lessThan(80),
-        reason: 'a line above is untouched');
-    expect(hidden.getPixel(150, 450).r, lessThan(80),
-        reason: 'a line below is untouched');
+    expect(hidden.getPixel(200, 508).r, lessThan(80),
+        reason: 'the row below is untouched');
+  });
+
+  test('a tap on paper covers a band rather than the whole page', () {
+    final page = im.Image(width: 300, height: 600, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(248, 248, 248));
+    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 95));
+    final box = inkRowAt((jpg, 0.5));
+    final top = box[0], bottom = box[1];
+    expect(bottom - top, lessThan(0.25));
+    expect(bottom - top, greaterThan(0.01));
   });
 
   test('enhance leaves a page with no contrast alone instead of blowing it out', () {

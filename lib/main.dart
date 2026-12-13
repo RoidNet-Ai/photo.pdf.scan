@@ -921,18 +921,28 @@ class _EditorState extends ConsumerState<PageEditorPage> {
 
   /// One tap covers the whole line under the finger. This is the drawing tool's
   /// replacement for the case people actually use it for: hiding a line of text.
-  void _hideBandAt(Offset local, Size box) {
-    if (_busy || box.height <= 0) return;
+  Future<void> _hideBandAt(Offset local, Size box) async {
+    final bytes = _bytes;
+    if (_busy || bytes == null || box.height <= 0) return;
+    final y = (local.dy / box.height).clamp(0.0, 1.0);
+    // Cover the whole line under the finger, not a band of a fixed height:
+    // a band that leaves the tops of the letters showing has not redacted
+    // anything.
+    final row = await compute(inkRowAt, (bytes, y));
+    if (!mounted) return;
     setState(() {
-      _bands.add((local.dy / box.height).clamp(0.0, 1.0));
+      _bands.addAll(row);
       _dirty = true;
     });
   }
 
   void _undo() {
     if (_busy) return;
-    if (_bands.isNotEmpty) {
-      setState(_bands.removeLast);
+    if (_bands.length >= 2) {
+      setState(() {
+        _bands.removeLast();
+        _bands.removeLast();
+      });
       return;
     }
     if (_segments.isNotEmpty) {
@@ -967,7 +977,7 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       if (_bands.isNotEmpty) {
         next = await compute(
           hideBands,
-          (next, List<double>.of(_bands), 0.05),
+          (next, List<double>.of(_bands)),
         );
       }
       await ref.read(draftProvider.notifier).replacePage(widget.index, next);
@@ -1103,11 +1113,11 @@ class _WhiteOutPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bandPaint = Paint()..color = Colors.white;
-    for (final centre in bands) {
-      final height = (size.height * 0.05).clamp(6.0, size.height);
-      final top = centre * size.height - height / 2;
+    for (var i = 0; i + 1 < bands.length; i += 2) {
+      final top = bands[i] * size.height;
+      final bottom = bands[i + 1] * size.height;
       canvas.drawRect(
-        Rect.fromLTWH(0, top, size.width, height),
+        Rect.fromLTRB(0, top, size.width, bottom),
         bandPaint,
       );
     }

@@ -337,20 +337,78 @@ Uint8List cropToPage(Uint8List jpeg) {
   return _whiteJpeg(cropped, 94);
 }
 
-/// Covers a full-width band at each centre. [centres] are 0..1 down the page
-/// and [heightFraction] is the band's height, so one tap hides a whole line of
-/// text without anyone having to draw.
-Uint8List hideBands((Uint8List, List<double>, double) input) {
-  final (bytes, centres, heightFraction) = input;
+/// The vertical extent of the ink block that contains [y] (0..1), already
+/// widened by a margin. Covering this box hides a whole line: its Arabic label,
+/// its English line and the space between them. A fixed-height band leaves the
+/// tops of the glyphs showing, which is a redaction that lies about itself.
+List<double> inkRowAt((Uint8List, double) input) {
+  final (jpeg, y) = input;
+  final page = _decode(jpeg);
+  final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
+  final src = rgb.toUint8List();
+  final width = rgb.width, height = rgb.height;
+  if (width == 0 || height == 0) return [0, 1];
+
+  final hist = List<int>.filled(256, 0);
+  for (var i = 0; i + 2 < src.length; i += 3) {
+    hist[(src[i] * 299 + src[i + 1] * 587 + src[i + 2] * 114) ~/ 1000]++;
+  }
+  var seen = 0, paper = 255;
+  final total = width * height;
+  for (var v = 0; v < 256; v++) {
+    seen += hist[v];
+    if (seen >= total * 0.9) {
+      paper = v;
+      break;
+    }
+  }
+  final inkBelow = (paper * 0.78).round();
+  bool rowHasInk(int row) {
+    final base = row * width * 3;
+    for (var x = 0; x < width; x++) {
+      final i = base + x * 3;
+      if ((src[i] * 299 + src[i + 1] * 587 + src[i + 2] * 114) ~/ 1000 <
+          inkBelow) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  final tap = (y.clamp(0.0, 1.0) * height).round().clamp(0, height - 1);
+  var top = tap, bottom = tap;
+  if (rowHasInk(tap)) {
+    while (top > 0 && rowHasInk(top - 1)) {
+      top--;
+    }
+    while (bottom < height - 1 && rowHasInk(bottom + 1)) {
+      bottom++;
+    }
+  }
+  // A block taller than a quarter of the page is not a line: it is a dark
+  // photograph, a shadow or a table. Cover a band around the tap instead.
+  if (!rowHasInk(tap) || bottom - top > height * 0.25) {
+    final half = (height * 0.035).round();
+    top = tap - half;
+    bottom = tap + half;
+  }
+  final margin = ((bottom - top) * 0.35).round().clamp(6, height ~/ 6);
+  top = (top - margin).clamp(0, height - 1);
+  bottom = (bottom + margin).clamp(0, height - 1);
+  return [top / height, bottom / height];
+}
+
+/// Covers a full-width band for each box. [boxes] are flat pairs of top and
+/// bottom fractions down the page, as [inkRowAt] returns them.
+Uint8List hideBands((Uint8List, List<double>) input) {
+  final (bytes, boxes) = input;
   final page = _decode(bytes);
-  if (centres.isEmpty) return _whiteJpeg(page, 92);
+  if (boxes.length < 2) return _whiteJpeg(page, 92);
   final white = im.ColorRgb8(255, 255, 255);
-  final bandHeight =
-      (heightFraction * page.height).round().clamp(6, page.height);
-  for (final centre in centres) {
-    final middle = (centre * page.height).round().clamp(0, page.height - 1);
-    final top = (middle - bandHeight ~/ 2).clamp(0, page.height - 1);
-    final bottom = (middle + bandHeight ~/ 2).clamp(top, page.height - 1);
+  for (var i = 0; i + 1 < boxes.length; i += 2) {
+    final top = (boxes[i] * page.height).round().clamp(0, page.height - 1);
+    final bottom =
+        (boxes[i + 1] * page.height).round().clamp(top, page.height - 1);
     im.fillRect(
       page,
       x1: 0,

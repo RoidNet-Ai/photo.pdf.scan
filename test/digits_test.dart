@@ -78,6 +78,12 @@ void main() {
     expect(l.unitPages(3), 'صفحات');
     expect(l.unitPages(11), 'صفحة');
     expect(l.unitPages(100), 'صفحة');
+    // A remainder is not the number itself: 101 is not one and 102 is not the
+    // dual, but 103 takes the few form because its last two digits do.
+    expect(l.unitPages(101), 'صفحة');
+    expect(l.unitPages(102), 'صفحة');
+    expect(l.unitPages(103), 'صفحات');
+    expect(l.unitPages(111), 'صفحة');
     expect(context.amount(0.8), contains('٫'));
     expect(l.ofCap(context.amount(1.25), context.num(25)), contains('١٫٢٥'));
   });
