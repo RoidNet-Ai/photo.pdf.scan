@@ -4,7 +4,7 @@ A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf
 
 ## My documents
 
-Every export that succeeds, by saving or by sharing, is also kept inside the app: the PDF is copied into the app's own documents folder and listed on **مستنداتي / My documents** with its page count, size and date. A row sends the stored copy again through the system share sheet, and deleting a row deletes this app's copy only, which the confirmation says in as many words. The list follows the disk: a file removed in a file manager stops being offered rather than failing when tapped. Nothing is uploaded, and clearing the app's data removes the copies with it.
+Every export that succeeds, by saving or by sharing, is also kept inside the app: the PDF is copied into the app's own documents folder and listed on **مستنداتي / My documents** with its page count, size and date. A row opens the document: one page is rasterised at a time through pdfx 2.11.1, and only the page on screen and its neighbours are held in memory, so a twenty-page file does not cost twenty bitmaps. The viewer shares the stored copy again through the system share sheet. Renaming a row renames the file on disk, keeping the record's id in front so two documents can share a name, and strips slashes so a typed name cannot leave the documents folder. Deleting a row deletes this app's copy only, which the confirmation says in as many words. The list follows the disk: a file removed in a file manager stops being offered rather than failing when tapped. Nothing is uploaded, and clearing the app's data removes the copies with it.
 
 ## Limits and privacy
 

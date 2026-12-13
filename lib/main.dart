@@ -13,6 +13,7 @@ import 'app_config.dart';
 import 'draft.dart';
 import 'l10n/app_localizations.dart';
 import 'library.dart';
+import 'pdf_view.dart';
 import 'pdf_engine.dart';
 import 'ui_shared.dart';
 import 'pro.dart';
@@ -61,6 +62,10 @@ class _ScannerState extends ConsumerState<ScannerApp> {
       ),
 
       GoRoute(path: '/library', builder: (_, _) => const LibraryPage()),
+      GoRoute(
+        path: '/document',
+        builder: (_, state) => DocumentViewPage(doc: state.extra! as SavedDocument),
+      ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/privacy',
@@ -1659,6 +1664,139 @@ class ExportSummary extends StatelessWidget {
   }
 }
 
+/// A kept document, opened. One page is rasterised at a time and only the
+/// current page and its neighbours are held, so a twenty-page file does not
+/// cost twenty bitmaps; the share action is here because opening a document is
+/// usually the step before sending it again.
+class DocumentViewPage extends ConsumerStatefulWidget {
+  const DocumentViewPage({super.key, required this.doc});
+  final SavedDocument doc;
+
+  @override
+  ConsumerState<DocumentViewPage> createState() => _DocumentViewState();
+}
+
+class _DocumentViewState extends ConsumerState<DocumentViewPage> {
+  late PdfReaderState _reader;
+  Uint8List? _bytes;
+  String? _error;
+  bool _busy = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _reader = PdfReaderState(
+      source: ref.read(pdfSourceProvider),
+      file: File(widget.doc.path),
+    );
+    _open(0);
+  }
+
+  Future<void> _open(int page) async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await _reader.show(page);
+      if (!mounted) return;
+      setState(() {
+        _bytes = bytes;
+        _error = null;
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = context.l.openFailed;
+        _busy = false;
+      });
+    }
+  }
+
+  Future<void> _share() async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(widget.doc.path, mimeType: 'application/pdf')],
+          subject: widget.doc.name,
+        ),
+      );
+    } catch (_) {
+      if (mounted) notice(context, context.l.openFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final count = _reader.pageCount ?? 0;
+    final index = _reader.page;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.doc.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            tooltip: l.sendAgain,
+            onPressed: _share,
+            icon: const Icon(Icons.ios_share),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Center(
+                  child: switch ((_error, _bytes)) {
+                    (final String error, _) => Text(error),
+                    (_, final Uint8List bytes) => InteractiveViewer(
+                      maxScale: 5,
+                      child: Image.memory(bytes, fit: BoxFit.contain),
+                    ),
+                    _ => const CircularProgressIndicator(),
+                  },
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: l.previous,
+                    onPressed: _busy || index <= 0
+                        ? null
+                        : () => _open(index - 1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                  Expanded(
+                    child: Text(
+                      count == 0
+                          ? l.loadingPage
+                          : l.pageOf(
+                              context.num(index + 1),
+                              context.num(count),
+                            ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l.next,
+                    onPressed: _busy || index + 1 >= count
+                        ? null
+                        : () => _open(index + 1),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The name field lives in its own stateful dialog so its controller is
 /// disposed with the dialog, not while the route is still animating out.
 class _RenameDialog extends StatefulWidget {
@@ -1809,25 +1947,6 @@ class _DocumentRow extends ConsumerWidget {
   const _DocumentRow({super.key, required this.doc});
   final SavedDocument doc;
 
-  Future<void> _send(BuildContext context) async {
-    final l = context.l;
-    final file = File(doc.path);
-    if (!file.existsSync()) {
-      notice(context, l.openFailed);
-      return;
-    }
-    try {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(doc.path, mimeType: 'application/pdf')],
-          subject: doc.name,
-        ),
-      );
-    } catch (_) {
-      if (context.mounted) notice(context, l.openFailed);
-    }
-  }
-
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
     final l = context.l;
     final name = await showDialog<String>(
@@ -1883,7 +2002,7 @@ class _DocumentRow extends ConsumerWidget {
         borderRadius: BorderRadius.circular(6),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _send(context),
+          onTap: () => context.push('/document', extra: doc),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
             decoration: BoxDecoration(

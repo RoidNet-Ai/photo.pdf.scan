@@ -21,6 +21,7 @@ dependencies:
   pdf: ^3.13.1
   image: ^4.13.1
   path_provider: ^2.1.6
+  pdfx: ^2.11.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

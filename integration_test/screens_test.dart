@@ -163,5 +163,14 @@ void main() {
     expect(find.byType(LibraryPage), findsOneWidget);
     expect(find.byType(ListTile), findsNothing);
     await capture(t, 'scanner-library-ar');
+
+    // Opening a kept document rasterises the page through pdfx. This is the one
+    // frame that proves the native path works on a device; a widget test can
+    // only prove the logic around it.
+    await t.tap(find.byIcon(Icons.picture_as_pdf_outlined).first);
+    await t.pumpAndSettle(const Duration(seconds: 10));
+    expect(find.byType(DocumentViewPage), findsOneWidget);
+    expect(find.textContaining('من ٣'), findsOneWidget);
+    await capture(t, 'scanner-document-viewer-ar');
   });
 }

@@ -179,5 +179,18 @@
   "searchDocuments": "Find a document",
   "searchEmpty": "No document has that name.",
   "documentOptions": "Document options",
-  "documentRenamed": "Renamed."
+  "documentRenamed": "Renamed.",
+  "previous": "Previous",
+  "pageOf": "Page {index} of {count}",
+  "loadingPage": "Rendering the page…",
+  "@pageOf": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

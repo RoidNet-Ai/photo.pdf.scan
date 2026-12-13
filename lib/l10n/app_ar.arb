@@ -179,5 +179,18 @@
   "searchDocuments": "ابحث في المستندات",
   "searchEmpty": "لا مستند بهذا الاسم.",
   "documentOptions": "خيارات المستند",
-  "documentRenamed": "تم تغيير الاسم."
+  "documentRenamed": "تم تغيير الاسم.",
+  "previous": "السابق",
+  "pageOf": "الصفحة {index} من {count}",
+  "loadingPage": "جارٍ عرض الصفحة…",
+  "@pageOf": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }
