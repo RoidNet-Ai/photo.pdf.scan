@@ -66,6 +66,16 @@ void main() {
     await t.tap(find.text('تحسين'));
     await t.pumpAndSettle(const Duration(seconds: 4));
     await capture(t, 'scanner-editor-enhanced-ar');
+
+    // A tap on the page hides the whole line under the finger: the drawing
+    // tool's replacement for redacting a line, with no drawing at all.
+    await t.tapAt(t.getCenter(find.byType(Image).first));
+    await t.pumpAndSettle();
+    await capture(t, 'scanner-editor-hidden-line-ar');
+
+    await t.tap(find.text('قصّ إلى الصفحة'));
+    await t.pumpAndSettle(const Duration(seconds: 4));
+    await capture(t, 'scanner-editor-cropped-ar');
     await t.tap(find.text('تدوير'));
     await t.pumpAndSettle(const Duration(seconds: 2));
     await t.tap(find.text('تم'));

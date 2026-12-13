@@ -879,6 +879,46 @@ class _EditorState extends ConsumerState<PageEditorPage> {
     });
   }
 
+  Future<void> _blackAndWhite() async {
+    final bytes = _bytes;
+    if (bytes == null || _busy) return;
+    setState(() => _busy = true);
+    final next = await compute(blackAndWhite, bytes);
+    if (!mounted) return;
+    setState(() {
+      _history.add((bytes, _width, _height));
+      _bytes = next;
+      _segments.clear();
+      _bands.clear();
+      _dirty = true;
+      _busy = false;
+    });
+  }
+
+  Future<void> _straighten() async {
+    final bytes = _bytes;
+    if (bytes == null || _busy) return;
+    setState(() => _busy = true);
+    final next = await compute(straightenPage, bytes);
+    if (!mounted) return;
+    if (identical(next, bytes)) {
+      setState(() => _busy = false);
+      notice(context, context.l.alreadyLevel);
+      return;
+    }
+    setState(() {
+      _history.add((bytes, _width, _height));
+      _bytes = next;
+      final (w, h) = pageSize(next);
+      _width = w;
+      _height = h;
+      _segments.clear();
+      _bands.clear();
+      _dirty = true;
+      _busy = false;
+    });
+  }
+
   /// One tap covers the whole line under the finger. This is the drawing tool's
   /// replacement for the case people actually use it for: hiding a line of text.
   void _hideBandAt(Offset local, Size box) {
@@ -1022,6 +1062,8 @@ class _EditorState extends ConsumerState<PageEditorPage> {
                         (l.enhance, Icons.auto_fix_high_outlined, _enhance),
                         (l.rotate, Icons.rotate_90_degrees_cw_outlined, _rotate),
                         (l.cropToPage, Icons.crop_outlined, _crop),
+                        (l.straighten, Icons.straighten_outlined, _straighten),
+                        (l.blackWhite, Icons.contrast, _blackAndWhite),
                         (l.undo, Icons.undo, _undo),
                       ])
                         OutlinedButton.icon(

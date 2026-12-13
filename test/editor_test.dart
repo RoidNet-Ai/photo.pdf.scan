@@ -58,6 +58,8 @@ void main() {
     expect(find.text('Enhance'), findsOneWidget);
     expect(find.text('Rotate'), findsOneWidget);
     expect(find.text('Crop to page'), findsOneWidget);
+    expect(find.text('Straighten'), findsOneWidget);
+    expect(find.text('Black and white'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
 
     await t.runAsync(() async {

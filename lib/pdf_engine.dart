@@ -154,6 +154,112 @@ Uint8List enhancePage(Uint8List jpeg) {
   return _whiteJpeg(out, 92);
 }
 
+/// How far the page is off level, in degrees, positive meaning the ink rows
+/// run downhill to the right. A document's lines are horizontal, so the angle
+/// that makes the rows of dark pixels line up sharpest is the angle it is off
+/// by. The search is deliberately small: a page photographed by hand is tilted
+/// a few degrees, not ninety.
+double detectSkewDegrees(Uint8List jpeg) {
+  final page = _decode(jpeg);
+  final small = im.copyResize(page, width: 400);
+  final rgb = small.convert(format: im.Format.uint8, numChannels: 3);
+  final src = rgb.toUint8List();
+  final width = rgb.width, height = rgb.height;
+  if (width < 20 || height < 20) return 0;
+  var sum = 0;
+  final luma = Uint8List(width * height);
+  for (var i = 0; i < width * height; i++) {
+    final value =
+        (src[i * 3] * 299 + src[i * 3 + 1] * 587 + src[i * 3 + 2] * 114) ~/ 1000;
+    luma[i] = value;
+    sum += value;
+  }
+  final threshold = ((sum / (width * height)) * 0.85).round();
+
+  double sharpness(double degrees) {
+    final slope = math.tan(degrees * math.pi / 180);
+    final bins = List<double>.filled(height + width, 0);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (luma[y * width + x] >= threshold) continue;
+        final bin = (y + (x - width / 2) * slope).round() + width ~/ 2;
+        if (bin >= 0 && bin < bins.length) bins[bin] += 1;
+      }
+    }
+    var score = 0.0;
+    for (final value in bins) {
+      score += value * value;
+    }
+    return score;
+  }
+
+  var best = 0.0, bestScore = -1.0;
+  for (var degrees = -6.0; degrees <= 6.0; degrees += 0.5) {
+    final score = sharpness(degrees);
+    if (score > bestScore) {
+      bestScore = score;
+      best = degrees;
+    }
+  }
+  return best;
+}
+
+/// A black-and-white copy: every pixel becomes paper or ink, nothing between.
+/// The cut sits at the page's own paper level, so a dim page and a bright one
+/// both come out as clean text, and the file gets much smaller.
+Uint8List blackAndWhite(Uint8List jpeg) {
+  final page = _decode(jpeg);
+  final rgb = page.convert(format: im.Format.uint8, numChannels: 3);
+  final src = rgb.toUint8List();
+  final total = rgb.width * rgb.height;
+  if (total == 0) return _whiteJpeg(page, 92);
+  final hist = List<int>.filled(256, 0);
+  final luma = Uint8List(total);
+  for (var i = 0; i < total; i++) {
+    final value =
+        (src[i * 3] * 299 + src[i * 3 + 1] * 587 + src[i * 3 + 2] * 114) ~/ 1000;
+    luma[i] = value;
+    hist[value]++;
+  }
+  var seen = 0, paper = 255;
+  for (var v = 0; v < 256; v++) {
+    seen += hist[v];
+    if (seen >= total * 0.9) {
+      paper = v;
+      break;
+    }
+  }
+  final cut = (paper * 0.72).round();
+  for (var i = 0; i < total; i++) {
+    final value = luma[i] < cut ? 0 : 255;
+    src[i * 3] = value;
+    src[i * 3 + 1] = value;
+    src[i * 3 + 2] = value;
+  }
+  final out = im.Image.fromBytes(
+    width: rgb.width,
+    height: rgb.height,
+    bytes: src.buffer,
+    numChannels: 3,
+    order: im.ChannelOrder.rgb,
+  );
+  return _whiteJpeg(out, 92);
+}
+
+/// Levels a page that was photographed at an angle. A page already within half
+/// a degree is left alone: rotating it would soften the text for no gain.
+Uint8List straightenPage(Uint8List jpeg) {
+  final angle = detectSkewDegrees(jpeg);
+  if (angle.abs() < 0.5) return jpeg;
+  final page = _decode(jpeg);
+  final straight = im.copyRotate(
+    page,
+    angle: -angle,
+    interpolation: im.Interpolation.linear,
+  );
+  return _whiteJpeg(straight, 94);
+}
+
 /// Crops the page to the sheet, dropping the desk, the hand and the shadow
 /// around it. Rows and columns count as page when most of them are as bright
 /// as the paper; a page with no clear edge is returned untouched rather than

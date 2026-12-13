@@ -321,6 +321,109 @@ void main() {
     expect(cropped.getPixel(4, 4).r, greaterThan(200));
   });
 
+  test('crop to page on a real page photographed on a desk', () {
+    // A real sample page laid on a dark desk with a wide margin, the way a
+    // photo of a document actually arrives.
+    final page = im.decodeJpg(File('$sample/iqama-1.jpg').readAsBytesSync())!;
+    final desk = im.Image(width: 900, height: 1200, numChannels: 3);
+    im.fill(desk, color: im.ColorRgb8(48, 45, 42));
+    im.compositeImage(
+      desk,
+      im.copyResize(page, width: 620),
+      dstX: 140,
+      dstY: 190,
+    );
+    final before = Uint8List.fromList(im.encodeJpg(desk, quality: 92));
+    final after = im.decodeJpg(cropToPage(before))!;
+    if (const bool.fromEnvironment('VISUAL_QA')) {
+      File('/downloads/crop-before.png')
+          .writeAsBytesSync(im.encodePng(im.decodeJpg(before)!));
+      File('/downloads/crop-after.png').writeAsBytesSync(im.encodePng(after));
+    }
+    expect(after.width, closeTo(620, 20));
+    expect(after.height, lessThan(1200));
+    // The corner of the result is the sheet, not the desk.
+    expect(after.getPixel(6, 6).r, greaterThan(180));
+  });
+
+  test('straighten finds the angle a page is off by and levels it', () {
+    // Lines of ink, then the whole page turned four degrees, the way a phone
+    // held in one hand turns it.
+    final page = im.Image(width: 600, height: 800, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(248, 248, 246));
+    for (var y = 80; y < 720; y += 40) {
+      im.fillRect(
+        page,
+        x1: 60,
+        y1: y,
+        x2: 540,
+        y2: y + 7,
+        color: im.ColorRgb8(40, 40, 40),
+      );
+    }
+    final tilted = im.copyRotate(
+      page,
+      angle: 4,
+      interpolation: im.Interpolation.nearest,
+    );
+    final jpg = Uint8List.fromList(im.encodeJpg(tilted, quality: 92));
+    final found = detectSkewDegrees(jpg);
+    expect(
+      found.abs(),
+      closeTo(4, 1.0),
+      reason: 'the page is four degrees off, and the search found $found',
+    );
+    // The test is the property, not the sign convention: after straightening,
+    // the page reads as level.
+    final levelled = straightenPage(jpg);
+    expect(levelled, isNot(equals(jpg)), reason: 'it must actually rotate');
+    final after = detectSkewDegrees(levelled);
+    expect(
+      after.abs(),
+      lessThan(1.0),
+      reason: 'the straightened page still reads $after degrees off',
+    );
+
+    // A straight page is left exactly as it came.
+    final straight = Uint8List.fromList(
+      im.encodeJpg(page, quality: 92),
+    );
+    expect(detectSkewDegrees(straight).abs(), lessThan(0.6));
+    expect(straightenPage(straight), same(straight));
+  });
+
+  test('black and white leaves only paper and ink', () {
+    final page = im.Image(width: 200, height: 300, numChannels: 3);
+    im.fill(page, color: im.ColorRgb8(210, 206, 200));
+    im.fillRect(
+      page,
+      x1: 20,
+      y1: 140,
+      x2: 180,
+      y2: 152,
+      color: im.ColorRgb8(120, 116, 112),
+    );
+    final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 92));
+    final bw = im.decodeJpg(blackAndWhite(jpg))!;
+    final paperPixel = bw.getPixel(10, 10);
+    final inkPixel = bw.getPixel(100, 146);
+    expect(paperPixel.r, greaterThan(240));
+    expect(inkPixel.r, lessThan(15));
+    // Almost nothing in between. The page is stored as JPEG, so a few pixels
+    // beside a hard edge ring; the point is that the grey mid-tone is gone.
+    var pure = 0, counted = 0;
+    for (final p in bw) {
+      final value = p.r.round();
+      counted++;
+      if (value <= 12 || value >= 243) pure++;
+    }
+    expect(
+      pure / counted,
+      greaterThan(0.9),
+      reason: 'a black-and-white page is paper and ink, not grey',
+    );
+  });
+
   test('crop to page leaves a page it cannot find alone', () {
     final flat = im.Image(width: 200, height: 300, numChannels: 3);
     im.fill(flat, color: im.ColorRgb8(240, 240, 240));
