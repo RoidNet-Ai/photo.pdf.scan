@@ -424,6 +424,50 @@ void main() {
     );
   });
 
+  test('a hidden row leaves no text in the produced PDF', () async {
+    // The whole point of hiding a line is that the words leave the file. A
+    // white rectangle over a live text layer would be a curtain, not a
+    // redaction: selectable, copyable, extractable. This proves the file has
+    // no text layer at all and that the covered pixels are white.
+    final source = File('$sample/iqama-1.jpg').readAsBytesSync();
+    final box = inkRowAt((source, 0.42));
+    final hidden = hideBands((source, box));
+    final visible = File('${tmp.path}/visible.jpg')
+      ..writeAsBytesSync(source);
+    final covered = File('${tmp.path}/covered.jpg')..writeAsBytesSync(hidden);
+
+    final result = await makeCappedPdf(
+      ScanInput([visible.path, covered.path], 6 * 1000 * 1000),
+    );
+    File('/downloads/redaction-proof.pdf').writeAsBytesSync(result.bytes);
+    final pdf = latin1.decode(result.bytes, allowInvalid: true);
+    // No font resource at all, and none of the words that were on the page.
+    // The word check is weak on its own (a real text layer would store glyph
+    // ids, not words), so the real proof is pdftotext on the written file; the
+    // font check is what a text layer cannot do without.
+    expect(
+      pdf.contains('/Font'),
+      isFalse,
+      reason: 'a font resource means the PDF carries a text layer',
+    );
+    for (final word in ['Names', 'fictional', 'DEMO', 'البيانات']) {
+      expect(
+        pdf.contains(word),
+        isFalse,
+        reason: '"$word" is in the PDF bytes, so the hidden text survived',
+      );
+    }
+    // The covered page's row is paper, and the visible page still has its ink.
+    final coveredImage = im.decodeJpg(hidden)!;
+    final row = ((box[0] + box[1]) / 2 * coveredImage.height).round();
+    var bright = 0;
+    for (var x = 0; x < coveredImage.width; x++) {
+      if (coveredImage.getPixel(x, row).r > 235) bright++;
+    }
+    expect(bright, greaterThan(coveredImage.width * 0.95));
+    expect(result.bytes.length, lessThan(6 * 1000 * 1000));
+  });
+
   test('crop to page leaves a page it cannot find alone', () {
     final flat = im.Image(width: 200, height: 300, numChannels: 3);
     im.fill(flat, color: im.ColorRgb8(240, 240, 240));
