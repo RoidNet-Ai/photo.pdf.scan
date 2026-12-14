@@ -22,21 +22,6 @@ class _BannerAdBarState extends State<BannerAdBar> {
   bool _loaded = false;
   bool _requested = false;
 
-  @override
-  void initState() {
-    super.initState();
-    AdsInit.adsReady.addListener(_onReadyChanged);
-    if (AdsInit.adsReady.value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    }
-  }
-
-  void _onReadyChanged() {
-    if (AdsInit.adsReady.value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    }
-  }
-
   Future<void> _load() async {
     if (_requested || !mounted || kIsWeb) return;
     _requested = true;
@@ -78,22 +63,35 @@ class _BannerAdBarState extends State<BannerAdBar> {
 
   @override
   void dispose() {
-    AdsInit.adsReady.removeListener(_onReadyChanged);
     _ad?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final ad = _ad;
-    if (!_loaded || ad == null) return const SizedBox.shrink();
-    return SafeArea(
-      top: false,
-      child: SizedBox(
-        width: ad.size.width.toDouble(),
-        height: ad.size.height.toDouble(),
-        child: AdWidget(ad: ad),
-      ),
+    // ValueListenableBuilder rather than a listener added in initState: on the
+    // device the listener path left the banner sitting at nothing with no
+    // request ever logged, which is the silent no-ads shape this whole change
+    // exists to remove. This reacts to the flag in the build itself.
+    return ValueListenableBuilder<bool>(
+      valueListenable: AdsInit.adsReady,
+      builder: (context, ready, _) {
+        if (!ready) return const SizedBox.shrink();
+        if (!_requested) {
+          _requested = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+        }
+        final ad = _ad;
+        if (!_loaded || ad == null) return const SizedBox.shrink();
+        return SafeArea(
+          top: false,
+          child: SizedBox(
+            width: ad.size.width.toDouble(),
+            height: ad.size.height.toDouble(),
+            child: AdWidget(ad: ad),
+          ),
+        );
+      },
     );
   }
 }
