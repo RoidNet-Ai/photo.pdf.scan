@@ -1,0 +1,1 @@
+pdf,photo to pdf,scan,compress,image,documents,merge,convert,size

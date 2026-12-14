@@ -1,6 +1,6 @@
 # Photo to PDF & Compress | تحويل الصور إلى بي دي إف
 
-A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf.scan`). Arabic-first layout and English are built in. Take a photo or pick existing photos, reorder the pages, set a file limit, inspect the exact images embedded in the output, then save or share. No account, tracking, ads, Firebase, or automatic network calls from the app.
+A local-only RoidNet Flutter utility for Android and iOS (`com.roidnet.photo.pdf.scan`). Arabic-first layout and English are built in. Take a photo or pick existing photos, reorder the pages, set a file limit, inspect the exact images embedded in the output, then save or share. No account, no tracking, no Firebase, and no network call except the AdMob banner request.
 
 ## My documents
 
