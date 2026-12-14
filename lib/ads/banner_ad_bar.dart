@@ -68,30 +68,26 @@ class _BannerAdBarState extends State<BannerAdBar> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Awaited, not listened for: the device run showed the flag going true
+    // while the banner sat at nothing, so the banner waits on a Future.
+    AdsInit.whenReady().then((_) {
+      if (mounted) _load();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // ValueListenableBuilder rather than a listener added in initState: on the
-    // device the listener path left the banner sitting at nothing with no
-    // request ever logged, which is the silent no-ads shape this whole change
-    // exists to remove. This reacts to the flag in the build itself.
-    return ValueListenableBuilder<bool>(
-      valueListenable: AdsInit.adsReady,
-      builder: (context, ready, _) {
-        if (!ready) return const SizedBox.shrink();
-        if (!_requested) {
-          _requested = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-        }
-        final ad = _ad;
-        if (!_loaded || ad == null) return const SizedBox.shrink();
-        return SafeArea(
-          top: false,
-          child: SizedBox(
-            width: ad.size.width.toDouble(),
-            height: ad.size.height.toDouble(),
-            child: AdWidget(ad: ad),
-          ),
-        );
-      },
+    final ad = _ad;
+    if (!_loaded || ad == null) return const SizedBox.shrink();
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        width: ad.size.width.toDouble(),
+        height: ad.size.height.toDouble(),
+        child: AdWidget(ad: ad),
+      ),
     );
   }
 }
