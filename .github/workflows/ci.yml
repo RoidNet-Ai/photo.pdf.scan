@@ -161,17 +161,12 @@ jobs:
       # The frames above come from inside the app and carry no system bars. The
       # ones in screenshots-display are the phone's own screen, so the bars are
       # there and their contrast can be checked.
-      - name: Check the whole-display frames exist
+      - name: Check the frames are screens and not a splash
         if: always()
-        run: |
-          count=$(ls screenshots-display/*.png 2>/dev/null | wc -l)
-          echo "whole-display frames: $count"
-          biggest=$(find screenshots-display -name '*.png' -size +100k | wc -l)
-          echo "frames larger than 100k: $biggest"
-          if [ "$biggest" -lt 1 ]; then
-            echo 'no usable whole-display frame was captured'
-            exit 1
-          fi
+        # A capture that never left the launch screen looks like evidence and is
+        # not, so this holds the app frames over a size floor and holds that the
+        # phone's own frames are not all identical to the launch frame.
+        run: bash tools/check_frames.sh screenshots screenshots-display
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
