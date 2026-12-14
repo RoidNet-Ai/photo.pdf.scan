@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
@@ -17,8 +18,17 @@ import 'pdf_view.dart';
 import 'pdf_engine.dart';
 import 'ui_shared.dart';
 import 'pro.dart';
+import 'ads/ads_init.dart';
+import 'ads/banner_ad_bar.dart';
 
-void main() => runApp(const ProviderScope(child: ScannerApp()));
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Consent and the ads SDK run beside the first frame, never in front of it.
+  // start() does not throw: a build that cannot initialise ads runs with them
+  // off instead of taking the app down.
+  unawaited(AdsInit.start());
+  runApp(const ProviderScope(child: ScannerApp()));
+}
 
 class ScannerApp extends ConsumerStatefulWidget {
   const ScannerApp({super.key});
@@ -149,6 +159,9 @@ class ScanHome extends ConsumerWidget {
     final paths = ref.watch(draftProvider);
     final draft = ref.read(draftProvider.notifier);
     return Scaffold(
+      // Collapses to nothing until an ad has loaded, so a build with ads off,
+      // unfilled or unconfigured leaves no empty box behind.
+      bottomNavigationBar: const BannerAdBar(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
