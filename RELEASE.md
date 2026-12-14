@@ -6,18 +6,22 @@ not mean every branch of every guard has ever executed.
 
 ## Proven by a real run
 
-- The android job: `flutter analyze` clean and 90 tests passing
-  (run 49225489014).
-- The emulator job: the walk ran on a booted device and passed, and the frames
-  were captured from it.
-- The frame check passing on a genuine capture (run 49225489014):
+- The android job: `flutter analyze` clean and 91 tests
+  passing (run 49236309230).
+- The emulator job: the walk ran on a booted device and passed, and the
+  frames were captured from it.
+- The frame check passing on a genuine capture (run 49236309230):
   "app frames checked: 19, every one at or over 40960 bytes", and
-  "whole-display frames checked: 87, 85 differ from the launch frame,
-  2 identical to it".
-- The Gradle cache saving at the end of a job, and restoring from its key on a
-  later run: "Cache restored from key: gradle-Linux-949fc7fa..." (run
-  49225489014).
-- The icon-name guard and the font-source guard run as part of the suite.
+  "whole-display frames checked: 86, 85 differ from the launch frame,
+  1 identical to it".
+- The Gradle cache saving at the end of a job, and restoring from its key on
+  a later run ("Cache restored from key: gradle-Linux-949fc7fa...", runs
+  49225489014 and 49236309230).
+- The icon-name guard, the font-source guard and the glyph-coverage guard all
+  run as part of the suite on a runner, not only locally: the test count matches
+  the local suite exactly (91).
+- The English face: NotoLatin is named as the family rather than left to the
+  device, so a capture cannot stand in a system face.
 
 ## Only covered by a unit test, never run for real
 
@@ -32,14 +36,10 @@ not mean every branch of every guard has ever executed.
   whole-display frame.
 - The frame-check step's `if: always()` path, that is, what it does when the
   walk itself failed and left partial frames.
-- The failure branches of the font-source guard and the icon-name guard. Both
-  were watched failing locally; neither has failed on a runner.
-- The glyph-coverage guard's failure branch. It was watched failing by
-  planting a character no shipped face carries (U+4E00, in an English
-  string), and it named the file and the key.
-- The glyph-coverage guard itself and the English face change (NotoLatin
-  named as the family rather than left to the device): the suite is
-  91 tests now, and it has run only locally, not on a runner.
+- The failure branches of the font-source guard, the icon-name guard and the
+  glyph-coverage guard. All three were watched failing locally - the glyph one
+  by planting a character no shipped face carries (U+4E00, in an English
+  string), and it named the file and the key - but none has failed on a runner.
 
 ## Not proven by anything visual
 
