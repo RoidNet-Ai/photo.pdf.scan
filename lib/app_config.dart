@@ -9,12 +9,13 @@ abstract final class AppConfig {
   static const pageWidth = 590.0;
   static const pagePadding = 22.0;
   static const localeKey = 'app.locale';
-  static final terms = Uri.https('roidnet.com', '/links/app-terms.html', {
+  static final terms = Uri.https('roidnet-ai.github.io',
+      '/roidnet-dashboard/legal/app-terms.html', {
     'utm_source': packageSuffix,
   });
   static final portfolioPrivacy = Uri.https(
-    'roidnet.com',
-    '/links/app-privacy.html',
+    'roidnet-ai.github.io',
+    '/roidnet-dashboard/legal/app-privacy.html',
     {'utm_source': packageSuffix},
   );
 }

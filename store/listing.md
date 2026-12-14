@@ -17,7 +17,8 @@ Default language on both stores: English (United States). Arabic is an additiona
 | Category | Tools |  |
 | Contains ads | yes. Every ad answer on both stores is the ads-on set (see `docs/store/store-forms.md`) |  |
 | In-app purchases | **no**. Nothing can be bought in this build. The pro offer UI exists, but its catalogue is empty, so no paywall and no locked tile is ever shown. |  |
-| Privacy policy | https://roidnet.com/links/app-privacy.html |  |
+| Privacy policy | https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html |  |
+| Terms of use | https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html |  |
 | Support email | none: the app shows no email, so the listing carries none |  |
 
 ## App Store
@@ -33,13 +34,14 @@ Default language on both stores: English (United States). Arabic is an additiona
 | --- | --- |
 | Category | Tools |
 | Age rating | 4+ |
-| Privacy policy URL | https://roidnet.com/links/app-privacy.html |
+| Privacy policy URL | https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html |
 | Support URL | https://roidnet.com/ |
 | Default language | English (United States) |
 
 ## Contact in the listing
 
-- Privacy policy: https://roidnet.com/links/app-privacy.html (returns 200; the general RoidNet policy, in Arabic).
+- Privacy policy: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html (English and Arabic on one page, written for these ten apps).
+- Terms of use: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html (English and Arabic, same page pair).
 - Support email: none: this app shows no email address, so none is put in the listing.
 - Support URL for the App Store record: https://roidnet.com/ (the company site, which carries the contact address).
 - No phone number goes in any listing field. This app shows no phone number at all.

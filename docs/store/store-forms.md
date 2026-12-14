@@ -7,6 +7,12 @@ Written 14 Dec 2026. This is the answer sheet for Play Console and App Store Con
 - Google Play: **Tools**
 - App Store: **Tools** (primary). No secondary category.
 
+## Links the listing carries
+
+- Privacy policy URL: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-privacy.html
+- Terms of use URL: https://roidnet-ai.github.io/roidnet-dashboard/legal/app-terms.html
+- Both are the RoidNet policy pages, English and Arabic on one page, written for these ten apps. The older pages on roidnet.com are no longer linked from anything here.
+
 ## Ads and purchases
 
 - Contains ads: **yes**. The app id and banner unit are in `lib/ads/ad_config.dart`, and the SDK starts on launch behind Google's UMP consent form.
