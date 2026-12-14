@@ -53,7 +53,9 @@ its own key name does not count. A list counts when at least one element does.
 A locale a suffix or sidecar map does not name counts as missing for that
 field: it is never credited with the bare key's text. A translated value
 identical to the English source is legitimate, so it is printed as an advisory
-count per locale and does not fail the build.
+count per locale and does not fail the build. A single-language field that is
+present but blank counts as missing for its language, rather than disappearing
+from the count.
 
 A known gap is a debt with an owner, not a mute switch. Each entry names the
 todo that carries the fix, and the gate fails as soon as that locale is covered:
@@ -127,6 +129,11 @@ def filled(v, key=None):
     return bool(_TEMPLATE_TOKEN.sub('', text).strip())
 
 
+def content(v, key=None):
+    """A JSON field's value read as content, not as presence."""
+    return filled(as_text(v), key)
+
+
 def identical_to_en(values, reference, locales):
     """Per locale, how many counted units are the English text unchanged."""
     if 'en' not in locales:
@@ -194,7 +201,7 @@ def count_suffix_json(root, src, locales):
                     # of its own. It is missing; it is never the bare key's
                     # text, which belongs to whichever locale wrote it.
                     continue
-                if as_text(obj.get(spec['name'] + suffix)):
+                if content(obj.get(spec['name'] + suffix), spec['name']):
                     hits[c] += 1
         for spec in map_fields:
             v = obj.get(spec['name'])
@@ -203,7 +210,7 @@ def count_suffix_json(root, src, locales):
             total += 1
             for c in expected:
                 expected_units[c] += 1
-                if as_text(v.get(c)):
+                if content(v.get(c), spec['name']):
                     hits[c] += 1
         for spec in sidecar_fields:
             present = any(as_text(obj.get(k)) for k in spec['keys'].values())
@@ -215,16 +222,18 @@ def count_suffix_json(root, src, locales):
                 sidecar = spec['keys'].get(c)
                 if sidecar is None:
                     continue
-                if as_text(obj.get(sidecar)):
+                if content(obj.get(sidecar), spec['name']):
                     hits[c] += 1
         for spec in single_fields:
-            v = as_text(obj.get(spec['name']))
-            if not v:
+            if spec['name'] not in obj:
                 continue
+            # A field that is present but blank is content this locale is
+            # missing, not content that never existed. Dropping the unit let a
+            # blanked string shrink the count and leave the gate green.
             total += 1
             for c in expected:
                 expected_units[c] += 1
-            if spec['language'] in hits:
+            if content(obj.get(spec['name']), spec['name']) and spec['language'] in hits:
                 hits[spec['language']] += 1
         for k, v in obj.items():
             if k in neutral:
@@ -396,6 +405,18 @@ SELF_TEST_CASES = [
           'fields': [{'name': 'title', 'style': 'suffix', 'suffix': {'en': 'En'}}]}]},
      {'data.json': [{'titleEn': 'One', 'title': 'Texte'},
                     {'titleEn': 'Two', 'title': 'Plus'}]},
+     1),
+    ('blank single-language value fails',
+     {'locales': ['en'], 'sources': [
+         {'kind': 'json', 'path': 'data.json',
+          'fields': [{'name': 'q', 'style': 'single', 'language': 'en'}]}]},
+     {'data.json': [{'q': 'One'}, {'q': ''}]},
+     1),
+    ('placeholder value is not content',
+     {'locales': ['en', 'ar'], 'sources': [
+         {'kind': 'json', 'path': 'data.json',
+          'fields': [{'name': 'text', 'style': 'sidecar', 'keys': {'en': 'en', 'ar': 'ar'}}]}]},
+     {'data.json': [{'en': 'One', 'ar': 'TODO'}, {'en': 'Two', 'ar': 'اثنان'}]},
      1),
     ('dart row with a blank literal fails',
      {'locales': ['ar'], 'sources': [
