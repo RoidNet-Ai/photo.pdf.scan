@@ -63,7 +63,7 @@ In short:
 Apple's App Privacy, same state:
 
 - Identifiers > Device ID: collected, used for **third-party advertising**.
-- **Tracking: no.** `ios/Runner/Info.plist` has no `NSUserTrackingUsageDescription`, so no tracking permission is asked for and the advertising identifier is not used for tracking. If an ATT prompt is added later, this answer changes to yes.
+- **Tracking: no.** No app in this fleet asks for tracking permission: `NSUserTrackingUsageDescription` may still sit in `Info.plist`, but nothing requests authorisation, so the advertising identifier is never used for tracking across apps. If a request is added later, this answer changes to yes.
 
 ## What this document does not prove
 
