@@ -75,9 +75,9 @@ jobs:
             adb shell am force-stop com.google.android.apps.nexuslauncher || true
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb logcat -c
-            adb shell am start -n com.roidnet.photo.pdf.scan/.MainActivity || true
-            for i in $(seq 1 30); do adb shell dumpsys window | grep -q "mCurrentFocus.*photopdfscan" && break; sleep 2; done
-            if ! adb shell dumpsys window | grep -q "mCurrentFocus.*photopdfscan"; then echo "::error::the app never came to the foreground"; exit 1; fi
+            adb shell am start -n com.roidnet.photo.pdf.scan/com.roidnet.photo_pdf_scan.MainActivity || true
+            for i in $(seq 1 30); do adb shell dumpsys window | grep -q "mCurrentFocus.*com.roidnet.photo.pdf.scan" && break; sleep 2; done
+            if ! adb shell dumpsys window | grep -q "mCurrentFocus.*com.roidnet.photo.pdf.scan"; then echo "::error::the app never came to the foreground"; exit 1; fi
             adb exec-out screencap -p > build/ads-shots/00_before.png
             timeout 150 sh -c 'while ! adb logcat -d | grep -q "AdsInit: ready"; do sleep 3; done' || { echo "::error::the ads SDK never reached ready with the committed ids"; adb logcat -d | grep -i AdsInit | tail -20; exit 1; }
             echo "the ads SDK reported ready"
