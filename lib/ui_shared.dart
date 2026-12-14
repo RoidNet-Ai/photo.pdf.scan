@@ -109,8 +109,11 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
       );
   final base = ThemeData(
     useMaterial3: true,
-    fontFamily: arabic ? 'Almarai' : null,
-    fontFamilyFallback: const ['NotoLatin'],
+    // English is named too, not left to the device. A null family means the
+    // platform picks, so a capture (or a phone) would stand in a system face
+    // and hide whatever the app actually draws.
+    fontFamily: arabic ? 'Almarai' : 'NotoLatin',
+    fontFamilyFallback: arabic ? const ['NotoLatin'] : const ['Almarai'],
     colorScheme: colors,
   );
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(7));

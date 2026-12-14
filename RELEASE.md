@@ -6,7 +6,8 @@ not mean every branch of every guard has ever executed.
 
 ## Proven by a real run
 
-- The android job: `flutter analyze` clean and 90 tests passing.
+- The android job: `flutter analyze` clean and 90 tests passing
+  (run 49225489014).
 - The emulator job: the walk ran on a booted device and passed, and the frames
   were captured from it.
 - The frame check passing on a genuine capture (run 49225489014):
@@ -33,6 +34,12 @@ not mean every branch of every guard has ever executed.
   walk itself failed and left partial frames.
 - The failure branches of the font-source guard and the icon-name guard. Both
   were watched failing locally; neither has failed on a runner.
+- The glyph-coverage guard's failure branch. It was watched failing by
+  planting a character no shipped face carries (U+4E00, in an English
+  string), and it named the file and the key.
+- The glyph-coverage guard itself and the English face change (NotoLatin
+  named as the family rather than left to the device): the suite is
+  91 tests now, and it has run only locally, not on a runner.
 
 ## Not proven by anything visual
 
