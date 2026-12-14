@@ -45,6 +45,16 @@ Field styles for "json":
 A source may carry "only_locales": ["ar"] when the content in it exists for
 those locales alone, so it is not counted against the others.
 
+A key counts only when its value carries content. Presence is not content: a
+string counts when something is left after the whitespace, the template tokens
+({name}, $name, %s) and the placeholder markers (TODO, TBD, XXX, lorem ipsum, a
+run of dashes or question marks) are taken out, and a value that only repeats
+its own key name does not count. A list counts when at least one element does.
+A locale a suffix or sidecar map does not name counts as missing for that
+field: it is never credited with the bare key's text. A translated value
+identical to the English source is legitimate, so it is printed as an advisory
+count per locale and does not fail the build.
+
 A known gap is a debt with an owner, not a mute switch. Each entry names the
 todo that carries the fix, and the gate fails as soon as that locale is covered:
 the entry cannot outlive the fix, because the build goes red with the one line
@@ -70,6 +80,70 @@ def as_text(v):
         parts = [x for x in v if isinstance(x, str) and x.strip()]
         return ' '.join(parts) if parts else None
     return None
+
+
+# A template token is a slot the app fills at run time: {name}, ${name}, $name
+# or %s. A string made of nothing but tokens is the shape of a sentence, not a
+# sentence, and a locale that holds one has not been translated.
+_TEMPLATE_TOKEN = re.compile(
+    r'\{[^{}]*\}|\$\{[^{}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[0-9.]*[A-Za-z]')
+# Markers a writer leaves behind instead of writing the line.
+_PLACEHOLDER_ONLY = re.compile(
+    r'(?i)^(?:todo|tbd|fixme|xxx+|lorem ipsum|placeholder|-{2,}|\?{2,}|\.{3,}|_{3,})$')
+_QUOTED = re.compile(r"'((?:[^'\\]|\\.)*)'")
+
+
+def quoted_runs(text):
+    """The single-quoted literals in a run of Dart source."""
+    return _QUOTED.findall(text)
+
+
+def filled(v, key=None):
+    """True when a value carries content, not only the shape of it.
+
+    A key that is present is not a key that is translated. A string passes when
+    something is left after the whitespace, the template tokens and the
+    placeholder markers are taken out; a list passes when at least one of its
+    elements does; anything else does not. A value that only repeats its own
+    key name is not content either.
+
+    A value identical to the English source is not judged here. Proper names,
+    numerals and borrowed technical terms are legitimately the same in both
+    languages, and an equality test would need an exception list, which is how
+    a gate stops meaning anything. The counters report those as an advisory
+    count per locale instead.
+    """
+    if isinstance(v, list):
+        return any(filled(x, key) for x in v)
+    if not isinstance(v, str):
+        return False
+    text = v.strip()
+    if not text:
+        return False
+    if key is not None and text == key.strip():
+        return False
+    if _PLACEHOLDER_ONLY.match(text):
+        return False
+    return bool(_TEMPLATE_TOKEN.sub('', text).strip())
+
+
+def identical_to_en(values, reference, locales):
+    """Per locale, how many counted units are the English text unchanged."""
+    if 'en' not in locales:
+        return {}
+    source = values.get('en', {})
+    out = {}
+    for c in locales:
+        if c == 'en':
+            continue
+        other = values.get(c, {})
+        n = sum(1 for k in reference
+                if k in source and k in other
+                and filled(source[k], k) and filled(other[k], k)
+                and source[k].strip() == other[k].strip())
+        if n:
+            out[c] = n
+    return out
 
 
 def load_json(path):
@@ -114,7 +188,13 @@ def count_suffix_json(root, src, locales):
             total += 1
             for c in expected:
                 expected_units[c] += 1
-                if as_text(obj.get(spec['name'] + spec['suffix'].get(c, ''))):
+                suffix = spec['suffix'].get(c)
+                if suffix is None:
+                    # The map has never heard of this locale, so it has no key
+                    # of its own. It is missing; it is never the bare key's
+                    # text, which belongs to whichever locale wrote it.
+                    continue
+                if as_text(obj.get(spec['name'] + suffix)):
                     hits[c] += 1
         for spec in map_fields:
             v = obj.get(spec['name'])
@@ -132,7 +212,10 @@ def count_suffix_json(root, src, locales):
             total += 1
             for c in expected:
                 expected_units[c] += 1
-                if as_text(obj.get(spec['keys'].get(c, ''))):
+                sidecar = spec['keys'].get(c)
+                if sidecar is None:
+                    continue
+                if as_text(obj.get(sidecar)):
                     hits[c] += 1
         for spec in single_fields:
             v = as_text(obj.get(spec['name']))
@@ -164,27 +247,44 @@ def count_suffix_json(root, src, locales):
                         visit_item(item)
                 elif isinstance(v, dict):
                     visit_item(v)
-    return hits, expected_units, total
+    return hits, expected_units, total, {}
+
+
+def string_table_body(text, marker, path):
+    """A Dart string table's body, from its marker to its closing brace."""
+    m = re.search(re.escape(marker) + r'\s*=\s*\{(.*?)\n\s*\};', text, re.S)
+    if not m:
+        raise SystemExit(f'{path}: table {marker} not found')
+    return m.group(1)
+
+
+def string_table_values(body):
+    """Key -> value text for a table body, sliced at each key mark.
+
+    Slicing, not a line-by-line match: a value may sit on the line below its
+    key, and adjacent literals are joined the way Dart joins them.
+    """
+    marks = list(re.finditer(r"'([^']+)'\s*:", body))
+    values = {}
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(body)
+        values[m.group(1)] = ''.join(quoted_runs(body[m.end():end]))
+    return values
 
 
 def count_string_table(root, src, locales):
     path = os.path.join(root, src['path'])
     text = open(path, encoding='utf-8').read()
-    keys = {}
+    values = {}
     for c in locales:
         marker = src['tables'].get(c)
-        if not marker:
-            keys[c] = set()
-            continue
-        m = re.search(re.escape(marker) + r'\s*=\s*\{(.*?)\n\s*\};', text, re.S)
-        if not m:
-            raise SystemExit(f'{src["path"]}: table {marker} not found')
-        keys[c] = set(re.findall(r"^\s*'([^']+)':", m.group(1), re.M))
+        values[c] = string_table_values(string_table_body(text, marker, path)) if marker else {}
+    keys = {c: {k for k, v in values[c].items() if filled(v, k)} for c in locales}
     reference = max(keys.values(), key=len) if keys else set()
     total = len(reference)
     hits = {c: len(keys[c] & reference) for c in locales}
     expected = {c: total for c in locales}
-    return hits, expected, total
+    return hits, expected, total, identical_to_en(values, reference, locales)
 
 
 def count_dart_tuples(root, src, locales):
@@ -202,18 +302,24 @@ def count_dart_tuples(root, src, locales):
             if isinstance(val, str) and val.strip():
                 hits[code] += 1
     expected = {c: total for c in locales}
-    return hits, expected, total
+    return hits, expected, total, {}
 
 
 def count_dart_single(root, src, locales):
     path = os.path.join(root, src['path'])
     text = open(path, encoding='utf-8').read()
-    n = len(re.findall(src['pattern'], text))
-    if n == 0:
+    marks = list(re.finditer(src['pattern'], text))
+    if not marks:
         raise SystemExit(f'{src["path"]}: pattern matched nothing')
+    n = 0
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        row = quoted_runs(text[m.end():end])
+        if row and all(filled(v) for v in row):
+            n += 1
     hits = {c: (n if c == src['language'] else 0) for c in locales}
-    expected = {c: n for c in locales}
-    return hits, expected, n
+    expected = {c: len(marks) for c in locales}
+    return hits, expected, len(marks), {}
 
 
 KINDS = {
@@ -260,6 +366,44 @@ SELF_TEST_CASES = [
                    'fields': [{'name': 'q', 'style': 'single', 'language': 'en'}]}]},
      {'data.json': [{'q': 'Only English'}]},
      0),
+    ('string table key with a blank value fails',
+     {'locales': ['en', 'ar'], 'sources': [
+         {'kind': 'string_table', 'path': 's.dart', 'tables': {'en': '_en', 'ar': '_ar'}}]},
+     {'s.dart': "const _en = {\n  'greeting': 'Hello',\n};\n"
+                "const _ar = {\n  'greeting': '',\n};\n"},
+     1),
+    ('string table key with only a template token fails',
+     {'locales': ['en', 'ar'], 'sources': [
+         {'kind': 'string_table', 'path': 's.dart', 'tables': {'en': '_en', 'ar': '_ar'}}]},
+     {'s.dart': "const _en = {\n  'count': '{n} items',\n};\n"
+                "const _ar = {\n  'count': '{n}',\n};\n"},
+     1),
+    ('string table value equal to its key fails',
+     {'locales': ['en', 'ar'], 'sources': [
+         {'kind': 'string_table', 'path': 's.dart', 'tables': {'en': '_en', 'ar': '_ar'}}]},
+     {'s.dart': "const _en = {\n  'greeting': 'Hello',\n};\n"
+                "const _ar = {\n  'greeting': 'greeting',\n};\n"},
+     1),
+    ('value identical to English is advisory, not a failure',
+     {'locales': ['en', 'ar'], 'sources': [
+         {'kind': 'string_table', 'path': 's.dart', 'tables': {'en': '_en', 'ar': '_ar'}}]},
+     {'s.dart': "const _en = {\n  'brand': 'ACME',\n};\n"
+                "const _ar = {\n  'brand': 'ACME',\n};\n"},
+     0),
+    ('locale absent from a suffix map is not credited the bare key',
+     {'locales': ['en', 'fr'], 'sources': [
+         {'kind': 'json', 'path': 'data.json',
+          'fields': [{'name': 'title', 'style': 'suffix', 'suffix': {'en': 'En'}}]}]},
+     {'data.json': [{'titleEn': 'One', 'title': 'Texte'},
+                    {'titleEn': 'Two', 'title': 'Plus'}]},
+     1),
+    ('dart row with a blank literal fails',
+     {'locales': ['ar'], 'sources': [
+         {'kind': 'dart_single_language', 'path': 'q.dart',
+          'pattern': '\\n  Q\\(', 'language': 'ar'}]},
+     {'q.dart': "const qs = <Q>[\n  Q(\n    'a',\n    'من؟',\n  ),\n"
+                "  Q(\n    'b',\n    '',\n  ),\n];\n"},
+     1),
 ]
 
 
@@ -272,7 +416,10 @@ def self_test():
                 p = os.path.join(tmp, rel)
                 os.makedirs(os.path.dirname(p) or tmp, exist_ok=True)
                 with open(p, 'w', encoding='utf-8') as f:
-                    json.dump(data, f)
+                    if isinstance(data, str):
+                        f.write(data)
+                    else:
+                        json.dump(data, f)
             with open(os.path.join(tmp, 'l10n_content.json'), 'w', encoding='utf-8') as f:
                 json.dump(manifest, f)
             cwd = os.getcwd()
@@ -339,17 +486,20 @@ def main(argv=None):
     expected = {c: 0 for c in locales}
     total = 0
     detail = []
+    advisories = {}
     for src in sources:
         kind = src['kind']
         fn = KINDS.get(kind)
         if fn is None:
             print(f'unknown source kind {kind}', file=sys.stderr)
             return 2
-        h, exp, t = fn(root, src, locales)
+        h, exp, t, identical = fn(root, src, locales)
         for c in locales:
             hits[c] += h[c]
             expected[c] += exp[c]
         total += t
+        for c, n in identical.items():
+            advisories[c] = advisories.get(c, 0) + n
         detail.append({'source': src['path'], 'kind': kind, 'items': t,
                        'per_locale': {c: h[c] for c in locales}})
 
@@ -375,6 +525,7 @@ def main(argv=None):
         'counts': {c: hits[c] for c in locales},
         'expected': {c: expected[c] for c in locales},
         'min_coverage': min_cov,
+        'identical_to_en': advisories,
         'known_gaps': known,
         'failed': failed,
         'stale_known_gaps': stale,
@@ -398,6 +549,9 @@ def main(argv=None):
                 else:
                     gap_detail = f'  {gap}'
             print(f'  {c}: {coverage[c] * 100:6.1f}%  ({hits[c]}/{expected[c]})  {state}{gap_detail}')
+        for c in locales:
+            if advisories.get(c):
+                print(f'  {c}: {advisories[c]} units identical to en')
         for c in stale:
             gap = known[c]
             todo = gap.get('todo') if isinstance(gap, dict) else gap
