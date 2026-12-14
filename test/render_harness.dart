@@ -6,29 +6,29 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Loads every font the app draws with. MaterialIcons is required: a render
-/// without it shows empty squares, which must fail loudly instead of shipping.
+/// Loads every font the app draws with, from files in this repository.
+///
+/// Nothing here may be read from outside the repo. An earlier version loaded
+/// MaterialIcons out of the Flutter SDK's own cache: green on a machine that had
+/// the SDK, and a missing-file failure on a runner that did not, before a single
+/// screen was pumped. A local green proves nothing about a file the repo does
+/// not carry.
 Future<void> loadAppFonts() async {
-  final root = Platform.environment['FLUTTER_ROOT'];
-  final icons = root == null
-      ? null
-      : File(
-          '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-        );
-  if (icons == null || !icons.existsSync()) {
-    fail(
-      'MaterialIcons is missing (FLUTTER_ROOT=$root). A screenshot rendered '
-      'now would show empty squares.',
-    );
-  }
-  for (final (family, file) in [
-    ('Almarai', File('assets/fonts/Almarai-Regular.ttf')),
-    ('Almarai', File('assets/fonts/Almarai-Bold.ttf')),
-    ('Almarai', File('assets/fonts/Almarai-ExtraBold.ttf')),
-    ('NotoLatin', File('assets/fonts/NotoSans-Regular.ttf')),
-    ('NotoLatin', File('assets/fonts/NotoSans-Bold.ttf')),
-    ('MaterialIcons', icons),
+  for (final (family, path) in [
+    ('Almarai', 'assets/fonts/Almarai-Regular.ttf'),
+    ('Almarai', 'assets/fonts/Almarai-Bold.ttf'),
+    ('Almarai', 'assets/fonts/Almarai-ExtraBold.ttf'),
+    ('NotoLatin', 'assets/fonts/NotoSans-Regular.ttf'),
+    ('NotoLatin', 'assets/fonts/NotoSans-Bold.ttf'),
+    ('MaterialIcons', 'assets/fonts/MaterialIcons-Regular.otf'),
   ]) {
+    final file = File(path);
+    if (!file.existsSync()) {
+      fail(
+        '$path is missing. A render now would show empty squares, and a test '
+        'may only load fonts that are in the repository.',
+      );
+    }
     final loader = FontLoader(family)
       ..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
     await loader.load();
