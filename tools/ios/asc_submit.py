@@ -45,7 +45,7 @@ ver = None
 for v in versions:
     a = v['attributes']
     print('VERSION', a.get('versionString'), a.get('appStoreState'), v['id'])
-    if a.get('versionString') == VERSION:
+    if a.get('versionString') == VERSION or (MODE == 'rename' and a.get('appStoreState') == 'PREPARE_FOR_SUBMISSION'):
         ver = v
 if not ver:
     print('BLOCKER version not found'); sys.exit(1)
