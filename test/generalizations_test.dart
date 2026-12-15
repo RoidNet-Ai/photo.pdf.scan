@@ -16,6 +16,12 @@ void main() {
   test('in-app contact is WhatsApp only, number never displayed', () {
     expect(AppConfig.whatsappUri.host, 'wa.me');
     expect(AppConfig.whatsappUri.path, startsWith('/963'));
+    // Prefilled message is development intent, not app feedback.
+    expect(
+      AppConfig.whatsappUri.queryParameters['text'],
+      contains('أرغب بتطوير تطبيقات'),
+    );
+    expect(AppConfig.website.host, 'roidnet.com');
     final src = libSource();
     // No second (Turkish) number inside the app, no tel: link, and the
     // settings tile shows a WhatsApp label, not a number.
@@ -61,5 +67,21 @@ void main() {
     expect(pro.contains('isDiscount'), isTrue);
     expect(pro.contains('discountOffers'), isTrue);
     expect(pro.contains('popUntil'), isTrue);
+  });
+
+  test('scan line repeats down and up, home shows app name not RoidNet', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main.contains('..repeat(reverse: true)'), isTrue);
+    final en = File('lib/l10n/app_en.arb').readAsStringSync();
+    final ar = File('lib/l10n/app_ar.arb').readAsStringSync();
+    expect(en.contains('"brand": "Photo to PDF & Compress"'), isTrue);
+    expect(ar.contains('"brand": "تحويل الصور إلى بي دي إف"'), isTrue);
+    expect(en.contains('"brand": "ROIDNET"'), isFalse);
+  });
+
+  test('settings has a roidnet.com website button', () {
+    final src = libSource();
+    expect(src.contains('AppConfig.website'), isTrue);
+    expect(src.contains('l.website'), isTrue);
   });
 }

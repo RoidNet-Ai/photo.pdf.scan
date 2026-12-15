@@ -11,7 +11,14 @@ abstract final class AppConfig {
   static const localeKey = 'app.locale';
   // In-app contact is WhatsApp only, on the owner's Syrian number, and the
   // number is never displayed as text in the UI (fleet rule, 2026-12-15).
-  static final whatsappUri = Uri.https('wa.me', '/963933025098');
+  // Prefilled message states development intent, not app feedback
+  // (fleet rule, 2026-12-15).
+  static final whatsappUri = Uri.https('wa.me', '/963933025098', {
+    'text': 'مرحبًا، أرغب بتطوير تطبيقات. هل يمكننا الحديث عن مشروعي؟',
+  });
+  static final website = Uri.https('roidnet.com', '/', {
+    'utm_source': packageSuffix,
+  });
   static final terms = Uri.https('roidnet.com', '/links/app-terms.html', {
     'utm_source': packageSuffix,
   });
