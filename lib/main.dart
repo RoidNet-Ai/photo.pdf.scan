@@ -543,7 +543,7 @@ class _ScanLineState extends State<_ScanLine>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
-  )..repeat(reverse: true);
+  )..forward();
 
   @override
   void dispose() {
@@ -2210,7 +2210,13 @@ class _LibraryState extends ConsumerState<LibraryPage> {
   Widget build(BuildContext context) {
     final l = context.l;
     final docs = ref.watch(libraryProvider);
-    final needle = _query.text.trim().toLowerCase();
+    final needle = _query.text
+        .trim()
+        .toLowerCase()
+        .replaceAllMapped(
+          RegExp(r'[\u0660-\u0669\u06F0-\u06F9]'),
+          (m) => '${m[0]!.codeUnitAt(0) - (m[0]!.codeUnitAt(0) >= 0x6F0 ? 0x6F0 : 0x660)}',
+        );
     // The app names a kept file scan-<date>-<time>-<pages>p.pdf, so a search on
     // the name alone finds almost nothing: the date is the part a person
     // remembers, and it is matched in whichever digits they type.

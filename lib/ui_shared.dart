@@ -45,7 +45,7 @@ extension Digits on BuildContext {
 
   /// Latin digits (0-9) in every language, Arabic included (Muhammad's
   /// fleet rule, 2026-12-15). Never Arabic-Indic digits, and never a
-  /// locale NumberFormat that could convert them.
+  /// locale number formatter that could convert them.
   String num(int value) => '$value';
 
   /// Up to three decimals, Latin digits and a Latin decimal mark always.
