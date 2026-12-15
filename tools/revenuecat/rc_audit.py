@@ -36,6 +36,10 @@ for p in data.get("items",[]):
     if k.endswith("_configured"):flags[f"{sec}.{k}"]=v
   key=a.get("public_api_key") or a.get("api_key") or ""
   print("  APPKEYS",sorted(a.keys()))
+  for suffix in ("public_api_keys","api_keys"):
+   st,dd=call(f"/projects/{p['id']}/apps/{a['id']}/{suffix}")
+   items=dd.get("items",[]) if isinstance(dd,dict) else []
+   print("  KEYS",suffix,st,[(x.get("environment"),h(x.get("key") or x.get("public_api_key") or ""),(x.get("key") or "")[:5]) for x in items],json.dumps(dd)[:200] if st>=300 else "")
   print(" APP",a["id"],a.get("type"),repr(a.get("name")),ident,"key_hash",h(key),"key_prefix",key[:5] if key else None,flags)
  prods=list_all(f"/projects/{p['id']}/products")
  print(" PRODUCTS",len(prods),sorted(x.get("store_identifier","") for x in prods))
