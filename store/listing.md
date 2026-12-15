@@ -10,7 +10,7 @@ Default language on both stores: English (United States). Arabic is an additiona
 | --- | --- | --- |
 | App name, en-US (limit 30) | `Photo to PDF: Scan & Compress` | 29 / 30 |
 | Short description, en-US (limit 80) | `Photo to PDF: arrange pages, edit images and set a file size before export.` | 75 / 80 |
-| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 3293 / 4,000 |
+| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 3364 / 4,000 |
 | App name, ar (limit 30) | `تحويل الصور إلى بي دي إف مضغوط` | 30 / 30 |
 | Short description, ar (limit 80) | `تحويل الصور إلى بي دي إف: رتّب الصفحات وحررها واضبط الحجم قبل الحفظ.` | 68 / 80 |
 | Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 2561 / 4,000 |
@@ -27,8 +27,8 @@ Default language on both stores: English (United States). Arabic is an additiona
 | --- | --- | --- |
 | Name | `Photo to PDF & Compress` (23 / 30) | `تحويل الصور إلى بي دي إف` (24 / 30) |
 | Subtitle | `Photos to PDF, size capped` (26 / 30) | `صور إلى ملف بي دي إف واحد` (25 / 30) |
-| Keywords | `pdf,photo to pdf,scan,compress,image,documents,merge,convert,size` (65 / 100) | `بي دي إف,تحويل صور,مسح,ضغط,مستندات,ملف` (38 / 100) |
-| Description | `description.txt` (1669 / 4,000) | `description.txt` (1337 / 4,000) |
+| Keywords | `scan,image,documents,merge,convert,jpg,png,reduce,crop,pages,preview,share` (74 / 100 bytes) | `مسح,ضغط,مستندات,تصوير,حجم,دمج,صفحات,اقتصاص,معاينة,حفظ` (97 / 100 bytes) |
+| Description | `description.txt` (1746 / 4,000) | `description.txt` (1381 / 4,000) |
 
 | App Store record | Value |
 | --- | --- |

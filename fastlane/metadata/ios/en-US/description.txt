@@ -1,19 +1,19 @@
 Turn photos of paperwork into one tidy PDF.
 
-Take a photo or pick images you already have, put the pages in the order you want, set a size limit, then save the file or share it. Everything happens on your phone: no account, no upload, no server.
+Take a photo or pick images you already have, put the pages in the order you want, set a size limit, then save the file or share it. Create and export PDFs offline, on your device, without an account or uploading your files.
 
 WHAT YOU CAN DO
 - Choose up to 30 pages from the camera or your gallery, then reorder them.
 - Six editing tools before export: brighten a dim photo, rotate a quarter turn, crop to the sheet, straighten a tilted page, make a black-and-white copy, and undo.
 - Cover a line you do not want to share: tap it and the whole row under your finger is covered. Dragging paints white over any shape.
-- Set a file size from 0.1 to 25 MB. The app measures the finished PDF before you export it and tells you when the cap cannot be met.
+- Set a file size from 0.1 to 25 MB. The app tries to compress the PDF to fit, measures the finished file before export and tells you if it cannot meet the limit.
 - My documents keeps every export with its page count, size and date. Open one to read it page by page, rename it, share it again, or delete the app's own copy.
 
 GUIDES FOR SAUDI PAPERWORK
 Six guides show how to prepare your own copies for an Iqama renewal, school registration, a visa application, an employer file, an expense claim and a rental contract: 21 preparation steps and 15 sample pages. The guides are examples for organising your copies, not a list of attachments anyone requires. Confirm the requirements with the authority that asks for them: Absher, the Ministry of Education or the Visa Platform.
 
-WHAT THIS APP IS NOT
-An image-to-PDF tool. It does not read text (no OCR) and does not correct perspective. Zoom in and check the preview before you send the file: a low size limit can make fine print hard to read.
+IMAGE-TO-PDF CONVERSION
+The app turns photos into PDF pages. It does not recognize text (OCR) or automatically correct perspective. Zoom in and check the preview before you send the file: a low size limit can make fine print hard to read.
 
 Arabic and English are both included.
 

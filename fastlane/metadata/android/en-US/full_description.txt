@@ -1,4 +1,4 @@
-Photo to PDF turns pictures of paperwork into a document you can save or share. Take a photo or choose images, put the pages in the right order, set a file-size limit and inspect the finished PDF before sending it. The app builds the file on your device.
+Photo to PDF turns pictures of paperwork into a document you can save or share. Take a photo or choose images, put the pages in the right order, set a file-size limit and inspect the finished PDF before sending it. The app builds the file on your device, even when you are offline.
 
 📷 Create your document
 ✅ Add up to 30 pages using pictures from your camera or gallery.
@@ -12,7 +12,7 @@ You can brighten a dim image, rotate it a quarter turn, crop it to the page, str
 If part of a page should not be visible, tap the line to cover it or drag to paint a white area. Check the result at full zoom before you send it, especially if it contains sensitive details. The app changes its own page image; it does not remove or change the original picture in your gallery.
 
 📏 Set the file size before you send it
-Choose a limit from 0.1 to 25 MB and measure the finished PDF before exporting. If the app cannot produce a file under the cap, try a higher limit or fewer pages instead of sending a file that is too large. If the recipient gives you a size limit, use that limit to plan what goes into each document.
+Choose a limit from 0.1 to 25 MB. The app tries to compress the PDF to fit and measures the finished file before exporting. If the app cannot produce a file under the cap, try a higher limit or fewer pages instead of sending a file that is too large. If the recipient gives you a size limit, use that limit to plan what goes into each document.
 
 A smaller file can be easier to send, but heavier compression may make small print harder to read. Zoom in and check important details, such as reference numbers and signatures, before sharing the finished PDF.
 
