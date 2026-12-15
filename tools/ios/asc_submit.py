@@ -114,6 +114,13 @@ subs = getall(f'/v1/apps/{app}/reviewSubmissions',
               **{'filter[platform]': 'IOS', 'limit': 20})
 for rs in subs:
     print('REVIEW_SUBMISSION', rs['id'], rs['attributes'])
+if MODE == 'rename':
+    st, d = call('PATCH', f"/v1/appStoreVersions/{ver['id']}", {'data': {
+        'type': 'appStoreVersions', 'id': ver['id'],
+        'attributes': {'versionString': VERSION, 'releaseType': 'MANUAL',
+                       'copyright': '2026 RoidNet'}}})
+    print('RENAME', VERSION, st, (d.get('data') or {}).get('attributes'))
+    sys.exit(0 if st == 200 else 1)
 if MODE != 'submit':
     sys.exit(1 if shot_problems else 0)
 if shot_problems:
