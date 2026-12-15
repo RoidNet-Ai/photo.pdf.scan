@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Scheduled follow-up for photo.pdf.scan 1.0.3 (build 6).
+"""Scheduled follow-up for photo.pdf.scan 1.0.3 (build 7).
 
-Muhammad ordered the upload; Google Play is already sent. Apple build 6 was
+Muhammad ordered the upload; Google Play is already sent. Apple build 7 was
 uploaded 2026-12-15 but stayed in PROCESSING for hours, so this runs on a
 schedule: while the build is still processing it exits quietly, once VALID it
 attaches the build and submits version + 6 Pro products + subscription group
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asc_publish import Client, app_id, attach, find_build, say, version_id
 
 SHORT = '1.0.3'
-BUILD = '6'
+BUILD = '7'
 WORKFLOW = 'asc_autosubmit.yml'
 
 
