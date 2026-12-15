@@ -90,33 +90,33 @@ sleep 12
 wait_node 'Start a PDF|Choose photos|Paperwork guides' 240
 shot 01-home; dump_ui 01
 
-# 2. The wizard's first step.
+# 2. The wizard's first step, then the paperwork guides.
 tapw 'Start a PDF' 50 55 8
 shot 02-step1; dump_ui 02
-
-# 3. The paperwork guides, then one guide.
 tapw 'Paperwork guides' 50 66 8
 shot 03-guides; dump_ui 03
 tapw 'Iqama|renewal|Saudi|guide|Guide' 50 30 8
 shot 04-guide; dump_ui 04
 
-# 4. Sample pages load a real draft on a device (dart:io works here, not on web).
-tapw 'Try these sample pages|sample pages|sample' 50 92 12
-shot 05-after-sample; dump_ui 05
-shot 06-order; dump_ui 06
+# 3. The sample pages live below the guide's rows on a device (dart:io works here).
+adb shell input swipe 540 1800 540 700 400 || true; sleep 3
+shot 05-guide-scrolled; dump_ui 05
+tapw 'Try these sample pages|sample pages|Load sample|sample' 50 85 12
+shot 06-after-sample; dump_ui 06
+shot 07-order; dump_ui 07
 
-# 5. Preview and export, which only exist once pages are in the draft.
+# 4. Preview and export, which only exist once pages are in the draft.
 tapw 'Create a preview|preview' 50 92 12
-shot 07-preview; dump_ui 07
+shot 08-preview; dump_ui 08
 tapw 'Save or share|Continue|Export|Share' 50 92 12
-shot 08-export; dump_ui 08
+shot 09-export; dump_ui 09
 adb shell input keyevent 4 || true; sleep 3
 
-# 6. Settings and privacy.
+# 5. Settings and privacy.
 adb shell input keyevent 4 || true; sleep 3
 tapw 'Settings' 92 6 6
-shot 09-settings; dump_ui 09
+shot 10-settings; dump_ui 10
 tapw 'App privacy|Privacy' 50 38 6
-shot 10-privacy; dump_ui 10
+shot 11-privacy; dump_ui 11
 
 ls -la "$out"
