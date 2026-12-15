@@ -39,7 +39,7 @@ jobs:
           ls -la build/app/outputs/flutter-apk/
       - name: Write the walk script
         run: |
-          base64 -d > /tmp/crash_repro.sh <<'B64'
+          base64 -di > /tmp/crash_repro.sh <<'B64'
             IyEvdXNyL2Jpbi9lbnYgYmFzaAojIEZyZXNoLWluc3RhbGwgY29sZC1sYXVuY2ggKyB3YWxrIGNo
             ZWNrIG9mIGEgUkVMRUFTRSBhcGsgb24gdGhlIGVtdWxhdG9yLgojIFVzYWdlOiBjcmFzaF9yZXBy
             by5zaCA8YXBrPiA8b3V0ZGlyPgpzZXQgLXVvIHBpcGVmYWlsCkFQSz0iJDEiOyBPVVQ9IiR7Mjot
