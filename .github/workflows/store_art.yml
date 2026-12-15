@@ -1,0 +1,85 @@
+name: Store art (Apple screenshots + header/search)
+
+# Puts the finished art into App Store Connect. Screenshots and the two
+# creative assets only: no listing text, no build, no submission, no price.
+#
+# Auth is the same as every other asc_* workflow in this org: the ES256 key
+# from secrets.ASC_KEY_P8, with the key id and issuer as plain env below.
+#
+# Default mode is verify, which writes nothing and prints the version state,
+# the sets, the shot states and the local files with the display type each one
+# resolves to. Run verify first, read the numbers, then run apply.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'verify (read only) or apply (replace the iPhone sets)'
+        type: choice
+        options: [verify, apply]
+        default: verify
+      limit:
+        description: 'Max screenshots per locale (8 per the owner''s decision)'
+        default: '8'
+      creative:
+        description: 'Also place the header and search asset (needs the four files present)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-art-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUNDLE_ID: com.roidnet.photo.pdf.scan
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install --quiet pyjwt cryptography requests pillow
+
+      - name: Apple iPhone screenshots
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 tools/ios/asc_shots.py --mode "${{ inputs.mode }}" --limit "${{ inputs.limit }}"
+
+      - name: The four creative files must exist before anything is placed
+        # asc_creative_assets.py generates a branded placeholder when a file is
+        # missing, and that placeholder carries the wrong app's words. Fail here
+        # instead of uploading it.
+        if: inputs.mode == 'apply' && inputs.creative == true
+        run: |
+          for f in fastlane/screenshots/en-US/designed/header-3840x1646.png \
+                   fastlane/screenshots/en-US/designed/search-3840x2560.png \
+                   fastlane/screenshots/ar-SA/designed/header-3840x1646.png \
+                   fastlane/screenshots/ar-SA/designed/search-3840x2560.png; do
+            test -s "$f" || { echo "::error::missing or empty $f"; exit 1; }
+          done
+
+      - name: Header and search asset
+        if: inputs.mode == 'apply' && inputs.creative == true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 tools/ios/asc_creative_assets.py --force
+
+      - name: Say what this run did
+        if: always()
+        run: |
+          {
+            echo "### Store art, mode ${{ inputs.mode }}"
+            echo ""
+            echo "- Screenshots replaced in the iPhone set the local art resolves to; iPad set and all other display types untouched."
+            echo "- Nothing submitted for review, no build uploaded, no text or price changed."
+          } >> "$GITHUB_STEP_SUMMARY"
