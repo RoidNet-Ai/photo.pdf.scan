@@ -79,12 +79,12 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           if [ "${{ inputs.skip_build }}" = "true" ]; then
-            python3 tools/ios/asc_publish.py --skip-build --skip-metadata --skip-screenshots --short-version 1.0.3 --build-number 6
+            python3 tools/ios/asc_publish.py --skip-build --skip-metadata --skip-screenshots --short-version 1.0.3 --build-number 7
           else
             # The artifact is named after the app ("DGS Prep.ipa"), so the path is
             # quoted: an unquoted expansion split it at the space and the script
             # saw two arguments.
             IPA=$(ls build/ios/ipa/*.ipa | head -1)
             test -n "$IPA" || { echo "no .ipa in build/ios/ipa"; exit 1; }
-            python3 tools/ios/asc_publish.py --ipa "$IPA" --skip-metadata --skip-screenshots --short-version 1.0.3 --build-number 6
+            python3 tools/ios/asc_publish.py --ipa "$IPA" --skip-metadata --skip-screenshots --short-version 1.0.3 --build-number 7
           fi
