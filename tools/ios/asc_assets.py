@@ -124,6 +124,11 @@ def apply_metadata(app,ver):
         whats=read_meta(folder,'release_notes.txt')
         if whats: attrs['whatsNew']=whats
         st,d=call('PATCH',f"/v1/appStoreVersionLocalizations/{L[locale]['id']}",{'data':{'type':'appStoreVersionLocalizations','id':L[locale]['id'],'attributes':attrs}})
+        if st==409 and 'whatsNew' in attrs:
+            # First version: whatsNew is not editable until a prior release.
+            attrs.pop('whatsNew')
+            st,d=call('PATCH',f"/v1/appStoreVersionLocalizations/{L[locale]['id']}",{'data':{'type':'appStoreVersionLocalizations','id':L[locale]['id'],'attributes':attrs}})
+            print('META_PATCH_RETRY_NO_WHATSNEW',locale,st)
         print('META_PATCH',locale,st,'desc_len=',len(desc)); ok=ok and st<300
     infos=getall(f"/v1/apps/{app['id']}/appInfos")
     if infos:
