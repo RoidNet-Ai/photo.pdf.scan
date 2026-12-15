@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'free_tier.dart';
 import 'pdf_engine.dart';
 
 final pickProvider = Provider<ImagePicker>((ref) => ImagePicker());
@@ -128,6 +129,7 @@ class Draft extends Notifier<List<String>> {
       rethrow;
     }
     _dir = next;
+    ref.read(pageAllowanceProvider.notifier).reset();
     _thumbs
       ..clear()
       ..addAll(stagedThumbs);
@@ -172,6 +174,7 @@ class Draft extends Notifier<List<String>> {
       await _dir!.delete(recursive: true);
     }
     _dir = null;
+    ref.read(pageAllowanceProvider.notifier).reset();
     _thumbs.clear();
     state = const [];
   }

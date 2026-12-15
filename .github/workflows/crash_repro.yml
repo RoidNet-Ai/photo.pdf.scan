@@ -1,0 +1,135 @@
+name: Crash repro (release cold launch)
+
+# Builds the RELEASE apk (R8 full mode, same dart-defines as
+# android_release.yml) for the emulator ABI, fresh-installs it with no
+# seeded prefs, cold-launches, and walks the real first-run path: home,
+# pick, free guide, sample pages, order with the free-page counter, cap,
+# preview, export screen, a locked guide, the paywall, and Settings.
+# Fails if the process dies or logcat shows a fatal exception. The shipped
+# arm64 APK cannot install on the x86_64 emulator, so x64 release is the
+# closest reproducible build. Adapted from securityplusprep; the walk
+# script is embedded base64 so its own heredocs survive YAML.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Build RELEASE apk for emulator ABI (same defines as shipped)
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+        run: |
+          echo "RC android key present: $([ -n "$RC_ANDROID_KEY" ] && echo yes || echo NO) prefix=${RC_ANDROID_KEY%%_*}_"
+          flutter build apk --release --target-platform android-x64 --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
+          ls -la build/app/outputs/flutter-apk/
+      - name: Write the walk script
+        run: |
+          base64 -d > /tmp/crash_repro.sh <<'B64'
+            IyEvdXNyL2Jpbi9lbnYgYmFzaAojIEZyZXNoLWluc3RhbGwgY29sZC1sYXVuY2ggKyB3YWxrIGNo
+            ZWNrIG9mIGEgUkVMRUFTRSBhcGsgb24gdGhlIGVtdWxhdG9yLgojIFVzYWdlOiBjcmFzaF9yZXBy
+            by5zaCA8YXBrPiA8b3V0ZGlyPgpzZXQgLXVvIHBpcGVmYWlsCkFQSz0iJDEiOyBPVVQ9IiR7Mjot
+            Y3Jhc2gtb3V0fSIKUEtHPWNvbS5yb2lkbmV0LnBob3RvLnBkZi5zY2FuCkFDVD1jb20ucm9pZG5l
+            dC5waG90b19wZGZfc2Nhbi5NYWluQWN0aXZpdHkKbWtkaXIgLXAgIiRPVVQiCmVjaG8gIj09IGRl
+            dmljZSA9PSI7IGFkYiBzaGVsbCBnZXRwcm9wIHJvLnByb2R1Y3QuY3B1LmFiaTsgYWRiIHNoZWxs
+            IGdldHByb3Agcm8uYnVpbGQudmVyc2lvbi5zZGsKYWRiIHVuaW5zdGFsbCAiJFBLRyIgPi9kZXYv
+            bnVsbCAyPiYxIHx8IHRydWUKZWNobyAiPT0gaW5zdGFsbCAkQVBLID09IgphZGIgaW5zdGFsbCAt
+            ciAiJEFQSyIgMj4mMSB8IHRlZSAiJE9VVC9pbnN0YWxsLnR4dCIKYWRiIHNoZWxsIGR1bXBzeXMg
+            cGFja2FnZSAiJFBLRyIgfCBncmVwIC1FICd2ZXJzaW9uQ29kZXx2ZXJzaW9uTmFtZXxwcmltYXJ5
+            Q3B1QWJpfGZpcnN0SW5zdGFsbFRpbWUnIHwgaGVhZCAtNSB8fCB0cnVlCmFkYiBsb2djYXQgLWMg
+            fHwgdHJ1ZQplY2hvICI9PSBjb2xkIGxhdW5jaCA9PSIKYWRiIHNoZWxsIGFtIHN0YXJ0IC1TIC1X
+            IC1uICIkUEtHLyRBQ1QiIDI+JjEgfCB0ZWUgIiRPVVQvbGF1bmNoLnR4dCIgfHwgdHJ1ZQpzbGVl
+            cCAxNQpQSUQ9JChhZGIgc2hlbGwgcGlkb2YgIiRQS0ciIDI+L2Rldi9udWxsIHwgdHIgLWQgJ1xy
+            JyB8fCB0cnVlKQplY2hvICJQSUQgYWZ0ZXIgY29sZCBsYXVuY2g6ICR7UElEOi1ERUFEfSIKYWRi
+            IGV4ZWMtb3V0IHNjcmVlbmNhcCAtcCA+ICIkT1VULzAxX2NvbGRfbGF1bmNoX2hvbWUucG5nIiB8
+            fCB0cnVlCgpkdW1wX3VpKCkgewogIGFkYiBzaGVsbCB1aWF1dG9tYXRvciBkdW1wIC9zZGNhcmQv
+            dWkueG1sID4vZGV2L251bGwgMj4mMSB8fCB0cnVlCiAgYWRiIHB1bGwgL3NkY2FyZC91aS54bWwg
+            IiRPVVQvdWkueG1sIiA+L2Rldi9udWxsIDI+JjEgfHwgdHJ1ZQp9CnRhcF90ZXh0KCkgewogIGxv
+            Y2FsIG5lZWRsZT0iJDEiCiAgZHVtcF91aQogIHB5dGhvbjMgLSAiJG5lZWRsZSIgIiRPVVQvdWku
+            eG1sIiA+IC90bXAvdGFwLnR4dCA8PCdQWUVPRicKaW1wb3J0IHJlLHN5cwpuZWVkbGUscGF0aD1z
+            eXMuYXJndlsxXSxzeXMuYXJndlsyXQp0cnk6IHhtbD1vcGVuKHBhdGgsZW5jb2Rpbmc9J3V0Zi04
+            JyxlcnJvcnM9J2lnbm9yZScpLnJlYWQoKQpleGNlcHQgT1NFcnJvcjogc3lzLmV4aXQoMCkKZm9y
+            IG0gaW4gcmUuZmluZGl0ZXIocic8bm9kZVtePl0qPicseG1sKToKICAgIHRhZz1tLmdyb3VwKDAp
+            CiAgICBsYWJlbHM9cmUuZmluZGFsbChyJyg/OnRleHR8Y29udGVudC1kZXNjKT0iKFteIl0qKSIn
+            LHRhZykKICAgIGI9cmUuc2VhcmNoKHInYm91bmRzPSJcWyhcZCspLChcZCspXF1cWyhcZCspLChc
+            ZCspXF0iJyx0YWcpCiAgICBpZiBiIGFuZCBhbnkobmVlZGxlLmxvd2VyKCkgaW4gbC5sb3dlcigp
+            IGZvciBsIGluIGxhYmVscyBpZiBsKToKICAgICAgICBwcmludCgoaW50KGIuZ3JvdXAoMSkpK2lu
+            dChiLmdyb3VwKDMpKSkvLzIsKGludChiLmdyb3VwKDIpKStpbnQoYi5ncm91cCg0KSkpLy8yKTsg
+            YnJlYWsKUFlFT0YKICBsb2NhbCB4IHk7IHJlYWQgLXIgeCB5IDwgL3RtcC90YXAudHh0IHx8IHRy
+            dWUKICBpZiBbIC16ICIke3g6LX0iIF07IHRoZW4gZWNobyAidGFwIG5vdCBmb3VuZDogJG5lZWRs
+            ZSI7IHJldHVybiAxOyBmaQogIGVjaG8gInRhcCAkbmVlZGxlIGF0ICR4ICR5IjsgYWRiIHNoZWxs
+            IGlucHV0IHRhcCAiJHgiICIkeSI7IHNsZWVwIDMKfQpzaG90KCkgeyBhZGIgZXhlYy1vdXQgc2Ny
+            ZWVuY2FwIC1wID4gIiRPVVQvJDEucG5nIiB8fCB0cnVlOyBlY2hvICJjYXB0dXJlZCAkMSI7IH0K
+            YmFjaygpIHsgYWRiIHNoZWxsIGlucHV0IGtleWV2ZW50IEtFWUNPREVfQkFDSyB8fCB0cnVlOyBz
+            bGVlcCAyOyB9CgppZiBbIC1uICIkUElEIiBdOyB0aGVuCiAgIyBGcmVlIHBhdGg6IHBpY2sgLT4g
+            Z3VpZGVzIC0+IGZyZWUgZ3VpZGUgLT4gc2FtcGxlIC0+IG9yZGVyIC0+IGNhcCAtPgogICMgcHJl
+            dmlldyAtPiBleHBvcnQgc2NyZWVuLiBObyBwYXl3YWxsIG1heSBpbnRlcnJ1cHQgdGhpcyBwYXRo
+            LgogIHRhcF90ZXh0ICJTdGFydCBhIFBERiIgfHwgdHJ1ZTsgc2hvdCAwMl9waWNrCiAgdGFwX3Rl
+            eHQgIlBhcGVyd29yayBndWlkZXMiIHx8IHRydWU7IHNob3QgMDNfZ3VpZGVzX2ZyZWVfbG9ja2Vk
+            CiAgZHVtcF91aTsgZ3JlcCAtb0UgJ3RleHQ9IlteIl0rIicgIiRPVVQvdWkueG1sIiB8IGhlYWQg
+            LTMwIHx8IHRydWUKICB0YXBfdGV4dCAiSXFhbWEgcmVuZXdhbCIgfHwgdHJ1ZTsgc2hvdCAwNF9m
+            cmVlX2d1aWRlCiAgdGFwX3RleHQgIlRyeSB0aGVzZSBzYW1wbGUgcGFnZXMiIHx8IHRydWU7IHNs
+            ZWVwIDQ7IHNob3QgMDVfb3JkZXJfZnJlZV9jb3VudGVyCiAgdGFwX3RleHQgIk5leHQiIHx8IHRy
+            dWU7IHNob3QgMDZfY2FwCiAgdGFwX3RleHQgIkNyZWF0ZSBhIHByZXZpZXciIHx8IHRydWU7IHNs
+            ZWVwIDY7IHNob3QgMDdfcHJldmlldwogIHRhcF90ZXh0ICJyZWFkYWJsZSIgfHwgdHJ1ZQogIHRh
+            cF90ZXh0ICJTYXZlIG9yIHNoYXJlIiB8fCB0cnVlOyBzaG90IDA4X2V4cG9ydAogIGJhY2s7IGJh
+            Y2s7IGJhY2sKICAjIExvY2tlZCBndWlkZSAtPiBzaGVldCAtPiBwYXl3YWxsIC0+IGNvbnRpbnVl
+            IGZyZWUuCiAgdGFwX3RleHQgIlBhcGVyd29yayBndWlkZXMiIHx8IHRhcF90ZXh0ICJTdGFydCBh
+            IFBERiIgfHwgdHJ1ZQogIHRhcF90ZXh0ICJQYXBlcndvcmsgZ3VpZGVzIiB8fCB0cnVlOyBzaG90
+            IDA5X2d1aWRlc19hZ2FpbgogIHRhcF90ZXh0ICJGYW1pbHkgdmlzaXQiIHx8IHRydWU7IHNob3Qg
+            MTBfbG9ja2VkX2d1aWRlX3NoZWV0CiAgdGFwX3RleHQgIkdvIFBybyB0byB1bmxvY2siIHx8IHRy
+            dWU7IHNsZWVwIDU7IHNob3QgMTFfcGF5d2FsbAogIGR1bXBfdWk7IGdyZXAgLW9FICd0ZXh0PSJb
+            XiJdKyInICIkT1VUL3VpLnhtbCIgfCBoZWFkIC00MCB8fCB0cnVlCiAgdGFwX3RleHQgIkNvbnRp
+            bnVlIGZvciBmcmVlIiB8fCB0cnVlOyBzaG90IDEyX2FmdGVyX3BheXdhbGwKICB0YXBfdGV4dCAi
+            U2V0dGluZ3MiIHx8IHRydWU7IHNob3QgMTNfc2V0dGluZ3MKICBkdW1wX3VpOyBncmVwIC1vRSAn
+            dGV4dD0iW14iXSsiJyAiJE9VVC91aS54bWwiIHwgaGVhZCAtNDAgfHwgdHJ1ZQogIFBJRD0kKGFk
+            YiBzaGVsbCBwaWRvZiAiJFBLRyIgMj4vZGV2L251bGwgfCB0ciAtZCAnXHInIHx8IHRydWUpCiAg
+            ZWNobyAiUElEIGFmdGVyIHdhbGs6ICR7UElEOi1ERUFEfSIKZmkKCmFkYiBsb2djYXQgLWQgPiAi
+            JE9VVC9sb2djYXQudHh0IiAyPiYxIHx8IHRydWUKZWNobyAiPT0gZmF0YWwgLyBmbHV0dGVyIGVy
+            cm9ycyA9PSIKZ3JlcCAtbkUgJ0ZBVEFMIEVYQ0VQVElPTnxBbmRyb2lkUnVudGltZXxQcm9jZXNz
+            OiBjb20ucm9pZG5ldHxFL2ZsdXR0ZXJ8VW5oYW5kbGVkfFNJR1NFR1Z8U0lHQUJSVCcgIiRPVVQv
+            bG9nY2F0LnR4dCIgfCBoZWFkIC00MCB8fCB0cnVlCmVjaG8gIj09IGFwcCBsb2cgdGFpbCA9PSIK
+            Z3JlcCAtaUUgJ3Bob3RvLnBkZi5zY2FufGZsdXR0ZXJ8QWRzSW5pdHxiaWxsaW5nfFJldmVudWVD
+            YXR8UHVyY2hhc2VzJyAiJE9VVC9sb2djYXQudHh0IiB8IHRhaWwgLTQwIHx8IHRydWUKbHMgLWxh
+            ICIkT1VUIgppZiBbIC16ICIke1BJRDotfSIgXTsgdGhlbiBlY2hvICJSRVNVTFQgQ1JBU0ggcHJv
+            Y2Vzcy1kZWFkIjsgZXhpdCAyOyBmaQppZiBncmVwIC1xICdGQVRBTCBFWENFUFRJT04nICIkT1VU
+            L2xvZ2NhdC50eHQiOyB0aGVuIGVjaG8gIlJFU1VMVCBDUkFTSCBmYXRhbC1leGNlcHRpb24iOyBl
+            eGl0IDM7IGZpCmVjaG8gIlJFU1VMVCBBTElWRSBwaWQ9JFBJRCIK
+          B64
+          chmod +x /tmp/crash_repro.sh
+          bash -n /tmp/crash_repro.sh && echo "walk script syntax OK"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Fresh install + cold launch + walk (release, no seeded prefs)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash /tmp/crash_repro.sh build/app/outputs/flutter-apk/app-release.apk crash-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-pdf-scan-crash-repro
+          path: crash-out/
+          if-no-files-found: warn

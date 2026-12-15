@@ -16,13 +16,13 @@ import 'l10n_guard.dart';
 void main() {
   test('the paywall needs a real SKU, price and localized benefits', () {
     final good = StoreOffer(
-      id: IAPConfig.productId,
+      id: IAPConfig.yearly,
       price: '12',
       benefits: const [StoreBenefit(en: 'Benefit', ar: 'ميزة')],
       openPurchase: () async {},
     );
     final empty = StoreOffer(
-      id: IAPConfig.productId,
+      id: IAPConfig.yearly,
       price: '12',
       benefits: const [],
       openPurchase: () async {},
@@ -34,7 +34,7 @@ void main() {
       openPurchase: () async {},
     );
     final noPrice = StoreOffer(
-      id: IAPConfig.productId,
+      id: IAPConfig.yearly,
       price: '',
       benefits: good.benefits,
       openPurchase: () async {},
@@ -65,7 +65,7 @@ void main() {
       SharedPreferencesAsyncPlatform.instance =
           InMemorySharedPreferencesAsync.empty();
       final valid = StoreOffer(
-        id: IAPConfig.productId,
+        id: IAPConfig.yearly,
         price: '12',
         benefits: const [
           StoreBenefit(en: 'Keep a private history', ar: 'الاحتفاظ بسجل خاص'),
@@ -123,4 +123,45 @@ void main() {
       expect(title, findsOneWidget);
     },
   );
+
+  testWidgets('paywall lists the four plans with store prices only', (
+    tester,
+  ) async {
+    StoreOffer plan(String id, String price) => StoreOffer(
+      id: id,
+      price: price,
+      benefits: const [StoreBenefit(en: 'Benefit', ar: 'ميزة')],
+      openPurchase: () async {},
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ProPage(
+          offers: [
+            plan(IAPConfig.weekly, 'w-price'),
+            plan(IAPConfig.monthly, 'm-price'),
+            plan(IAPConfig.yearly, 'y-price'),
+            plan(IAPConfig.lifetime, 'l-price'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in ['Weekly', 'Monthly', 'Yearly', 'Lifetime']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    for (final price in ['w-price', 'm-price', 'y-price', 'l-price']) {
+      expect(find.text(price), findsOneWidget, reason: price);
+    }
+    await tester.scrollUntilVisible(
+      find.text('Restore purchases'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Restore purchases'), findsOneWidget);
+    expect(find.text('Terms and disclaimer'), findsOneWidget);
+    expect(find.text('App privacy'), findsOneWidget);
+  });
 }
