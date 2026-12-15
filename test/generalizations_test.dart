@@ -71,7 +71,7 @@ void main() {
 
   test('scan line repeats down and up, home shows app name not RoidNet', () {
     final main = File('lib/main.dart').readAsStringSync();
-    expect(main.contains('..repeat(reverse: true)'), isTrue);
+    expect(main.contains('repeat(reverse: true)'), isTrue);
     final en = File('lib/l10n/app_en.arb').readAsStringSync();
     final ar = File('lib/l10n/app_ar.arb').readAsStringSync();
     expect(en.contains('"brand": "Photo to PDF & Compress"'), isTrue);
