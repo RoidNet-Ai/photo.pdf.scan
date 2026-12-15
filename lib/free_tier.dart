@@ -45,9 +45,11 @@ class GuideUnlocks extends Notifier<Set<String>> {
   static const _dateKey = 'free_tier.guide_unlock_date';
   static const _idsKey = 'free_tier.guide_unlock_ids';
 
+  Future<void>? _restoring;
+
   @override
   Set<String> build() {
-    Future.microtask(_restore);
+    _restoring = Future.microtask(_restore);
     return const {};
   }
 
@@ -62,7 +64,10 @@ class GuideUnlocks extends Notifier<Set<String>> {
       if (await prefs.getString(_dateKey) != _today) return;
       final ids = await prefs.getString(_idsKey);
       if (ids == null || ids.isEmpty || !ref.mounted) return;
-      state = ids.split(',').where((id) => id.isNotEmpty).toSet();
+      state = {
+        ...state,
+        ...ids.split(',').where((id) => id.isNotEmpty),
+      };
     } catch (_) {
       // No stored unlocks is a safe free state.
     }
@@ -72,6 +77,7 @@ class GuideUnlocks extends Notifier<Set<String>> {
       state.length < FreeTier.maxRewardedGuidesPerDay;
 
   Future<void> unlock(String guideId) async {
+    await _restoring;
     if (state.contains(guideId) || !canUnlockMore) return;
     state = {...state, guideId};
     try {
