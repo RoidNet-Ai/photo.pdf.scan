@@ -1,20 +1,34 @@
-Turn photos of paperwork into one tidy PDF.
+Photo to PDF turns pictures of paperwork into a document you can save or share. Take a photo or choose images, put the pages in the right order, set a file-size limit and inspect the finished PDF before sending it. The app builds the file on your device.
 
-Take a photo or pick images you already have, put the pages in the order you want, set a size limit, then save the file or share it. Everything happens on your phone: no account, no upload, no server.
+📷 Create your document
+✅ Add up to 30 pages using pictures from your camera or gallery.
+✅ Change the order before export. Move the first page to the front without taking all the photos again.
+✅ Use your own pictures for the document; the app does not turn an image of a page into editable text.
+✅ Check the preview before saving. You can zoom in to see whether small letters, numbers or stamps are still legible.
 
-WHAT YOU CAN DO
-- Choose up to 30 pages from the camera or your gallery, then reorder them.
-- Six editing tools before export: brighten a dim photo, rotate a quarter turn, crop to the sheet, straighten a tilted page, make a black-and-white copy, and undo.
-- Cover a line you do not want to share: tap it and the whole row under your finger is covered. Dragging paints white over any shape.
-- Set a file size from 0.1 to 25 MB. The app measures the finished PDF before you export it and tells you when the cap cannot be met.
-- My documents keeps every export with its page count, size and date. Open one to read it page by page, rename it, share it again, or delete the app's own copy.
+✂️ Clean up individual pages
+You can brighten a dim image, rotate it a quarter turn, crop it to the page, straighten a tilt, make a black-and-white copy or undo an edit. Work on one page at a time when the lighting or orientation changes between photos. This can help you get a clearer result without retaking the entire document.
 
-GUIDES FOR SAUDI PAPERWORK
-Six guides show how to prepare your own copies for an Iqama renewal, school registration, a visa application, an employer file, an expense claim and a rental contract: 21 preparation steps and 15 sample pages. The guides are examples for organising your copies, not a list of attachments anyone requires. Confirm the requirements with the authority that asks for them: Absher, the Ministry of Education or the Visa Platform.
+If part of a page should not be visible, tap the line to cover it or drag to paint a white area. Check the result at full zoom before you send it, especially if it contains sensitive details. The app changes its own page image; it does not remove or change the original picture in your gallery.
 
-WHAT THIS APP IS NOT
-An image-to-PDF tool. It does not read text (no OCR) and does not correct perspective. Zoom in and check the preview before you send the file: a low size limit can make fine print hard to read.
+📏 Set the file size before you send it
+Choose a limit from 0.1 to 25 MB and measure the finished PDF before exporting. If the app cannot produce a file under the cap, try a higher limit or fewer pages instead of sending a file that is too large. If the recipient gives you a size limit, use that limit to plan what goes into each document.
 
-Arabic and English are both included.
+A smaller file can be easier to send, but heavier compression may make small print harder to read. Zoom in and check important details, such as reference numbers and signatures, before sharing the finished PDF.
 
-Contains ads (Google AdMob).
+📁 Find past exports in My documents
+✅ Open a saved copy and view it page by page.
+✅ See the date, page count and size before you choose which file to open.
+✅ Rename a document to tell it apart from similar files, or share it again using your device's sharing options.
+✅ Delete the app's copy when you no longer need it. Copies you saved or sent elsewhere stay with those destinations.
+
+🔓 Create PDFs before deciding on the guides
+The core photo-to-PDF workflow is available to start. A one-time purchase opens six paperwork guides, with checklists and fictional samples for tasks such as preparing copies for a school registration or visa application. These examples show how to organize your own documents. They are not instructions from an authority or a list of required attachments.
+
+🔍 Check the output, not just the photo
+Make sure the page order and readability are right in the preview of the finished document. A photo can look fine by itself and still be hard to read after resizing. For a form with several pages, check the first and last pages as well as any page with an edit before you save the result.
+
+🌐 Available in English and Arabic
+Choose the interface you are comfortable with. Selected photos are processed on your device. The app does not offer text recognition or automatic perspective correction, so use a straight, well-lit photo and inspect your output before sending it.
+
+For support and inquiries: info@roidnet.com

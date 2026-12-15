@@ -8,12 +8,12 @@ Default language on both stores: English (United States). Arabic is an additiona
 
 | Field | Value | Characters |
 | --- | --- | --- |
-| App name, en-US (limit 30) | `Photo to PDF & Compress` | 23 / 30 |
-| Short description, en-US (limit 80) | `Photos to one PDF: reorder, edit, cap the size, then save or share.` | 67 / 80 |
-| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 1669 / 4,000 |
-| App name, ar (limit 30) | `تحويل الصور إلى بي دي إف` | 24 / 30 |
-| Short description, ar (limit 80) | `صور إلى بي دي إف واحد: رتّب وحرّر وحدّد الحجم ثم احفظ أو شارك.` | 62 / 80 |
-| Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 1337 / 4,000 |
+| App name, en-US (limit 30) | `Photo to PDF: Scan & Compress` | 29 / 30 |
+| Short description, en-US (limit 80) | `Photo to PDF: arrange pages, edit images and set a file size before export.` | 75 / 80 |
+| Full description, en-US (limit 4,000) | `fastlane/metadata/android/en-US/full_description.txt` | 3293 / 4,000 |
+| App name, ar (limit 30) | `تحويل الصور إلى بي دي إف مضغوط` | 30 / 30 |
+| Short description, ar (limit 80) | `تحويل الصور إلى بي دي إف: رتّب الصفحات وحررها واضبط الحجم قبل الحفظ.` | 68 / 80 |
+| Full description, ar (limit 4,000) | `fastlane/metadata/android/ar/full_description.txt` | 2561 / 4,000 |
 | Category | Tools |  |
 | Contains ads | yes. Every ad answer on both stores is the ads-on set (see `docs/store/store-forms.md`) |  |
 | In-app purchases | **no**. Nothing can be bought in this build. The pro offer UI exists, but its catalogue is empty, so no paywall and no locked tile is ever shown. |  |

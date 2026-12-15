@@ -1,1 +1,1 @@
-Photos to one PDF: reorder, edit, cap the size, then save or share.
+Photo to PDF: arrange pages, edit images and set a file size before export.
