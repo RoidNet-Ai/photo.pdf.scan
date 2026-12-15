@@ -18,6 +18,7 @@ import 'pdf_view.dart';
 import 'pdf_engine.dart';
 import 'ui_shared.dart';
 import 'pro.dart';
+import 'upgrade/pro_store.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
 
@@ -27,6 +28,9 @@ void main() {
   // start() does not throw: a build that cannot initialise ads runs with them
   // off instead of taking the app down.
   unawaited(AdsInit.start());
+  // Read the store beside the first frame: a slow or missing store never holds
+  // the app back, and converting and exporting stay free without one.
+  unawaited(ProStore.instance.start());
   runApp(const ProviderScope(child: ScannerApp()));
 }
 
@@ -146,6 +150,18 @@ class _ScannerState extends ConsumerState<ScannerApp> {
   }
 }
 
+/// The banner the paid tier removes. It watches the store itself so a
+/// purchase clears it on the screen that is already open.
+class _AdBarUnlessPro extends StatelessWidget {
+  const _AdBarUnlessPro();
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: ProStore.instance,
+    builder: (context, _) =>
+        ProStore.instance.pro ? const SizedBox.shrink() : const BannerAdBar(),
+  );
+}
+
 void notice(BuildContext c, String text) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(text)));
 
@@ -161,7 +177,7 @@ class ScanHome extends ConsumerWidget {
     return Scaffold(
       // Collapses to nothing until an ad has loaded, so a build with ads off,
       // unfilled or unconfigured leaves no empty box behind.
-      bottomNavigationBar: const BannerAdBar(),
+      bottomNavigationBar: const _AdBarUnlessPro(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -2197,7 +2213,9 @@ class _GuidesState extends ConsumerState<GuidesPage> {
     final l = context.l;
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final key = ar ? 'ar' : 'en';
-    return ref
+    return AnimatedBuilder(
+      animation: ProStore.instance,
+      builder: (context, _) => ref
         .watch(guidesProvider)
         .when(
           loading: () =>
@@ -2212,6 +2230,36 @@ class _GuidesState extends ConsumerState<GuidesPage> {
             ],
           ),
           data: (items) {
+            // The guides are the paid tier. The names stay visible so a reader
+            // can see what is there; the contents need the purchase.
+            if (!proActive()) {
+              return FocusPage(
+                title: l.guidesTitle,
+                description: l.guidesBody,
+                icon: Icons.lock_outline,
+                headerActions: [
+                  IconButton(
+                    tooltip: l.settings,
+                    onPressed: () => context.push('/settings'),
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+                ],
+                children: [
+                  for (final g in items)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text(g.label(ar)),
+                      onTap: () => openProOffer(context, ref),
+                    ),
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: () => openProOffer(context, ref),
+                    child: Text(l.proBuy),
+                  ),
+                ],
+              );
+            }
             final item = items.where((g) => g.id == widget.id).firstOrNull;
             if (item == null) {
               return FocusPage(
@@ -2309,6 +2357,7 @@ class _GuidesState extends ConsumerState<GuidesPage> {
               ),
             );
           },
-        );
+        ),
+    );
   }
 }

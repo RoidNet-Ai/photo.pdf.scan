@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'iap_config.dart';
+import 'upgrade/pro_store.dart';
 import 'ui_shared.dart';
 
 class StoreBenefit {
@@ -22,11 +23,54 @@ class StoreOffer {
   final Future<void> Function() openPurchase;
 }
 
-// Supply a verified billing adapter only after the store product and its paid
-// benefits, restore path and privacy details are all ready.
-final proOffersProvider = FutureProvider<List<StoreOffer>>(
-  (_) async => const [],
-);
+/// What the paid tier actually contains: the six guides in assets/guides.json
+/// and the banner ads this app otherwise shows.
+const _benefits = <StoreBenefit>[
+  StoreBenefit(
+    en: 'All six paperwork guides, with their checklists and samples',
+    ar: 'أدلة الأوراق الستة كلها، بقوائمها ونماذجها',
+  ),
+  StoreBenefit(en: 'No banner ads', ar: 'بلا إعلانات'),
+  StoreBenefit(
+    en: 'One payment, kept for good. No subscription.',
+    ar: 'دفعة واحدة تبقى لك. بلا اشتراك.',
+  ),
+];
+
+/// The real store. It answers with a price the store formatted and nothing
+/// else: with no SDK key, no product or no network the list stays empty and no
+/// paywall can open.
+final proOffersProvider = FutureProvider<List<StoreOffer>>((ref) async {
+  final store = ProStore.instance;
+  await store.start();
+  if (!store.configured) return const [];
+  final price = await store.priceFor(IAPConfig.productId);
+  if (price == null || price.trim().isEmpty) return const [];
+  return [
+    StoreOffer(
+      id: IAPConfig.productId,
+      price: price,
+      benefits: _benefits,
+      openPurchase: () async {
+        await store.buy(IAPConfig.productId);
+      },
+    ),
+  ];
+});
+
+/// True when the paid tier is active. Screens that hold content back listen to
+/// this so a purchase shows up everywhere at once.
+bool proActive() => ProStore.instance.pro;
+
+/// Opens the paywall for a locked feature. Nothing happens when the store has
+/// no price to show, so a build without a store never blocks the free app.
+Future<void> openProOffer(BuildContext context, WidgetRef ref) async {
+  final offer =
+      purchasableOffer(ref.read(proOffersProvider).asData?.value) ??
+      purchasableOffer(await ref.read(proOffersProvider.future));
+  if (offer == null || !context.mounted) return;
+  await _openOffer(context, offer);
+}
 
 StoreOffer? purchasableOffer(List<StoreOffer>? offers) => offers
     ?.where(
