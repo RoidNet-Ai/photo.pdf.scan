@@ -62,21 +62,39 @@ class Client:
         self.key = os.environ["ASC_KEY_P8"]
         self.kid = os.environ["ASC_KEY_ID"]
         self.iss = os.environ["ASC_ISSUER_ID"]
+        self._tok = None
+        self._tok_exp = 0
 
     def token(self):
+        # One token reused until shortly before it expires. Minting a token per
+        # request gets the key refused mid-run with 401 NOT_AUTHORIZED, which is
+        # what a run of this script hit on 2026-12-15 after ~60 requests.
         now = int(time.time())
-        return jwt.encode({"iss": self.iss, "iat": now, "exp": now + 900,
-                           "aud": "appstoreconnect-v1"}, self.key,
-                          algorithm="ES256",
-                          headers={"kid": self.kid, "typ": "JWT"})
+        if self._tok and now < self._tok_exp - 60:
+            return self._tok
+        self._tok_exp = now + 780
+        self._tok = jwt.encode({"iss": self.iss, "iat": now,
+                                "exp": self._tok_exp,
+                                "aud": "appstoreconnect-v1"}, self.key,
+                               algorithm="ES256",
+                               headers={"kid": self.kid, "typ": "JWT"})
+        return self._tok
 
     def call(self, method, path, body=None, ok=(200, 201, 204), **params):
-        headers = {"Authorization": "Bearer " + self.token()}
-        if body is not None:
-            headers["Content-Type"] = "application/json"
-        r = requests.request(method, API + path, headers=headers, params=params,
-                             data=None if body is None else json.dumps(body),
-                             timeout=180)
+        for attempt in (1, 2):
+            headers = {"Authorization": "Bearer " + self.token()}
+            if body is not None:
+                headers["Content-Type"] = "application/json"
+            r = requests.request(method, API + path, headers=headers,
+                                 params=params,
+                                 data=None if body is None else json.dumps(body),
+                                 timeout=180)
+            if r.status_code == 401 and attempt == 1:
+                say("reauth", "%s %s -> 401, minting a new token and retrying"
+                    % (method, path))
+                self._tok = None
+                continue
+            break
         if r.status_code not in ok:
             raise RuntimeError("%s %s -> %s %s" %
                                (method, path, r.status_code, r.text[:600]))
