@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Replace the Apple iPhone screenshot sets from fastlane/screenshots/<locale>/designed/.
+"""Replace the Apple iPhone screenshot sets from the repo's finished art.
+
+Sets and their source folders:
+  APP_IPHONE_67  <- fastlane/screenshots/<locale>/designed/
+  APP_IPHONE_61  <- fastlane/screenshots/<locale>/designed-1179x2556/
 
 Modes:
   verify  read only: app/version state, locales, existing sets and shot states,
-          plus the local files and the display type they resolve to.
-  apply   for each locale present (en-US, ar-SA): delete the shots in the one
-          iPhone set the local art resolves to, upload the numbered files,
-          mark them uploaded, then poll until every shot is COMPLETE.
+          plus the local files and the display type each folder resolves to.
+  apply   for each locale present (en-US, ar-SA) and each set that has local
+          art: delete the shots in that set, upload the numbered files, mark
+          them uploaded, then poll until every shot is COMPLETE.
 
 Rules this script keeps:
   - It never submits anything for review, never touches the binary, never
@@ -14,7 +18,8 @@ Rules this script keeps:
   - It refuses to write when the version is not in an editable state.
   - It never resizes or re-encodes art: a wrong pixel size is reported, not
     fixed, because a resized screenshot is a bad screenshot.
-  - It leaves the iPad set and every other display type alone.
+  - A set with no local art is skipped and said so; nothing is deleted from a
+    set this run will not refill.
 
 Env (set by the workflow, never on a command line): ASC_KEY_P8, ASC_KEY_ID,
 ASC_ISSUER_ID, BUNDLE_ID.
@@ -34,7 +39,9 @@ API = "https://api.appstoreconnect.apple.com"
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED",
             "METADATA_REJECTED", "INVALID_BINARY"}
 LOCALES = ["en-US", "ar-SA"]
-SRC = "fastlane/screenshots/%s/designed"
+BASE = "fastlane/screenshots/%s"
+SETS = [("APP_IPHONE_67", "designed"),
+        ("APP_IPHONE_61", "designed-1179x2556")]
 # Apple accepts one size per display type; these are the sizes a phone set takes.
 DISPLAY = {
     (1290, 2796): "APP_IPHONE_67",
@@ -103,10 +110,7 @@ def app_and_version(c, bundle):
                                        v["id"]))
     editable = [v for v in versions
                 if v["attributes"].get("appStoreState") in EDITABLE]
-    if editable:
-        v = editable[0]
-    else:
-        v = versions[0] if versions else None
+    v = editable[0] if editable else (versions[0] if versions else None)
     if v is None:
         raise RuntimeError("no iOS version on app %s" % app["id"])
     say("selected", "%s %s" % (v["attributes"]["versionString"],
@@ -121,41 +125,45 @@ def localizations(c, version_id):
 
 
 def screenshot_sets(c, loc_id):
-    out = {}
-    for s in c.all("/v1/appStoreVersionLocalizations/%s/appScreenshotSets"
-                   % loc_id, limit=50):
-        out[s["attributes"].get("screenshotDisplayType")] = s["id"]
-    return out
+    return {s["attributes"].get("screenshotDisplayType"): s["id"]
+            for s in c.all("/v1/appStoreVersionLocalizations/%s/appScreenshotSets"
+                           % loc_id, limit=50)}
 
 
 def shots_of(c, set_id):
     return c.all("/v1/appScreenshotSets/%s/appScreenshots" % set_id, limit=50)
 
 
-def local_files(locale, limit):
-    folder = SRC % locale
-    if not os.path.isdir(folder):
-        return folder, []
-    names = [n for n in sorted(os.listdir(folder))
+def local_files(locale, folder, limit):
+    path = os.path.join(BASE % locale, folder)
+    if not os.path.isdir(path):
+        return path, []
+    names = [n for n in sorted(os.listdir(path))
              if n.lower().endswith(".png") and n[0].isdigit()]
-    return folder, [os.path.join(folder, n) for n in names][:limit]
+    return path, [os.path.join(path, n) for n in names][:limit]
 
 
-def resolve_type(files):
-    sizes = []
+def resolve_type(files, want):
+    types = set()
     for f in files:
         w, h = Image.open(f).size
-        sizes.append((os.path.basename(f), w, h, DISPLAY.get((w, h))))
-    types = {s[3] for s in sizes}
-    for name, w, h, dt in sizes:
-        say("local", "%s %sx%s -> %s" % (name, w, h, dt or "UNSUPPORTED SIZE"))
-    if None in types:
-        raise RuntimeError("a file is not an accepted iPhone size; fix the art, "
-                           "this script will not resize it")
+        dt = DISPLAY.get((w, h))
+        say("local", "%s %sx%s -> %s" % (os.path.basename(f), w, h,
+                                         dt or "UNSUPPORTED SIZE"))
+        if dt is None:
+            raise RuntimeError("%s is not an accepted iPhone size; fix the art, "
+                               "this script will not resize it"
+                               % os.path.basename(f))
+        types.add(dt)
     if len(types) != 1:
         raise RuntimeError("mixed display types %s; Apple needs one size per set"
                            % sorted(types))
-    return sizes[0][3]
+    got = types.pop()
+    if got != want:
+        raise RuntimeError("art in this folder is %s but the folder is wired to "
+                           "%s; refusing to upload it to the wrong set"
+                           % (got, want))
+    return got
 
 
 def upload(c, set_id, path):
@@ -207,8 +215,7 @@ def main():
     locales_wanted = [l.strip() for l in args.locales.split(",") if l.strip()]
 
     c = Client()
-    bundle = os.environ["BUNDLE_ID"]
-    app, version = app_and_version(c, bundle)
+    app, version = app_and_version(c, os.environ["BUNDLE_ID"])
     locs = localizations(c, version["id"])
     say("locales", ", ".join(sorted(locs)))
 
@@ -217,13 +224,18 @@ def main():
         if locale not in locs:
             say("skip", "%s: no localization on this version" % locale)
             continue
-        folder, files = local_files(locale, args.limit)
-        if not files:
-            say("skip", "%s: no numbered PNG in %s" % (locale, folder))
-            continue
-        dtype = resolve_type(files)
-        plan[locale] = (dtype, files)
-        say("plan", "%s %s %d files from %s" % (locale, dtype, len(files), folder))
+        for dtype, folder in SETS:
+            path, files = local_files(locale, folder, args.limit)
+            if not files:
+                say("skip", "%s %s: no numbered PNG in %s" % (locale, dtype, path))
+                continue
+            try:
+                resolve_type(files, dtype)
+            except RuntimeError as e:
+                say("failed", "%s %s: %s" % (locale, dtype, e))
+                return 1
+            plan[(locale, dtype)] = files
+            say("plan", "%s %s %d files from %s" % (locale, dtype, len(files), path))
 
     if args.mode == "verify":
         report(c, locs)
@@ -239,10 +251,9 @@ def main():
         return 1
 
     failed = 0
-    for locale, (dtype, files) in plan.items():
+    for (locale, dtype), files in plan.items():
         loc_id = locs[locale]
-        sets = screenshot_sets(c, loc_id)
-        set_id = sets.get(dtype)
+        set_id = screenshot_sets(c, loc_id).get(dtype)
         if set_id is None:
             body = {"data": {"type": "appScreenshotSets",
                              "attributes": {"screenshotDisplayType": dtype},
@@ -264,7 +275,7 @@ def main():
     for attempt in range(30):
         time.sleep(20)
         pending = []
-        for locale, (dtype, files) in plan.items():
+        for (locale, dtype), files in plan.items():
             set_id = screenshot_sets(c, locs[locale]).get(dtype)
             shots = shots_of(c, set_id) if set_id else []
             states = [(s["attributes"].get("assetDeliveryState") or {}).get("state")
@@ -272,7 +283,7 @@ def main():
             say("poll", "%s %s count=%d/%d states=%s" %
                 (locale, dtype, len(shots), len(files), states))
             if len(shots) != len(files) or any(st != "COMPLETE" for st in states):
-                pending.append(locale)
+                pending.append("%s %s" % (locale, dtype))
         if not pending:
             say("done", "every set is complete")
             return 0
