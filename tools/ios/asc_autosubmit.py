@@ -47,6 +47,22 @@ def main():
         say('done', 'already submitted (%s); nothing to do' % state)
         disable_self()
         return 0
+    for b in client.all('/v1/builds', **{'filter[app]': app, 'limit': 20,
+                                         'sort': '-uploadedDate'}):
+        a = b['attributes']
+        say('builds', 'version=%s processing=%s uploaded=%s expired=%s'
+            % (a.get('version'), a.get('processingState'),
+               a.get('uploadedDate'), a.get('expired')))
+    try:
+        for u in client.all('/v1/apps/%s/buildUploads' % app,
+                            **{'limit': 20, 'sort': '-createdDate'}):
+            a = u['attributes']
+            say('upload', '%s %s/%s state=%s created=%s errors=%s'
+                % (u['id'], a.get('cfBundleShortVersionString'),
+                   a.get('cfBundleVersion'), a.get('state'),
+                   a.get('createdDate'), a.get('errors')))
+    except Exception as exc:  # diagnostic only
+        say('upload', 'buildUploads list failed: %s' % exc)
     build = find_build(client, app, SHORT, BUILD)
     if not build:
         say('build', 'build %s not found in App Store Connect' % BUILD)
