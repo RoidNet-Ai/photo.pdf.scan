@@ -72,11 +72,11 @@ if pid in otps:
             print(' ACTIVATE_OTP batchUpdateStates',po['purchaseOptionId'],r.status_code,r.text[:800]); ok=ok and r.ok
 else:
     conv,other=convert(TARGETS['pro_lifetime'])
-    regional=[{'regionCode':rc,'price':(price.get('price') if isinstance(price,dict) and 'price' in price else price),'availability':'AVAILABILITY_AVAILABLE'} for rc,price in conv.items()]
+    regional=[{'regionCode':rc,'price':(price.get('price') if isinstance(price,dict) and 'price' in price else price),'availability':'AVAILABLE'} for rc,price in conv.items()]
     if not any(x['regionCode']=='US' for x in regional):
-        regional.append({'regionCode':'US','price':money(TARGETS['pro_lifetime']),'availability':'AVAILABILITY_AVAILABLE'})
+        regional.append({'regionCode':'US','price':money(TARGETS['pro_lifetime']),'availability':'AVAILABLE'})
     title,desc=TITLES['pro_lifetime']
-    body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':TITLES_AR['pro_lifetime'][0],'description':TITLES_AR['pro_lifetime'][1]}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS['pro_lifetime'])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS['pro_lifetime']*0.92,2),'EUR')),'availability':'AVAILABILITY_AVAILABLE'}}]}
+    body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':TITLES_AR['pro_lifetime'][0],'description':TITLES_AR['pro_lifetime'][1]}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS['pro_lifetime'])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS['pro_lifetime']*0.92,2),'EUR')),'availability':'AVAILABLE'}}]}
     # oneTimeProducts has no create endpoint (POST -> 404); batchUpdate with
     # allowMissing creates it.
     r=s.post(B+'/oneTimeProducts:batchUpdate',json={'requests':[{'oneTimeProduct':body,'updateMask':'listings,purchaseOptions','regionsVersion':{'version':'2026/01'},'allowMissing':True,'latencyTolerance':'PRODUCT_UPDATE_LATENCY_TOLERANCE_LATENCY_TOLERANT'}]})
