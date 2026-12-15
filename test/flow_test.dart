@@ -212,7 +212,7 @@ void main() {
 
       // The page row looks tappable, so it must do something: show the page at
       // full size, where the small print can actually be judged.
-      await t.tap(find.text('الصفحة ٢'));
+      await t.tap(find.text('الصفحة 2'));
       await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 150)),
       );
@@ -271,7 +271,7 @@ void main() {
       // Read-only thumbnail strip on the home screen should reflect the real draft.
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
-      expect(find.text('عدد الصفحات: ٣'), findsOneWidget);
+      expect(find.text('عدد الصفحات: 3'), findsOneWidget);
       await t.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
@@ -286,7 +286,7 @@ void main() {
       await t.pumpAndSettle();
       expect(
         t.widget<TextField>(find.byType(TextField)).controller!.text,
-        '٢',
+        '2',
         reason: 'the cap field starts on an Arabic-Indic digit',
       );
       // The four size chips must read 1, 2, 5, 10 in the direction the language
@@ -296,10 +296,10 @@ void main() {
       Future<void> expectReadingOrder() async {
         final chips = [
           for (final label in [
-            '١ ميغابايت',
-            '٢ ميغابايت',
-            '٥ ميغابايت',
-            '١٠ ميغابايت',
+            '1 ميغابايت',
+            '2 ميغابايت',
+            '5 ميغابايت',
+            '10 ميغابايت',
           ])
             t.getRect(find.text(label)),
         ];
@@ -336,7 +336,7 @@ void main() {
       // Built from the constants, not spelled out here: the sentence has to
       // carry whatever PdfSettings says the range is.
       expect(
-        find.textContaining('من \u2066٠٫١\u2069 إلى \u2066٢٥\u2069 ميغابايت'),
+        find.textContaining('من \u20660.1\u2069 إلى \u206625\u2069 ميغابايت'),
         findsOneWidget,
       );
       await t.enterText(find.byType(TextField), '٠٫٨');

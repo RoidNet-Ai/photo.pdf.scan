@@ -193,12 +193,12 @@ def ar_home():
               (255, 255, 255), True, "ma")
     y += 580
     draw_text(d, (PW - 70, y), "آخر صفحات المسودة", ar_font(42), INK, True, "ra")
-    draw_text(d, (70, y + 6), "عدد الصفحات: ٣", ar_font(34, False), GREY, True, "la")
+    draw_text(d, (70, y + 6), "عدد الصفحات: 3", ar_font(34, False), GREY, True, "la")
     y += 80
     for i in range(3):
         x = PW - 70 - 270 - i * 300
         page_thumb(d, x, y, 270, 360, lines=8)
-        draw_text(d, (x + 135, y + 385), f"الصفحة {'١٢٣'[i]}",
+        draw_text(d, (x + 135, y + 385), f"الصفحة {'123'[i]}",
                   ar_font(32, False), GREY, True, "ma")
     y += 480
     d.rounded_rectangle([PW - 470, y, PW - 70, y + 110], radius=24,
@@ -212,7 +212,7 @@ def ar_home():
 def ar_source():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة ١ من ٤", "من أين تريد إضافة الصفحات؟", "")
+    y = title_block(d, True, "الخطوة 1 من 4", "من أين تريد إضافة الصفحات؟", "")
     y = button(d, y, "اختيار الصور", True)
     y = button(d, y, "التقاط صورة", True, filled=False)
     y += 30
@@ -224,10 +224,10 @@ def ar_source():
 def ar_order():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة ٢ من ٤", "رتّب الصفحات",
+    y = title_block(d, True, "الخطوة 2 من 4", "رتّب الصفحات",
                     "اسحب الصفحة أو استخدم سهمي الأعلى والأسفل.")
     for i in range(4):
-        y = row_card(d, True, y, f"الصفحة {'١٢٣٤'[i]}", right="↑  ↓  ⋮")
+        y = row_card(d, True, y, f"الصفحة {'1234'[i]}", right="↑  ↓  ⋮")
     bf = ar_font(34, False)
     for line in wrap(d, "من زر النقاط في كل صفحة: تعديل الصفحة أو حذفها. والتدوير وإخفاء الأجزاء داخل التعديل.",
                      bf, PW - 200, True):
@@ -276,10 +276,10 @@ def editor_panel(rtl):
 def ar_size():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة ٣ من ٤", "حدّد الحدّ الأقصى لحجم الملف",
+    y = title_block(d, True, "الخطوة 3 من 4", "حدّد الحدّ الأقصى لحجم الملف",
                     "اختر الحد الذي تطلبه الجهة المستلمة. يمكنك كتابة قيمة أخرى.")
-    opts = [("١ ميغابايت", "حتى ٣ صفحات"), ("٢ ميغابايت", "حتى ٦ صفحات"),
-            ("٥ ميغابايت", "حتى ١٦ صفحة"), ("١٠ ميغابايت", "٣٠ صفحة · حدّ الصفحات")]
+    opts = [("1 ميغابايت", "حتى 3 صفحات"), ("2 ميغابايت", "حتى 6 صفحات"),
+            ("5 ميغابايت", "حتى 16 صفحة"), ("10 ميغابايت", "30 صفحة · حدّ الصفحات")]
     for i, (a, b) in enumerate(opts):
         col = i % 2
         x1 = PW - 70 - col * 480
@@ -298,7 +298,7 @@ def ar_size():
     y += 64
     d.rounded_rectangle([70, y, PW - 70, y + 130], radius=20,
                         outline=(150, 166, 180), width=3)
-    draw_text(d, (PW - 110, y + 65), "٢", ar_font(44, False), INK, True, "rm")
+    draw_text(d, (PW - 110, y + 65), "2", ar_font(44, False), INK, True, "rm")
     draw_text(d, (PW - 110, y - 24), "الحدّ بالميغابايت", ar_font(30, False),
               GREY, True, "ra")
     button(d, y + 190, "إنشاء معاينة", True)
@@ -308,13 +308,13 @@ def ar_size():
 def ar_check():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة ٤ من ٤", "راجع النتيجة",
+    y = title_block(d, True, "الخطوة 4 من 4", "راجع النتيجة",
                     "اضغط على أي صفحة لتكبيرها. راجع التواريخ والأرقام والتواقيع والنصوص الصغيرة.")
-    draw_text(d, (PW - 70, y), "الحجم ٤٥٨ كيلوبايت من أصل ٢ ميغابايت",
+    draw_text(d, (PW - 70, y), "الحجم 458 كيلوبايت من أصل 2 ميغابايت",
               ar_font(42), INK, True, "ra")
     y += 90
     for i in range(4):
-        y = row_card(d, True, y, f"الصفحة {'١٢٣٤'[i]}", right="⌕")
+        y = row_card(d, True, y, f"الصفحة {'1234'[i]}", right="⌕")
     d.rounded_rectangle([PW - 130, y + 8, PW - 70, y + 68], radius=10,
                         outline=(120, 136, 150), width=4)
     bf = ar_font(38, False)
@@ -351,7 +351,7 @@ def library_panel(rtl):
         img, d = panel_base(True, "رويدنت")
         title = "مستنداتي"
         body = "كل ملف تحفظه أو تشاركه يبقى هنا، لترسله مرة أخرى دون إعادة إنشائه."
-        rows = [("ملف بي دي إف · ٤ صفحات", "إرسال مرة أخرى"),
+        rows = [("ملف بي دي إف · 4 صفحات", "إرسال مرة أخرى"),
                 ("ملف بي دي إف · صفحتان", "إرسال مرة أخرى")]
     else:
         img, d = panel_base(False, "ROIDNET")
@@ -450,7 +450,7 @@ FRAMES = [
     ("HIDE A LINE BEFORE YOU SEND", "ROTATE AND EDIT IN THE EDITOR",
      "أخفِ سطرًا قبل الإرسال", "تدوير وتعديل داخل المحرر"),
     ("PICK THE SIZE THE OFFICE ACCEPTS", "1, 2, 5 OR 10 MB",
-     "اختر الحجم الذي يقبله المكتب", "١ أو ٢ أو ٥ أو ١٠ ميجابايت"),
+     "اختر الحجم الذي يقبله المكتب", "1 أو 2 أو 5 أو 10 ميجابايت"),
     ("CHECK EVERY PAGE BEFORE YOU SEND", "ZOOM IN ON DATES AND IDS",
      "راجع كل صفحة قبل الإرسال", "قرّب على التواريخ والأرقام"),
     ("KNOW WHAT TO BRING BEFORE YOU QUEUE", "PAPERWORK GUIDES",

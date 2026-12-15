@@ -133,16 +133,16 @@ void main() {
     }
     expect(find.text('إقامة.pdf'), findsOneWidget);
     // The counter is in Arabic digits and names the page it is showing.
-    expect(find.text('الصفحة ١ من ٣'), findsOneWidget);
+    expect(find.text('الصفحة 1 من 3'), findsOneWidget);
     await t.tap(find.byTooltip('التالي'));
     for (var i = 0; i < 40; i++) {
       await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
       await t.pump(const Duration(milliseconds: 25));
-      if (find.text('الصفحة ٢ من ٣').evaluate().isNotEmpty) break;
+      if (find.text('الصفحة 2 من 3').evaluate().isNotEmpty) break;
     }
-    expect(find.text('الصفحة ٢ من ٣'), findsOneWidget);
+    expect(find.text('الصفحة 2 من 3'), findsOneWidget);
   });
 
   testWidgets('a page that will not render says so instead of showing blank', (
@@ -220,9 +220,9 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
       await t.pump(const Duration(milliseconds: 25));
-      if (find.text('الصفحة ١ من ١٢').evaluate().isNotEmpty) break;
+      if (find.text('الصفحة 1 من 12').evaluate().isNotEmpty) break;
     }
-    await t.tap(find.text('الصفحة ١ من ١٢'));
+    await t.tap(find.text('الصفحة 1 من 12'));
     await t.pumpAndSettle();
     expect(find.text('انتقل إلى صفحة'), findsOneWidget);
     // The page you are on is the selected row.
@@ -236,7 +236,7 @@ void main() {
     // because the counter behind it can carry the same words.
     final tile = find.descendant(
       of: find.byType(SimpleDialog),
-      matching: find.text('الصفحة ٧ من ١٢'),
+      matching: find.text('الصفحة 7 من 12'),
     );
     await t.scrollUntilVisible(
       tile,

@@ -87,8 +87,8 @@ void main() {
     expect(find.text('ملف الإقامة.pdf'), findsOneWidget);
     // Pages and size come from the same formatters the rest of the app uses,
     // so the row cannot drift into Latin digits.
-    expect(find.textContaining('٣ صفحات'), findsOneWidget);
-    expect(find.textContaining('١٫٢'), findsOneWidget);
+    expect(find.textContaining('3 صفحات'), findsOneWidget);
+    expect(find.textContaining('1.2'), findsOneWidget);
     // The decimal mark is the Arabic one, and the separators are bullets so no
     // dot between two numbers can be read as a decimal point.
     final meta = t
@@ -100,7 +100,7 @@ void main() {
     expect(find.textContaining('لا مستندات محفوظة بعد'), findsNothing);
   });
 
-  testWidgets('one page is صفحة واحدة, not ١ صفحة', (t) async {
+  testWidgets('one page is صفحة واحدة, not 1 صفحة', (t) async {
     // The singular is the case nobody looks at, and Arabic does not put a
     // numeral on it.
     await t.runAsync(() async {
@@ -117,14 +117,14 @@ void main() {
     });
     await open(t);
     expect(find.textContaining('صفحة واحدة'), findsOneWidget);
-    expect(find.textContaining('١ صفحة'), findsNothing);
+    expect(find.textContaining('1 صفحة'), findsNothing);
     // A whole number of kilobytes carries no decimal, and no Latin stop.
     final meta = t
         .widgetList<Text>(find.byType(Text))
         .map((w) => w.data ?? '')
         .firstWhere((v) => v.contains('كيلوبايت'));
     expect(meta.contains('.'), isFalse, reason: 'Latin full stop in "$meta"');
-    expect(meta.contains('٫٠'), isFalse, reason: 'trailing zero in "$meta"');
+    expect(meta.contains('.0'), isFalse, reason: 'trailing zero in "$meta"');
   });
 
   testWidgets('a row can be renamed, and the new name is what the list shows', (

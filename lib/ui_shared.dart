@@ -40,32 +40,17 @@ class AppLanguage extends Notifier<String> {
   }
 }
 
-const _arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-
 extension Digits on BuildContext {
   bool get isArabic => Localizations.localeOf(this).languageCode == 'ar';
 
-  /// Arabic-Indic digits (٠١٢…) in Arabic UI, Western digits in English.
-  String num(int value) {
-    final text = '$value';
-    if (!isArabic) return text;
-    return text.replaceAllMapped(
-      RegExp('[0-9]'),
-      (m) => _arabicDigits[int.parse(m[0]!)],
-    );
-  }
+  /// Latin digits (0-9) in every language, Arabic included (Muhammad's
+  /// fleet rule, 2026-12-15). Never Arabic-Indic digits, and never a
+  /// locale NumberFormat that could convert them.
+  String num(int value) => '$value';
 
-  /// Up to three decimals, with the Arabic decimal mark ٫ in Arabic UI.
-  String amount(double value) {
-    final text = value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
-    if (!isArabic) return text;
-    return text
-        .replaceAllMapped(
-          RegExp('[0-9]'),
-          (m) => _arabicDigits[int.parse(m[0]!)],
-        )
-        .replaceAll('.', '٫');
-  }
+  /// Up to three decimals, Latin digits and a Latin decimal mark always.
+  String amount(double value) =>
+      value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
 }
 
 extension L10n on BuildContext {
@@ -119,16 +104,16 @@ ThemeData buildTheme(Brightness brightness, {bool arabic = false}) {
   return base.copyWith(
     textTheme: base.textTheme.copyWith(
       headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontSize: 26,
+        fontSize: 30,
         fontWeight: FontWeight.w800,
         height: 1.27,
       ),
       titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontSize: 17,
+        fontSize: 19,
         fontWeight: FontWeight.w700,
       ),
       bodyMedium: base.textTheme.bodyMedium?.copyWith(
-        fontSize: 14,
+        fontSize: 16,
         height: 1.5,
       ),
     ),
@@ -359,18 +344,14 @@ class SettingsPage extends ConsumerWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.support_agent_outlined),
-          title: Text(l.support),
-          subtitle: Text(
-            AppConfig.supportPhone,
-            textDirection: TextDirection.ltr,
-          ),
+          leading: const Icon(Icons.chat_outlined),
+          title: Text(l.whatsappSupport),
           onTap: () async {
             var opened = false;
             try {
-              opened = await launchUrl(AppConfig.supportPhoneUri);
+              opened = await launchUrl(AppConfig.whatsappUri, mode: LaunchMode.externalApplication);
             } catch (_) {
-              // The number stays readable on screen.
+              // The button is the contact; no number is shown as text.
             }
             if (!opened && context.mounted) {
               ScaffoldMessenger.of(

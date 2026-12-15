@@ -107,7 +107,7 @@ void main() {
     // The page row looks tappable, so it opens the page at full size.
     // Page three, not two: page two is the rotated one, and a sideways frame
     // cannot show whether the viewer fits an ordinary page.
-    await t.tap(find.text('الصفحة ٣'));
+    await t.tap(find.text('الصفحة 3'));
     await t.pumpAndSettle(const Duration(seconds: 2));
     expect(find.byType(InteractiveViewer), findsOneWidget);
     await capture(t, 'scanner-page-viewer-ar');
@@ -201,7 +201,7 @@ void main() {
     // pages, which is a platform call, so the frame that shows the viewer is
     // not the frame that shows the counter. Settling proves nothing here: the
     // walk has to wait for the text it asserts on.
-    await until(t, find.textContaining('من ٣'));
+    await until(t, find.textContaining('من 3'));
     await capture(t, 'scanner-document-viewer-ar');
 
     // The counter is the way to a page you are not next to. A widget test holds

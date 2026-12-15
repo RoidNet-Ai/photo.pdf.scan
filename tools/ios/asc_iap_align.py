@@ -14,23 +14,29 @@ WEEKLY_ID = BUNDLE + '.pro_weekly'
 MONTHLY_ID = BUNDLE + '.pro_monthly'
 YEARLY_ID = BUNDLE + '.pro_yearly'
 LIFETIME_ID = BUNDLE + '.pro_lifetime'
-SUB_PERIODS = {WEEKLY_ID: 'ONE_WEEK', MONTHLY_ID: 'ONE_MONTH', YEARLY_ID: 'ONE_YEAR'}
+YEARLY_DISCOUNT_ID = BUNDLE + '.pro_yearly_discount'
+LIFETIME_DISCOUNT_ID = BUNDLE + '.pro_lifetime_discount'
+SUB_PERIODS = {WEEKLY_ID: 'ONE_WEEK', MONTHLY_ID: 'ONE_MONTH', YEARLY_ID: 'ONE_YEAR', YEARLY_DISCOUNT_ID: 'ONE_YEAR'}
 # Pricing decision 2026-12-15: US base, Apple equalizes.
-TARGET_USD = {WEEKLY_ID: 2.99, MONTHLY_ID: 4.99, YEARLY_ID: 24.99, LIFETIME_ID: 39.99}
-NAMES = {WEEKLY_ID: 'Pro Weekly', MONTHLY_ID: 'Pro Monthly', YEARLY_ID: 'Pro Yearly', LIFETIME_ID: 'Pro Lifetime'}
+TARGET_USD = {WEEKLY_ID: 2.99, MONTHLY_ID: 4.99, YEARLY_ID: 24.99, LIFETIME_ID: 39.99, YEARLY_DISCOUNT_ID: 14.99, LIFETIME_DISCOUNT_ID: 24.99}
+NAMES = {WEEKLY_ID: 'Pro Weekly', MONTHLY_ID: 'Pro Monthly', YEARLY_ID: 'Pro Yearly', LIFETIME_ID: 'Pro Lifetime', YEARLY_DISCOUNT_ID: 'Pro Yearly Discount', LIFETIME_DISCOUNT_ID: 'Pro Lifetime Discount'}
 # Display name (<=30) + description (<=45 for subs, <=55 IAP) per locale,
 # in ORDER sequence.
 LOC = {
     'en-US': ('Pro Weekly', 'Unlock all Pro guides for a week',
               'Pro Monthly', 'Unlock all Pro guides for a month',
               'Pro Yearly', 'Unlock all Pro guides for a year',
-              'Pro Lifetime', 'Unlock all Pro guides forever'),
+              'Pro Lifetime', 'Unlock all Pro guides forever',
+              'Pro Yearly Discount', 'All Pro guides for a year, discounted',
+              'Pro Lifetime Discount', 'All Pro guides forever, discounted'),
     'ar-SA': ('Pro أسبوعي', 'افتح كل أدلة Pro لمدة أسبوع',
               'Pro شهري', 'افتح كل أدلة Pro لمدة شهر',
               'Pro سنوي', 'افتح كل أدلة Pro لمدة سنة',
-              'Pro مدى الحياة', 'افتح كل أدلة Pro للأبد'),
+              'Pro مدى الحياة', 'افتح كل أدلة Pro للأبد',
+              'Pro سنوي خصم', 'كل أدلة Pro لسنة بسعر مخفض',
+              'Pro مدى الحياة خصم', 'كل أدلة Pro للأبد بسعر مخفض'),
 }
-ORDER = [WEEKLY_ID, MONTHLY_ID, YEARLY_ID, LIFETIME_ID]
+ORDER = [WEEKLY_ID, MONTHLY_ID, YEARLY_ID, LIFETIME_ID, YEARLY_DISCOUNT_ID, LIFETIME_DISCOUNT_ID]
 SUB_IDS = set(SUB_PERIODS)
 
 def token():

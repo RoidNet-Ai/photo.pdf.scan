@@ -21,7 +21,9 @@ import 'pro.dart';
 import 'upgrade/pro_store.dart';
 import 'ads/ad_config.dart';
 import 'ads/ads_init.dart';
+import 'ads/app_open_ad.dart';
 import 'ads/banner_ad_bar.dart';
+import 'ads/native_ad_card.dart';
 import 'ads/interstitial_ad.dart';
 import 'ads/rewarded_ad.dart';
 import 'free_tier.dart';
@@ -44,7 +46,8 @@ class ScannerApp extends ConsumerStatefulWidget {
   ConsumerState<ScannerApp> createState() => _ScannerState();
 }
 
-class _ScannerState extends ConsumerState<ScannerApp> {
+class _ScannerState extends ConsumerState<ScannerApp>
+    with WidgetsBindingObserver {
   late final GoRouter router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const ScanHome()),
@@ -102,6 +105,8 @@ class _ScannerState extends ConsumerState<ScannerApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AdsInit.whenReady().then((_) => AppOpenAds.preload());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       ref.read(languageProvider.notifier).restore();
@@ -160,8 +165,23 @@ class _ScannerState extends ConsumerState<ScannerApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     router.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      AppOpenAds.noteBackgrounded();
+    } else if (state == AppLifecycleState.resumed) {
+      // App-open only on return from background, only from home, never Pro.
+      AppOpenAds.maybeShowOnResume(
+        pro: ProStore.instance.pro,
+        allowed: router.state.uri.path == '/',
+      );
+    }
   }
 
   @override
@@ -204,9 +224,40 @@ class ScanHome extends ConsumerWidget {
     final paths = ref.watch(draftProvider);
     final draft = ref.read(draftProvider.notifier);
     return Scaffold(
-      // Collapses to nothing until an ad has loaded, so a build with ads off,
-      // unfilled or unconfigured leaves no empty box behind.
-      bottomNavigationBar: const _AdBarUnlessPro(),
+      // Banner sits ABOVE the bottom bar, never under or behind it
+      // (fleet rule). It collapses until an ad has loaded.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _AdBarUnlessPro(),
+          NavigationBar(
+            selectedIndex: 0,
+            onDestinationSelected: (i) {
+              if (i == 1) context.push('/guides');
+              if (i == 2) context.push('/library');
+              if (i == 3) context.push('/settings');
+            },
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.home_outlined),
+                label: l.homeLabel,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.article_outlined),
+                label: l.guidesShort,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.folder_open_outlined),
+                label: l.library,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.settings_outlined),
+                label: l.settings,
+              ),
+            ],
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -244,21 +295,34 @@ class ScanHome extends ConsumerWidget {
                   excludeSemantics: true,
                   label: l.begin,
                   child: Material(
-                    color: color.primary,
-                    borderRadius: BorderRadius.circular(8),
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => context.push('/pick'),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 220),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: _ScanGrid(color.onPrimary),
-                              ),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: [
+                                Color(0xFF0E3A5D),
+                                Color(0xFF14666B),
+                                Color(0xFF1B8A6B),
+                              ],
                             ),
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: _ScanGrid(Colors.white),
+                                ),
+                              ),
+                              const Positioned.fill(child: _ScanLine()),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
@@ -271,27 +335,46 @@ class ScanHome extends ConsumerWidget {
                                   Icon(
                                     Icons.add_a_photo_outlined,
                                     size: 47,
-                                    color: color.onPrimary,
+                                    color: Colors.white,
                                   ),
                                   const SizedBox(height: 17),
                                   Text(
                                     l.begin,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(
-                                          color: color.onPrimary,
-                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 22,
                                         ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ],
                               ),
                             ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final chip in [
+                      (Icons.phone_android_outlined, l.chipLocal),
+                      (Icons.person_off_outlined, l.chipNoAccount),
+                      (Icons.verified_outlined, l.chipNoWatermark),
+                    ])
+                      Chip(
+                        avatar: Icon(chip.$1, size: 18),
+                        label: Text(chip.$2),
+                      ),
+                  ],
+                ),
+                const _HomeRewardedCard(),
                 const SizedBox(height: 29),
                 Row(
                   children: [
@@ -446,6 +529,84 @@ class _ScanGrid extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScanGrid oldDelegate) => oldDelegate.ink != ink;
+}
+
+/// A soft scan line sweeping the hero: lively, but never in the way.
+class _ScanLine extends StatefulWidget {
+  const _ScanLine();
+  @override
+  State<_ScanLine> createState() => _ScanLineState();
+}
+
+class _ScanLineState extends State<_ScanLine>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (_, _) => Align(
+      alignment: Alignment(0, -0.85 + 1.7 * _c.value),
+      child: Container(
+        height: 3,
+        margin: const EdgeInsets.symmetric(horizontal: 28),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFC24B).withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(2),
+          boxShadow: const [
+            BoxShadow(color: Color(0x66FFC24B), blurRadius: 14),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Rewarded entry on home, visible BEFORE the free pages run out
+/// (fleet rule). Hidden for Pro, who sees no ads at all.
+class _HomeRewardedCard extends ConsumerWidget {
+  const _HomeRewardedCard();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l;
+    return AnimatedBuilder(
+      animation: ProStore.instance,
+      builder: (context, _) {
+        if (ProStore.instance.pro) return const SizedBox.shrink();
+        return Card(
+          margin: const EdgeInsets.only(top: 16),
+          child: ListTile(
+            leading: const Icon(Icons.ondemand_video_outlined, size: 32),
+            title: Text(
+              l.homeRewardedTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            subtitle: Text(l.homeRewardedBody),
+            trailing: forwardChevron(context),
+            onTap: () async {
+              final earned = await ref.read(rewardedAdRunnerProvider)();
+              if (!context.mounted) return;
+              if (earned) {
+                await ref.read(pageAllowanceProvider.notifier).grantRewarded();
+                if (context.mounted) notice(context, l.adUnlockedPages);
+              } else {
+                notice(context, l.adUnlockFailed);
+              }
+            },
+          ),
+        );
+      },
+    );
+  }
 }
 
 class PickPage extends ConsumerStatefulWidget {
@@ -835,6 +996,8 @@ class _PageCanvasState extends State<_PageCanvas> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AdsInit.whenReady().then((_) => AppOpenAds.preload());
     _zoom.addListener(_onZoom);
   }
 
@@ -939,6 +1102,8 @@ class _EditorState extends ConsumerState<PageEditorPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AdsInit.whenReady().then((_) => AppOpenAds.preload());
     final pages = ref.read(draftProvider);
     if (widget.index < 0 || widget.index >= pages.length) return;
     try {
@@ -1810,6 +1975,8 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AdsInit.whenReady().then((_) => AppOpenAds.preload());
     _reader = PdfReaderState(
       source: ref.read(pdfSourceProvider),
       file: File(widget.doc.path),
@@ -2537,6 +2704,7 @@ class _GuidesState extends ConsumerState<GuidesPage> {
                             ? context.push('/guide/${g.id}')
                             : _lockedTap(g),
                       ),
+                    if (!proActive()) const NativeAdCard(),
                     const SizedBox(height: 18),
                     Text(
                       l.scanTips,

@@ -46,6 +46,7 @@ class RewardedAds {
         request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {
+            debugPrint('${AdsInit.logTag}: rewarded loaded');
             ad.fullScreenContentCallback = FullScreenContentCallback(
               onAdDismissedFullScreenContent: (ad) {
                 ad.dispose();
