@@ -1,0 +1,35 @@
+name: ASC creative assets (header + search)
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        type: boolean
+        default: false
+      force:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUNDLE_ID: com.roidnet.photo.pdf.scan
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pyjwt cryptography requests pillow
+      - name: ASC creative assets (header + search)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.probe }}" = "true" ]; then ARGS="$ARGS --probe"; fi
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          python3 tools/ios/asc_creative_assets.py $ARGS
+
