@@ -23,7 +23,7 @@ A smaller file can be easier to send, but heavier compression may make small pri
 ✅ Delete the app's copy when you no longer need it. Copies you saved or sent elsewhere stay with those destinations.
 
 🔓 Create PDFs before deciding on the guides
-The core photo-to-PDF workflow is available to start. A one-time purchase opens six paperwork guides, with checklists and fictional samples for tasks such as preparing copies for a school registration or visa application. These examples show how to organize your own documents. They are not instructions from an authority or a list of required attachments.
+The core photo-to-PDF workflow is available to start. Pro opens six paperwork guides. Choose weekly ($2.99), monthly ($4.99), yearly ($24.99) auto-renewing subscriptions, or a one-time lifetime purchase ($39.99); prices may vary by region and are shown in the app before purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends, and can be managed or cancelled in your store account settings. Pro includes, with checklists and fictional samples for tasks such as preparing copies for a school registration or visa application. These examples show how to organize your own documents. They are not instructions from an authority or a list of required attachments.
 
 🔍 Check the output, not just the photo
 Make sure the page order and readability are right in the preview of the finished document. A photo can look fine by itself and still be hard to read after resizing. For a form with several pages, check the first and last pages as well as any page with an edit before you save the result.
@@ -31,4 +31,6 @@ Make sure the page order and readability are right in the preview of the finishe
 🌐 Available in English and Arabic
 Choose the interface you are comfortable with. Selected photos are processed on your device. The app does not offer text recognition or automatic perspective correction, so use a straight, well-lit photo and inspect your output before sending it.
 
-For support and inquiries: info@roidnet.com
+Support: info@roidnet.com
+Privacy Policy: https://roidnet.com/links/app-privacy.html
+Terms of Use (EULA): https://roidnet.com/links/app-terms.html

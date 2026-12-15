@@ -1,0 +1,13 @@
+Purpose and audience: Photo to PDF & Compress is a utility for anyone who needs to send paperwork as a single PDF. The user takes photos or picks images, reorders up to 30 pages, cleans up individual pages (brighten, rotate, crop, straighten, black-and-white, cover a line, undo), sets a file-size limit from 0.1 to 25 MB, previews the finished PDF, then saves or shares it. Exports are kept in My documents. The interface is in English and Arabic. All processing is on-device and works offline; selected photos are never uploaded. The app does not do OCR or automatic perspective correction. No account or sign-in is required, so no demo account is provided.
+
+How to access features: the core photo-to-PDF workflow (add pages, reorder, edit, set size, preview, save/share, My documents) is free and available immediately on launch. Six paperwork guides (Iqama renewal, school registration, visa application, employer file, expense claim, rental contract; 21 preparation steps and 15 fictional sample pages) are the paid Pro content. Tapping a locked guide or the Pro entry opens the paywall, which shows the four products with store prices, a restore-purchases action, and links to the Privacy Policy and Terms of Use (EULA).
+
+What each product unlocks: pro_weekly ($2.99/week), pro_monthly ($4.99/month) and pro_yearly ($24.99/year) are auto-renewing subscriptions in one subscription group; pro_lifetime ($39.99) is a one-time non-consumable. All four unlock exactly the same thing: all six Pro guides for the purchased period (forever for lifetime), managed through RevenueCat entitlement "pro". Prices shown in the app are the store's localized prices.
+
+External services: Google AdMob serves ads (non-personalized on iOS; no App Tracking Transparency prompt is shown and the advertising identifier is not used for tracking across apps). RevenueCat manages subscriptions and restore. No other network service receives user content; photos and PDFs stay on the device unless the user shares them.
+
+Regional differences: none in features. The guides describe preparing copies for Saudi paperwork tasks (Iqama, school, visa, employer, expense, rental) as organizational examples only; they are not instructions from any authority and do not claim to list officially required attachments. Sample pages are fictional. Availability and localized prices follow the App Store territories.
+
+Protected material: all guide text and sample pages are original to this app. No third-party documents, logos or forms are reproduced. Authority names (for example Absher) are mentioned only to tell users to confirm requirements with the authority that asked for them.
+
+Contact: info@roidnet.com, +905510185488.

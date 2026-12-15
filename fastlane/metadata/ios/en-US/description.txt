@@ -17,6 +17,9 @@ The app turns photos into PDF pages. It does not recognize text (OCR) or automat
 
 Arabic and English are both included.
 
+PRO GUIDES
+Pro unlocks all six paperwork guides with their checklists and sample pages. Choose a weekly ($2.99), monthly ($4.99) or yearly ($24.99) auto-renewing subscription, or a one-time lifetime purchase ($39.99). Prices may vary by region and are shown in the app before purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends; manage or cancel in your App Store account settings. The core photo-to-PDF workflow stays free.
+
 Contains ads (Google AdMob).
 
 Support: info@roidnet.com

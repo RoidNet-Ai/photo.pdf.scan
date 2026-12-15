@@ -1,0 +1,1 @@
+First release: turn photos of paperwork into one PDF, reorder and clean up pages, set a file-size limit from 0.1 to 25 MB, preview before sharing, and keep exports in My documents. English and Arabic.
