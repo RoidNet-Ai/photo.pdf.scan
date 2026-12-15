@@ -225,6 +225,36 @@ class _ProPageState extends State<ProPage> {
     }
   }
 
+  Future<void> _buy(StoreOffer offer) async {
+    final l = context.l;
+    setState(() => opening = true);
+    try {
+      await offer.openPurchase();
+      if (mounted && ProStore.instance.pro) {
+        Navigator.of(context).pop();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.proError)));
+      }
+    } finally {
+      if (mounted) setState(() => opening = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    final l = context.l;
+    setState(() => restoring = true);
+    final restored = await ProStore.instance.restore();
+    if (!mounted) return;
+    setState(() => restoring = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(restored ? l.restored : l.restoreNone)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -278,25 +308,7 @@ class _ProPageState extends State<ProPage> {
               ),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: opening || offer == null
-                  ? null
-                  : () async {
-                      setState(() => opening = true);
-                      try {
-                        await offer.openPurchase();
-                        if (mounted && ProStore.instance.pro) {
-                          Navigator.of(context).pop();
-                        }
-                      } catch (_) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(SnackBar(content: Text(l.proError)));
-                        }
-                      } finally {
-                        if (mounted) setState(() => opening = false);
-                      }
-                    },
+              onPressed: opening || offer == null ? null : () => _buy(offer),
               child: Text(l.proBuy),
             ),
           ],
@@ -315,21 +327,7 @@ class _ProPageState extends State<ProPage> {
             spacing: 8,
             children: [
               TextButton(
-                onPressed: restoring
-                    ? null
-                    : () async {
-                        setState(() => restoring = true);
-                        final restored = await ProStore.instance.restore();
-                        if (!mounted) return;
-                        setState(() => restoring = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              restored ? l.restored : l.restoreNone,
-                            ),
-                          ),
-                        );
-                      },
+                onPressed: restoring ? null : _restore,
                 child: Text(l.restorePurchases),
               ),
               TextButton(
