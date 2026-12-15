@@ -172,16 +172,21 @@ PY2
 tapw 'Add|Done|Select|أضف|تم' 50 92 6
 wait_node 'Pages|Page 1|Preview|Create a preview|Order' 120
 shot 02-pages; dump_ui 02
-tapw 'Create a preview|Preview|preview' 50 92 12
-shot 03-preview; dump_ui 03
-tapw 'Save or share|Export|Share|Save' 50 92 12
-shot 04-export; dump_ui 04
+# Step 2 of 4 ends in Next; the wizard's own button says what it says, so the
+# walk follows it rather than guessing the next screen's name.
+tapw '^Next$|Next' 50 92 10
+wait_node 'STEP 3|size|Size|Quality|preview|Preview' 60 || true
+shot 03-step3; dump_ui 03
+tapw '^Next$|Next|Create a preview|Preview' 50 92 10
+wait_node 'STEP 4|Save|Export|Share|Done|preview' 60 || true
+shot 04-step4; dump_ui 04
+tapw 'Save|Export|Share|Save PDF' 50 92 10
+wait_node 'Saved|Share|Export|Open|pdf' 60 || true
+shot 05-export; dump_ui 05
 adb shell input keyevent 4 || true; sleep 3
 adb shell input keyevent 4 || true; sleep 3
 
 # 3. The paperwork guides, which are the app's other job.
-tapw 'Start a PDF' 50 55 8
-shot 05-step1; dump_ui 05
 tapw 'Paperwork guides' 50 66 8
 shot 06-guides; dump_ui 06
 tapw 'Iqama|renewal|Saudi|guide|Guide' 50 30 8
