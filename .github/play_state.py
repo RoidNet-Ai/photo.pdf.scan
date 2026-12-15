@@ -29,13 +29,13 @@ if e.ok:
     v=s.post(f'{B}/edits/{eid}:validate'); print('VALIDATE',v.status_code,v.text[:1500])
     s.delete(B+f'/edits/{eid}')
 r=s.get(B+'/subscriptions'); print('SUBS',r.status_code, r.text[:500] if not r.ok else '')
-for x in r.json().get('subscriptions',[]) if r.ok else []:
+for x in (r.json().get('subscriptions',[]) if r.ok and r.content else []):
     print('SUB',x['productId'],'listings=',[(l.get('languageCode'),l.get('title')) for l in x.get('listings',[])])
     for bp in x.get('basePlans',[]):
         rc={c2['regionCode']:money(c2.get('price')) for c2 in bp.get('regionalConfigs',[]) if c2['regionCode'] in ('US','ES','TR')}
         print(' BASEPLAN',bp['basePlanId'],bp.get('state'),bp.get('autoRenewingBasePlanType') or bp.get('prepaidBasePlanType'),'regions=',len(bp.get('regionalConfigs',[])),rc,'otherUSD=',money((bp.get('otherRegionsConfig') or {}).get('usdPrice')))
 r=s.get(B+'/oneTimeProducts'); print('OTPS',r.status_code, r.text[:500] if not r.ok else '')
-for x in r.json().get('oneTimeProducts',[]) if r.ok else []:
+for x in (r.json().get('oneTimeProducts',[]) if r.ok and r.content else []):
     print('OTP',x['productId'],'listings=',[(l.get('languageCode'),l.get('title')) for l in x.get('listings',[])])
     for po in x.get('purchaseOptions',[]):
         rc={c2['regionCode']:money(c2.get('price')) for c2 in po.get('regionalPricingAndAvailabilityConfigs',[]) if c2['regionCode'] in ('US','ES','TR')}
