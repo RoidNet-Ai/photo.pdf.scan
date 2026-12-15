@@ -16,7 +16,11 @@ class AppOpenAds {
   static DateTime? _lastShown;
   static DateTime? _backgroundedAt;
 
-  static void noteBackgrounded() => _backgroundedAt = DateTime.now();
+  /// First backgrounding wins: paused+hidden both fire, and a late
+  /// hidden event must not reset the stay timer just before resume
+  /// (release-emulator proof showed short-background skips after a
+  /// real 10s background stay).
+  static void noteBackgrounded() => _backgroundedAt ??= DateTime.now();
 
   static Future<void> preload() async {
     if (_ad != null || _loading || kIsWeb || !AdConfig.isConfigured) return;
