@@ -25,7 +25,8 @@ for p in data.get("items",[]):
  name=(p.get("name") or "")
  apps=list_all(f"/projects/{p['id']}/apps")
  idents=[((a.get("app_store") or {}).get("bundle_id") or (a.get("play_store") or {}).get("package_name") or "") for a in apps]
- if not ("photo" in name.lower() or "pdf" in name.lower() or "com.roidnet.photo.pdf.scan" in idents):continue
+ print("ALLPROJECT",p["id"],repr(name),idents)
+ if not ("photo" in name.lower() or "pdf" in name.lower() or "scan" in name.lower() or "com.roidnet.photo.pdf.scan" in idents):continue
  print("\nPROJECT",p["id"],repr(name),"apps",len(apps))
  for a in apps:
   ident=((a.get("app_store") or {}).get("bundle_id") or (a.get("play_store") or {}).get("package_name") or "")
@@ -34,6 +35,7 @@ for p in data.get("items",[]):
    for k,v in (a.get(sec) or {}).items():
     if k.endswith("_configured"):flags[f"{sec}.{k}"]=v
   key=a.get("public_api_key") or a.get("api_key") or ""
+  print("  APPKEYS",sorted(a.keys()))
   print(" APP",a["id"],a.get("type"),repr(a.get("name")),ident,"key_hash",h(key),"key_prefix",key[:5] if key else None,flags)
  prods=list_all(f"/projects/{p['id']}/products")
  print(" PRODUCTS",len(prods),sorted(x.get("store_identifier","") for x in prods))
