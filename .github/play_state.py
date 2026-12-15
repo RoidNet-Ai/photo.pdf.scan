@@ -17,6 +17,8 @@ if e.ok:
     lst=s.get(f'{B}/edits/{eid}/listings'); print('LISTINGS',lst.status_code)
     for item in lst.json().get('listings',[]) if lst.ok else []:
         print('LISTING',item.get('language'),'title=',repr(item.get('title')),'short_len=',len(item.get('shortDescription') or ''),'full_len=',len(item.get('fullDescription') or ''))
+        fd=item.get('fullDescription') or ''
+        print('FOOTER_EXACT',item.get('language'),'terms=',"Terms of Use (EULA): https://roidnet.com/links/app-terms.html" in fd,'privacy=',"Privacy Policy: https://roidnet.com/links/app-privacy.html" in fd)
         for t in ('icon','featureGraphic','phoneScreenshots','sevenInchScreenshots','tenInchScreenshots'):
             r=s.get(f'{B}/edits/{eid}/listings/{item.get("language")}/{t}')
             print(' IMAGE',item.get('language'),t,r.status_code,'count=',len(r.json().get('images',[])) if r.ok else r.text[:200])
