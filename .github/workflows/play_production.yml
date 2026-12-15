@@ -1,0 +1,36 @@
+name: Play production release (submit for review)
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        required: true
+      version_name:
+        required: true
+        default: '1.0.3'
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download AAB from GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release list --repo ${{ github.repository }} --limit 50 --json tagName --jq '.[].tagName' | grep -E "\-${{ inputs.version_code }}$" | head -1)
+          test -n "$TAG" || { echo "no release tag for build ${{ inputs.version_code }}"; exit 1; }
+          echo "Using release tag $TAG"
+          gh release download "$TAG" --repo ${{ github.repository }} --pattern "*.aab" --dir aab
+          ls -la aab/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet google-auth requests
+      - name: Upload bundle + production release + send for review
+        env:
+          PLAY_SA_JSON: ${{ secrets.FIREBASE_SA_JSON }}
+        run: |
+          printf '%s' "$PLAY_SA_JSON" > play-sa.json
+          python3 .github/play_production.py ${{ inputs.version_code }} ${{ inputs.version_name }}

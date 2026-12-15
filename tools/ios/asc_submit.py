@@ -88,6 +88,8 @@ items = [('appStoreVersion', 'appStoreVersions', ver['id'], VERSION)]
 for iap in getall(f'/v1/apps/{app}/inAppPurchasesV2'):
     pid = iap['attributes']['productId']
     print('IAP', pid, iap['attributes'].get('state'))
+    if not pid.startswith(BUNDLE + '.pro_'):
+        print(' SKIP legacy/non-Pro IAP', pid); continue
     for iv in getall(f"/v2/inAppPurchases/{iap['id']}/versions"):
         print(' IAPVERSION', iv['id'], iv['attributes'])
         if iv['attributes'].get('state') in ('READY_TO_SUBMIT', 'PREPARE_FOR_SUBMISSION'):

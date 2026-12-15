@@ -1,0 +1,106 @@
+name: iOS build
+on:
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      BUNDLE_ID: com.roidnet.photo.pdf.scan
+      PROFILE_NAME: com.roidnet.photo.pdf.scan appstore
+      TEAM_ID: SPCFH8PB8L
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install certificate and profile
+        env:
+          KEY_A: ${{ secrets.IOS_KEY_A }}
+          KEY_B: ${{ secrets.IOS_KEY_B }}
+          CERT_PEM_B64: ${{ secrets.CERT_PEM_B64 }}
+          PROFILE_B64: ${{ secrets.PROFILE_B64 }}
+        run: |
+          pip3 install --quiet --break-system-packages cryptography
+          P12_PASSWORD=$(openssl rand -hex 16)
+          python3 - <<'PY'
+          import os,base64
+          from cryptography import x509
+          from cryptography.hazmat.primitives import serialization as S
+          from cryptography.hazmat.primitives.asymmetric import rsa
+          t=os.environ["RUNNER_TEMP"]
+          pem=base64.b64decode(os.environ["CERT_PEM_B64"])
+          open(t+"/cert.pem","wb").write(pem)
+          N=x509.load_pem_x509_certificate(pem).public_key().public_numbers().n
+          a=(os.environ["KEY_A"]+os.environ["KEY_B"]).strip()
+          p=int.from_bytes(base64.urlsafe_b64decode(a+"="*(-len(a)%4)),"big")
+          assert N%p==0
+          q=N//p; e=65537
+          d=pow(e,-1,(p-1)*(q-1))
+          k=rsa.RSAPrivateNumbers(p,q,d,d%(p-1),d%(q-1),pow(q,-1,p),rsa.RSAPublicNumbers(e,N)).private_key()
+          open(t+"/key.pem","wb").write(k.private_bytes(S.Encoding.PEM,S.PrivateFormat.TraditionalOpenSSL,S.NoEncryption()))
+          PY
+          echo "::add-mask::$P12_PASSWORD"
+          /usr/bin/openssl pkcs12 -export -inkey "$RUNNER_TEMP/key.pem" -in "$RUNNER_TEMP/cert.pem" -out "$RUNNER_TEMP/dist.p12" -passout pass:"$P12_PASSWORD"
+          rm -f "$RUNNER_TEMP/key.pem"
+          KC="$RUNNER_TEMP/build.keychain-db"
+          security create-keychain -p ci "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p ci "$KC"
+          security import "$RUNNER_TEMP/dist.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci "$KC"
+          security list-keychains -d user -s "$KC" login.keychain-db
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/p.mobileprovision"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/p.mobileprovision" | plutil -extract UUID raw -)
+          cp "$RUNNER_TEMP/p.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          security find-identity -v -p codesigning "$KC"
+      - name: Manual signing settings
+        run: |
+          python3 - <<'PY'
+          import re,os
+          p="ios/Runner.xcodeproj/project.pbxproj"
+          s=open(p).read()
+          b=os.environ["BUNDLE_ID"]; t=os.environ["TEAM_ID"]; n=os.environ["PROFILE_NAME"]
+          def fix(m):
+              blk=m.group(0)
+              if "PRODUCT_BUNDLE_IDENTIFIER = %s;"%b not in blk: return blk
+              blk=re.sub(r'\n\s*(CODE_SIGN_STYLE|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|"?CODE_SIGN_IDENTITY(\[sdk=iphoneos\*\])?"?) = [^;]*;','',blk)
+              add='\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = %s;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "%s";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";'%(t,n)
+              return blk.replace("buildSettings = {","buildSettings = {"+add,1)
+          s=re.sub(r'buildSettings = \{.*?\n\t\t\t\};',fix,s,flags=re.S)
+          open(p,"w").write(s)
+          PY
+          cat > ExportOptions.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>teamID</key><string>$TEAM_ID</string>
+          <key>signingStyle</key><string>manual</string>
+          <key>signingCertificate</key><string>iPhone Distribution</string>
+          <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+          <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PL
+      - run: flutter pub get
+      - name: Build ipa
+        env:
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+          AD_BANNER_IOS: ${{ secrets.ADMOB_BANNER_IOS }}
+          AD_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
+          AD_APPOPEN_IOS: ${{ secrets.ADMOB_APPOPEN_IOS }}
+          AD_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
+          AD_NATIVE_IOS: ${{ secrets.ADMOB_NATIVE_IOS }}
+        run: flutter build ipa --release --build-name=1.0.3 --build-number=6 --dart-define=RC_IOS_KEY=$RC_IOS_KEY --export-options-plist=ExportOptions.plist
+      - name: Verify RevenueCat key is in the binary
+        run: |
+          unzip -p build/ios/ipa/*.ipa 'Payload/Runner.app/Frameworks/App.framework/App' | strings | grep -c 'appl_' 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 3
