@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """ASC screenshots/localization assets.
-Modes: inspect | apply-ipad | apply-footer | apply-metadata
+Modes: inspect | apply-iphone | apply-ipad | apply-footer | apply-metadata
 inspect: screenshot sets per locale (read-only).
+apply-iphone: replace each locale iPhone screenshot set with the 10 designed
+  images in repo (APP_IPHONE_67 1320x2868 from designed/, APP_IPHONE_61
+  1179x2556 from designed-1179x2556/). Preflight-checks all 40 files and
+  dimensions before any delete; editable version states only; idempotent
+  when a set already holds exactly the designed file names in order.
 apply-ipad: if APP_IPAD_PRO_3GEN_129 set missing/short per locale, generate
   2048x2732 framed images from the locale designed iPhone set (en/ar),
   upload up to the designed count (9 in repo).
@@ -73,6 +78,77 @@ def dtype_for(w,h):
 def read_meta(folder,name):
     p=f'fastlane/metadata/ios/{folder}/{name}'
     return open(p,encoding='utf-8').read().strip() if os.path.exists(p) else None
+IPHONE_SETS=[('APP_IPHONE_67','designed',(1320,2868)),
+             ('APP_IPHONE_61','designed-1179x2556',(1179,2556))]
+EDITABLE_STATES={'PREPARE_FOR_SUBMISSION','DEVELOPER_REJECTED','REJECTED',
+                 'METADATA_REJECTED','INVALID_BINARY'}
+def apply_iphone(app,ver):
+    from PIL import Image
+    state=ver['attributes'].get('appStoreState')
+    print('IPHONE version_state=',state)
+    if state not in EDITABLE_STATES:
+        print('BLOCKER version not editable, screenshots untouched:',state)
+        return 1
+    plan={}; ok=True
+    for locale in ('en-US','ar-SA'):
+        for dtype,folder,size in IPHONE_SETS:
+            files=[f'fastlane/screenshots/{locale}/{folder}/{i:02d}.png' for i in range(1,11)]
+            for f in files:
+                if not os.path.exists(f):
+                    print('IPHONE_SRC_MISSING',f); ok=False; continue
+                with Image.open(f) as im:
+                    if im.size!=size:
+                        print('IPHONE_SRC_BAD_SIZE',f,im.size,'expected',size); ok=False
+            plan[(locale,dtype)]=files
+            print('IPHONE_SRC',locale,dtype,len(files),size)
+    if not ok:
+        print('BLOCKER preflight failed, nothing deleted/uploaded')
+        return 1
+    L=locs(ver)
+    for locale in ('en-US','ar-SA'):
+        if locale not in L:
+            print('IPHONE missing localization',locale); ok=False; continue
+        ss=sets(L[locale]['id'])
+        for dtype,folder,size in IPHONE_SETS:
+            files=plan[(locale,dtype)]
+            expected=[f'{locale}-{dtype}-designed-{os.path.basename(f)}' for f in files]
+            sset,shots=ss.get(dtype,(None,[]))
+            cur=[sh['attributes'].get('fileName') for sh in shots]
+            print('IPHONE',locale,dtype,'existing=',len(shots),cur)
+            if cur==expected:
+                print('IPHONE_SKIP already designed set',locale,dtype); continue
+            if sset is None:
+                sset,shots=ensure_set(L[locale]['id'],dtype)
+                if sset is None:
+                    print('IPHONE set create failed',locale,dtype); ok=False; continue
+            deleted=True
+            for sh in shots:
+                st,d=call('DELETE',f"/v1/appScreenshots/{sh['id']}")
+                print(' IPHONE_DELETE',locale,dtype,sh['attributes'].get('fileName'),st)
+                if st>=300: deleted=False; ok=False
+            if not deleted:
+                print('IPHONE delete failed, upload skipped for',locale,dtype); continue
+            for f,name in zip(files,expected):
+                data=open(f,'rb').read()
+                print(' IPHONE_UPLOAD',locale,dtype,f,len(data))
+                if not upload_shot(sset['id'],name,data):
+                    print('IPHONE upload failed',locale,dtype,f); ok=False; break
+    complete=False
+    for attempt in range(7):
+        complete=True
+        L=locs(ver)
+        for locale in ('en-US','ar-SA'):
+            ss=sets(L[locale]['id']) if locale in L else {}
+            for dtype,folder,size in IPHONE_SETS:
+                shots=ss.get(dtype,(None,[]))[1]
+                states=[(sh['attributes'].get('assetDeliveryState') or {}).get('state') for sh in shots]
+                print('IPHONE_VERIFY',locale,dtype,'count=',len(shots),'states=',states)
+                if len(shots)!=10 or any(s!='COMPLETE' for s in states):
+                    complete=False
+        if complete: break
+        if attempt<6: time.sleep(15)
+    print('IPHONE_DONE ok=',ok,'complete=',complete)
+    return 0 if ok and complete else 1
 def apply_ipad(app,ver):
     from PIL import Image
     src={'en-US':sorted(glob.glob('fastlane/screenshots/en-US/designed/*.png')),
@@ -149,6 +225,7 @@ def main():
     app,ver=app_version()
     inspect(app,ver)
     if MODE=='inspect': return 0
+    if MODE=='apply-iphone': return apply_iphone(app,ver)
     if MODE=='apply-ipad': return apply_ipad(app,ver)
     if MODE=='apply-footer': return apply_footer(app,ver)
     if MODE=='apply-metadata': return apply_metadata(app,ver)
