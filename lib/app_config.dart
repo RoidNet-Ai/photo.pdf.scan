@@ -9,8 +9,9 @@ abstract final class AppConfig {
   static const pageWidth = 590.0;
   static const pagePadding = 22.0;
   static const localeKey = 'app.locale';
-  static const supportPhone = '+905510185488';
-  static final supportPhoneUri = Uri(scheme: 'tel', path: supportPhone);
+  // In-app contact is WhatsApp only, on the owner's Syrian number, and the
+  // number is never displayed as text in the UI (fleet rule, 2026-12-15).
+  static final whatsappUri = Uri.https('wa.me', '/963933025098');
   static final terms = Uri.https('roidnet.com', '/links/app-terms.html', {
     'utm_source': packageSuffix,
   });

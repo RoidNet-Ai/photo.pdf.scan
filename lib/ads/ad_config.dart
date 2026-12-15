@@ -10,10 +10,11 @@ import 'package:flutter/foundation.dart';
 /// one thing the rest of the app reads, and an id that is missing,
 /// malformed or Google's test publisher turns ads off.
 ///
-/// Placements used: banner (home), rewarded (guide/page unlocks) and
-/// interstitial (once per session after a successful export, never for
-/// Pro). Native and app-open ids are recorded here only; those placements
-/// are not shown.
+/// All five placements are shown (fleet ads-actually-shown rule):
+/// banner above the home bottom bar, rewarded entry on home before the
+/// free pages run out plus guide/page unlocks, interstitial once per
+/// session after a successful export, native labelled in lists, and
+/// app-open on return from background. Pro removes every format.
 class AdConfig {
   AdConfig._();
 

@@ -297,5 +297,18 @@
         "type": "String"
       }
     }
-  }
+  },
+  "whatsappSupport": "Chat on WhatsApp",
+  "discountTitle": "A lower price, just for you",
+  "discountBody": "Yearly and lifetime at a discount. Same Pro, no watermark, no account, everything stays on your phone.",
+  "adLabel": "Ad",
+  "homeRewardedTitle": "Watch a video, get 10 more pages",
+  "homeRewardedBody": "Free pages for your next document, before you run out.",
+  "chipLocal": "On your phone only",
+  "chipNoAccount": "No account",
+  "chipNoWatermark": "No watermark",
+  "planYearlyDiscount": "Yearly (discount)",
+  "planLifetimeDiscount": "Lifetime (discount)",
+  "homeLabel": "Home",
+  "guidesShort": "Guides"
 }

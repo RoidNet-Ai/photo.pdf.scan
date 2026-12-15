@@ -85,22 +85,20 @@ void main() {
     await keep(t);
     await open(t);
     expect(find.text('ملف الإقامة.pdf'), findsOneWidget);
-    // Pages and size come from the same formatters the rest of the app uses,
-    // so the row cannot drift into Latin digits.
-    expect(find.textContaining('٣ صفحات'), findsOneWidget);
-    expect(find.textContaining('١٫٢'), findsOneWidget);
-    // The decimal mark is the Arabic one, and the separators are bullets so no
-    // dot between two numbers can be read as a decimal point.
+    // Latin digits everywhere, Arabic included (fleet rule).
+    expect(find.textContaining('3 صفحات'), findsOneWidget);
+    expect(find.textContaining('1.2'), findsOneWidget);
+    // Latin decimal mark; separators are bullets.
     final meta = t
         .widgetList<Text>(find.byType(Text))
         .map((w) => w.data ?? '')
         .firstWhere((v) => v.contains('كيلوبايت') || v.contains('ميغابايت'));
-    expect(meta.contains('.'), isFalse, reason: 'Latin full stop in "$meta"');
+    expect(meta, contains('1.2'));
     expect(meta, contains('•'));
     expect(find.textContaining('لا مستندات محفوظة بعد'), findsNothing);
   });
 
-  testWidgets('one page is صفحة واحدة, not ١ صفحة', (t) async {
+  testWidgets('one page is صفحة واحدة, not 1 صفحة', (t) async {
     // The singular is the case nobody looks at, and Arabic does not put a
     // numeral on it.
     await t.runAsync(() async {
@@ -117,14 +115,13 @@ void main() {
     });
     await open(t);
     expect(find.textContaining('صفحة واحدة'), findsOneWidget);
-    expect(find.textContaining('١ صفحة'), findsNothing);
-    // A whole number of kilobytes carries no decimal, and no Latin stop.
+    expect(find.textContaining('1 صفحة'), findsNothing);
+    // A whole number of kilobytes carries no decimal.
     final meta = t
         .widgetList<Text>(find.byType(Text))
         .map((w) => w.data ?? '')
         .firstWhere((v) => v.contains('كيلوبايت'));
-    expect(meta.contains('.'), isFalse, reason: 'Latin full stop in "$meta"');
-    expect(meta.contains('٫٠'), isFalse, reason: 'trailing zero in "$meta"');
+    expect(meta.contains('.0'), isFalse, reason: 'trailing zero in "$meta"');
   });
 
   testWidgets('a row can be renamed, and the new name is what the list shows', (
@@ -203,13 +200,9 @@ void main() {
       addTearDown(t.view.resetDevicePixelRatio);
       final doc = await keep(t);
       await open(t);
-      const digits =
-          '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
-      String ar(int n) =>
-          n.toString().split('').map((c) => digits[int.parse(c)]).join();
+      // Latin digits in Arabic too (fleet rule).
       final stamp =
-          '${ar(doc.savedAt.day)}/${ar(doc.savedAt.month)}/'
-          '${ar(doc.savedAt.year)}';
+          '${doc.savedAt.day}/${doc.savedAt.month}/${doc.savedAt.year}';
       expect(find.textContaining(stamp), findsOneWidget);
       final line = t.renderObject<RenderParagraph>(
         find.descendant(
@@ -313,7 +306,7 @@ void main() {
     File('${tmp.path}/index.json').writeAsStringSync(jsonEncode(records));
     await open(t);
     expect(find.byType(TextField), findsOneWidget);
-    // Arabic-Indic digits, the form the row shows.
+    // Arabic-Indic digits typed in are still matched.
     await t.enterText(find.byType(TextField), '٢/١١/٢٠٢٦');
     await t.pump();
     expect(find.text('november.pdf'), findsOneWidget);

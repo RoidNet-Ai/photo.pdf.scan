@@ -36,6 +36,7 @@ class InterstitialAds {
         request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
         adLoadCallback: InterstitialAdLoadCallback(
           onAdLoaded: (ad) {
+            debugPrint('${AdsInit.logTag}: interstitial loaded');
             ad.fullScreenContentCallback = FullScreenContentCallback(
               onAdDismissedFullScreenContent: (ad) {
                 ad.dispose();

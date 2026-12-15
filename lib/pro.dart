@@ -48,7 +48,7 @@ final proOffersProvider = FutureProvider<List<StoreOffer>>((ref) async {
   await store.start();
   if (!store.configured) return const [];
   final offers = <StoreOffer>[];
-  for (final id in IAPConfig.productIds) {
+  for (final id in IAPConfig.allProductIds) {
     final price = await store.priceFor(id);
     if (price == null || price.trim().isEmpty) continue;
     offers.add(
@@ -69,7 +69,7 @@ final proOffersProvider = FutureProvider<List<StoreOffer>>((ref) async {
 bool proActive() => ProStore.instance.pro;
 
 bool _validOffer(StoreOffer o) =>
-    IAPConfig.productIds.contains(o.id) &&
+    IAPConfig.allProductIds.contains(o.id) &&
     o.price.trim().isNotEmpty &&
     o.benefits.isNotEmpty &&
     o.benefits.every(
@@ -84,7 +84,19 @@ StoreOffer? purchasableOffer(List<StoreOffer>? offers) =>
     offers?.where(_validOffer).firstOrNull;
 
 List<StoreOffer> purchasableOffers(List<StoreOffer>? offers) =>
-    offers?.where(_validOffer).toList() ?? const [];
+    offers
+        ?.where((o) => _validOffer(o) && IAPConfig.productIds.contains(o.id))
+        .toList() ??
+    const [];
+
+/// The real discount plans, or empty when the store returned none.
+List<StoreOffer> discountOffers(List<StoreOffer>? offers) =>
+    offers
+        ?.where(
+          (o) => _validOffer(o) && IAPConfig.discountProductIds.contains(o.id),
+        )
+        .toList() ??
+    const [];
 
 /// Opens the paywall from a locked element or settings. The page always
 /// opens so the user sees the benefits, restore and legal links; when the
@@ -102,7 +114,11 @@ Future<void> openProOffer(BuildContext context, WidgetRef ref) async {
     }
   }
   if (!context.mounted) return;
-  await _openPaywall(context, offers);
+  await _openPaywall(
+    context,
+    offers,
+    discountOffers(ref.read(proOffersProvider).asData?.value),
+  );
 }
 
 final purchaseIntroProvider = Provider<PurchaseIntro>(
@@ -151,15 +167,21 @@ class PurchaseIntro {
       return false;
     }
     if (!context.mounted) return false;
-    await _openPaywall(context, plans);
+    await _openPaywall(context, plans, discountOffers(offers()));
     return true;
   }
 }
 
-Future<void> _openPaywall(BuildContext context, List<StoreOffer> offers) async {
+Future<void> _openPaywall(
+  BuildContext context,
+  List<StoreOffer> offers,
+  List<StoreOffer> discounts,
+) async {
   ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => ProPage(offers: offers)),
+    MaterialPageRoute<void>(
+      builder: (_) => ProPage(offers: offers, discountOffers: discounts),
+    ),
   );
 }
 
@@ -193,13 +215,24 @@ String planLabel(BuildContext context, String productId) {
     IAPConfig.weekly => l.planWeekly,
     IAPConfig.monthly => l.planMonthly,
     IAPConfig.yearly => l.planYearly,
+    IAPConfig.yearlyDiscount => l.planYearlyDiscount,
+    IAPConfig.lifetimeDiscount => l.planLifetimeDiscount,
     _ => l.planLifetime,
   };
 }
 
 class ProPage extends StatefulWidget {
-  const ProPage({super.key, required this.offers});
+  const ProPage({
+    super.key,
+    required this.offers,
+    this.discountOffers = const [],
+    this.isDiscount = false,
+  });
   final List<StoreOffer> offers;
+  final List<StoreOffer> discountOffers;
+
+  /// True on the discount offer shown when the first paywall is closed.
+  final bool isDiscount;
   @override
   State<ProPage> createState() => _ProPageState();
 }
@@ -215,7 +248,10 @@ class _ProPageState extends State<ProPage> {
     }
     // Default to yearly when present, else the first plan.
     for (final offer in widget.offers) {
-      if (offer.id == IAPConfig.yearly) return offer;
+      if (offer.id == IAPConfig.yearly ||
+          offer.id == IAPConfig.yearlyDiscount) {
+        return offer;
+      }
     }
     return widget.offers.firstOrNull;
   }
@@ -264,23 +300,48 @@ class _ProPageState extends State<ProPage> {
     );
   }
 
+  /// Closing the first paywall immediately shows the discount offer with
+  /// real discount products; closing that goes home (fleet rule).
+  void _close() {
+    if (!widget.isDiscount &&
+        !ProStore.instance.pro &&
+        widget.discountOffers.isNotEmpty) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ProPage(
+            offers: widget.discountOffers,
+            isDiscount: true,
+          ),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final offer = selected;
-    return AnimatedBuilder(
-      animation: ProStore.instance,
-      builder: (inner, _) => FocusPage(
-        title: l.proTitle,
-        icon: Icons.workspace_premium_outlined,
-        description: l.proBilling,
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l.continueFree),
-          ),
-        ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: AnimatedBuilder(
+        animation: ProStore.instance,
+        builder: (inner, _) => FocusPage(
+          title: widget.isDiscount ? l.discountTitle : l.proTitle,
+          icon: Icons.workspace_premium_outlined,
+          description: widget.isDiscount ? l.discountBody : l.proBilling,
+          back: _close,
+          actions: [
+            OutlinedButton(
+              onPressed: _close,
+              child: Text(l.continueFree),
+            ),
+          ],
         children: [
           for (final b in proBenefits)
             ListTile(
@@ -349,7 +410,8 @@ class _ProPageState extends State<ProPage> {
               ),
             ],
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -367,7 +429,10 @@ class ProRoutePage extends ConsumerWidget {
           loading: () =>
               const Scaffold(body: Center(child: CircularProgressIndicator())),
           error: (_, _) => const ProPage(offers: []),
-          data: (offers) => ProPage(offers: purchasableOffers(offers)),
+          data: (offers) => ProPage(
+            offers: purchasableOffers(offers),
+            discountOffers: discountOffers(offers),
+          ),
         );
   }
 }
