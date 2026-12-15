@@ -41,7 +41,10 @@ workflows:
       - name: Flutter packages
         script: flutter packages pub get
       - name: Build ipa
-        script: flutter build ipa --release --export-options-plist=$HOME/export_options.plist
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=$HOME/export_options.plist \
+            --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
@@ -108,6 +111,9 @@ workflows:
       - name: Flutter packages
         script: flutter packages pub get
       - name: Build ipa
-        script: flutter build ipa --release --export-options-plist=$HOME/export_options.plist
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=$HOME/export_options.plist \
+            --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
     artifacts:
       - build/ios/ipa/*.ipa
