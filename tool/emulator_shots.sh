@@ -86,33 +86,33 @@ echo "launching"
 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
 sleep 12
 
-# 1. Home, as a fresh install shows it.
-wait_node 'Start a PDF|Choose photos|Paperwork guides' 240
+# 1. Home, with the capture build's draft already in it.
+wait_node 'Start a PDF|Choose photos|Paperwork guides|Recent draft pages' 240
 shot 01-home; dump_ui 01
 
-# 2. The wizard's first step, then the paperwork guides.
-tapw 'Start a PDF' 50 55 8
-shot 02-step1; dump_ui 02
-tapw 'Paperwork guides' 50 66 8
-shot 03-guides; dump_ui 03
-tapw 'Iqama|renewal|Saudi|guide|Guide' 50 30 8
-shot 04-guide; dump_ui 04
-
-# 3. The sample pages live below the guide's rows on a device (dart:io works here).
-adb shell input swipe 540 1800 540 700 400 || true; sleep 3
-shot 05-guide-scrolled; dump_ui 05
-tapw 'Try these sample pages|sample pages|Load sample|sample' 50 85 12
-shot 06-after-sample; dump_ui 06
-shot 07-order; dump_ui 07
-
-# 4. Preview and export, which only exist once pages are in the draft.
-tapw 'Create a preview|preview' 50 92 12
-shot 08-preview; dump_ui 08
-tapw 'Save or share|Continue|Export|Share' 50 92 12
-shot 09-export; dump_ui 09
+# 2. Open the draft that is already there. The empty first step of the wizard
+#    is not a store frame: it says "Where are your pages?" over three buttons,
+#    which is exactly the empty state a frame must not show.
+tapw 'Recent draft pages|Page 1|Pages' 50 78 8
+shot 02-draft; dump_ui 02
+tapw 'Create a preview|Preview|preview' 50 92 12
+shot 03-preview; dump_ui 03
+tapw 'Save or share|Export|Share|Save' 50 92 12
+shot 04-export; dump_ui 04
+adb shell input keyevent 4 || true; sleep 3
 adb shell input keyevent 4 || true; sleep 3
 
-# 5. Settings and privacy.
+# 3. The paperwork guides, which are the app's other job.
+tapw 'Start a PDF' 50 55 8
+shot 05-step1; dump_ui 05
+tapw 'Paperwork guides' 50 66 8
+shot 06-guides; dump_ui 06
+tapw 'Iqama|renewal|Saudi|guide|Guide' 50 30 8
+shot 07-guide; dump_ui 07
+adb shell input swipe 540 1800 540 700 400 || true; sleep 3
+shot 08-guide-scrolled; dump_ui 08
+
+# 4. Settings and privacy.
 adb shell input keyevent 4 || true; sleep 3
 tapw 'Settings' 92 6 6
 shot 10-settings; dump_ui 10
