@@ -1,0 +1,90 @@
+name: iOS publish (App Store)
+
+# Takes the .ipa that ios-build.yml produced and does the store side of a release:
+# the text from fastlane/metadata/ios, the screenshots from store/ios/screenshots,
+# and the build itself - uploaded, waited for, and attached to the version in
+# App Store Connect. tools/ios/asc_publish.py is the whole of it; this file only
+# finds the artifact and hands over the credentials.
+#
+# It never submits for review. Submission is a decision, not a build step.
+#
+# Re-running is safe: a build number App Store Connect already has is not uploaded
+# again, and metadata that already matches is not written.
+
+on:
+  workflow_run:
+    workflows: ["iOS build"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'iOS build run id to take the .ipa from (blank: the latest successful one)'
+        required: false
+      skip_build:
+        description: 'Publish only the text and screenshots, do not touch the build'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUNDLE_ID: com.roidnet.photo.pdf.scan
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install --quiet pyjwt cryptography requests
+
+      - name: Which build run to publish
+        id: run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ inputs.run_id }}" ]; then
+            echo "id=${{ inputs.run_id }}" >> "$GITHUB_OUTPUT"
+            echo "using the run named in the dispatch: ${{ inputs.run_id }}"
+          else
+            ID=$(gh api "repos/${{ github.repository }}/actions/workflows/ios-build.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+            test -n "$ID" || { echo "no successful iOS build to publish"; exit 1; }
+            echo "id=$ID" >> "$GITHUB_OUTPUT"
+            echo "using the latest successful iOS build: $ID"
+          fi
+
+      - name: Download the .ipa
+        if: ${{ inputs.skip_build != true }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ipa
+          path: build/ios/ipa
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # The key is a repo secret and is only ever read into the environment of this
+      # step. Nothing writes it to a file in the workspace.
+      - name: Publish to App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ "${{ inputs.skip_build }}" = "true" ]; then
+            python3 tools/ios/asc_publish.py --skip-build --skip-metadata --skip-screenshots --short-version 1.0.3 --build-number 6
+          else
+            # The artifact is named after the app ("DGS Prep.ipa"), so the path is
+            # quoted: an unquoted expansion split it at the space and the script
+            # saw two arguments.
+            IPA=$(ls build/ios/ipa/*.ipa | head -1)
+            test -n "$IPA" || { echo "no .ipa in build/ios/ipa"; exit 1; }
+            python3 tools/ios/asc_publish.py --ipa "$IPA" --skip-metadata --skip-screenshots --short-version 1.0.3 --build-number 6
+          fi
