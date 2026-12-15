@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       BUNDLE_ID: com.roidnet.photo.pdf.scan
@@ -139,7 +139,7 @@ jobs:
           AD_APPOPEN_IOS: ${{ secrets.ADMOB_APPOPEN_IOS }}
           AD_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
           AD_NATIVE_IOS: ${{ secrets.ADMOB_NATIVE_IOS }}
-        run: flutter build ipa --release --build-name=1.0.3 --build-number=6 --dart-define=RC_IOS_KEY=$RC_IOS_KEY --export-options-plist=ExportOptions.plist
+        run: flutter build ipa --release --build-name=1.0.3 --build-number=7 --dart-define=RC_IOS_KEY=$RC_IOS_KEY --export-options-plist=ExportOptions.plist
       - name: Verify RevenueCat key is in the binary
         run: |
           unzip -p build/ios/ipa/*.ipa 'Payload/Runner.app/Frameworks/App.framework/App' | strings | grep -c 'appl_' 
