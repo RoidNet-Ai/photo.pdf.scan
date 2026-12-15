@@ -8,6 +8,7 @@
 // differs between two declared languages.
 
 import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,8 +52,11 @@ void main() {
         .supportedLocales
         .map((l) => l.languageCode)
         .toList();
-    expect(declared, isNotEmpty,
-        reason: 'the app declares no supported locale, so there is nothing to hold it to');
+    expect(
+      declared,
+      isNotEmpty,
+      reason: 'the app declares no supported locale, so there is nothing to hold it to',
+    );
 
     final okLabels = <String, String>{};
     for (final code in declared) {
@@ -62,7 +66,8 @@ void main() {
       expect(
         resolved,
         code,
-        reason: 'inside a $code app the framework resolved its own strings to $resolved: '
+        reason:
+            'inside a $code app the framework resolved its own strings to $resolved: '
             'a delegate is missing or is falling back',
       );
       okLabels[code] = MaterialLocalizations.of(context).okButtonLabel;
@@ -72,7 +77,8 @@ void main() {
       expect(
         okLabels.values.toSet().length,
         greaterThan(1),
-        reason: 'every declared language returned the same framework label, so the delegate is '
+        reason:
+            'every declared language returned the same framework label, so the delegate is '
             'present and resolving to one language: $okLabels',
       );
     }

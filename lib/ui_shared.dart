@@ -56,9 +56,7 @@ extension Digits on BuildContext {
 
   /// Up to three decimals, with the Arabic decimal mark ٫ in Arabic UI.
   String amount(double value) {
-    final text = value
-        .toStringAsFixed(3)
-        .replaceFirst(RegExp(r'\.?0+$'), '');
+    final text = value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
     if (!isArabic) return text;
     return text
         .replaceAllMapped(
@@ -364,9 +362,8 @@ class PolicyPage extends StatelessWidget {
               /* Leave the in-app copy available. */
             }
             if (!opened && context.mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(l.cannotOpen)));
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l.cannotOpen)));
             }
           },
           icon: const Icon(Icons.open_in_new),

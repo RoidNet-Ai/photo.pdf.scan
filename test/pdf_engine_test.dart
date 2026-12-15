@@ -33,37 +33,34 @@ void main() {
     }
   });
 
-  test(
-    'PDF and preview contain the identical ordered JPEGs and stay under the byte cap',
-    () async {
-      final result = await makeCappedPdf(
-        ScanInput([
-          '$sample/visa-2.jpg',
-          '$sample/iqama-1.jpg',
-          '$sample/school-1.jpg',
-        ], 800000),
-      );
-      expect(result.bytes.length, lessThanOrEqualTo(800000));
-      expect(result.pages, hasLength(3));
-      final pdf = latin1.decode(result.bytes);
-      expect(pdf, startsWith('%PDF-'));
-      expect(pdf, contains('/Count 3'));
-      for (final p in result.pages) {
-        expect(pdf, contains(latin1.decode(p)));
-      }
-      final reversed = await makeCappedPdf(
-        ScanInput([
-          '$sample/school-1.jpg',
-          '$sample/iqama-1.jpg',
-          '$sample/visa-2.jpg',
-        ], 800000),
-      );
-      expect(reversed.pages, equals(result.pages.reversed.toList()));
-      if (const bool.fromEnvironment('VISUAL_QA')) {
-        File('/downloads/scanner-sample.pdf').writeAsBytesSync(result.bytes);
-      }
-    },
-  );
+  test('PDF and preview contain the identical ordered JPEGs and stay under the byte cap', () async {
+    final result = await makeCappedPdf(
+      ScanInput([
+        '$sample/visa-2.jpg',
+        '$sample/iqama-1.jpg',
+        '$sample/school-1.jpg',
+      ], 800000),
+    );
+    expect(result.bytes.length, lessThanOrEqualTo(800000));
+    expect(result.pages, hasLength(3));
+    final pdf = latin1.decode(result.bytes);
+    expect(pdf, startsWith('%PDF-'));
+    expect(pdf, contains('/Count 3'));
+    for (final p in result.pages) {
+      expect(pdf, contains(latin1.decode(p)));
+    }
+    final reversed = await makeCappedPdf(
+      ScanInput([
+        '$sample/school-1.jpg',
+        '$sample/iqama-1.jpg',
+        '$sample/visa-2.jpg',
+      ], 800000),
+    );
+    expect(reversed.pages, equals(result.pages.reversed.toList()));
+    if (const bool.fromEnvironment('VISUAL_QA')) {
+      File('/downloads/scanner-sample.pdf').writeAsBytesSync(result.bytes);
+    }
+  });
 
   test(
     'photo-heavy source fits a strict measurable cap or is explicitly rejected',
@@ -88,25 +85,22 @@ void main() {
     },
   );
 
-  test(
-    'transparent PNG is converted to opaque white and invalid files are rejected',
-    () {
-      final png = im.Image(width: 240, height: 300, numChannels: 4);
-      final src = File('${tmp.path}/transparent.png')
-        ..writeAsBytesSync(im.encodePng(png));
-      final out = File('${tmp.path}/normalized.jpg');
-      normalizePickedPage((src.path, out.path));
-      final white = im.decodeJpg(out.readAsBytesSync())!.getPixel(10, 10);
-      expect(white.r, greaterThan(240));
-      expect(white.g, greaterThan(240));
-      expect(white.b, greaterThan(240));
-      final bad = File('${tmp.path}/bad.jpg')..writeAsBytesSync(Uint8List(20));
-      expect(
-        () => normalizePickedPage((bad.path, out.path)),
-        throwsFormatException,
-      );
-    },
-  );
+  test('transparent PNG is converted to opaque white and invalid files are rejected', () {
+    final png = im.Image(width: 240, height: 300, numChannels: 4);
+    final src = File('${tmp.path}/transparent.png')
+      ..writeAsBytesSync(im.encodePng(png));
+    final out = File('${tmp.path}/normalized.jpg');
+    normalizePickedPage((src.path, out.path));
+    final white = im.decodeJpg(out.readAsBytesSync())!.getPixel(10, 10);
+    expect(white.r, greaterThan(240));
+    expect(white.g, greaterThan(240));
+    expect(white.b, greaterThan(240));
+    final bad = File('${tmp.path}/bad.jpg')..writeAsBytesSync(Uint8List(20));
+    expect(
+      () => normalizePickedPage((bad.path, out.path)),
+      throwsFormatException,
+    );
+  });
 
   test('the promised page count never exceeds what the app can hold', () {
     // 300 KB per page, measured from the worst page the engine produced.
@@ -144,27 +138,30 @@ void main() {
     );
   });
 
-  test('each PDF page takes the picture shape, so no white band is left', () async {
-    final result = await makeCappedPdf(
-      ScanInput([
-        '$sample/visa-1.jpg',
-        '$sample/visa-2.jpg',
-        '$sample/visa-3.jpg',
-      ], 800000),
-    );
-    final pdf = latin1.decode(result.bytes);
-    final boxes = RegExp(r'/MediaBox ?\[0 0 ([\d.]+) ([\d.]+)\]')
-        .allMatches(pdf)
-        .map((m) => (double.parse(m.group(1)!), double.parse(m.group(2)!)))
-        .toList();
-    expect(boxes, hasLength(3));
-    for (var i = 0; i < 3; i++) {
-      final (w, h) = pageSize(result.pages[i]);
-      final (boxW, boxH) = boxes[i];
-      expect(boxW, closeTo(w / h * boxH, 1.0));
-      expect(boxH / boxW, closeTo(h / w, 0.02));
-    }
-  });
+  test(
+    'each PDF page takes the picture shape, so no white band is left',
+    () async {
+      final result = await makeCappedPdf(
+        ScanInput([
+          '$sample/visa-1.jpg',
+          '$sample/visa-2.jpg',
+          '$sample/visa-3.jpg',
+        ], 800000),
+      );
+      final pdf = latin1.decode(result.bytes);
+      final boxes = RegExp(r'/MediaBox ?\[0 0 ([\d.]+) ([\d.]+)\]')
+          .allMatches(pdf)
+          .map((m) => (double.parse(m.group(1)!), double.parse(m.group(2)!)))
+          .toList();
+      expect(boxes, hasLength(3));
+      for (var i = 0; i < 3; i++) {
+        final (w, h) = pageSize(result.pages[i]);
+        final (boxW, boxH) = boxes[i];
+        expect(boxW, closeTo(w / h * boxH, 1.0));
+        expect(boxH / boxW, closeTo(h / w, 0.02));
+      }
+    },
+  );
 
   test('page format clamps extreme shapes but keeps ordinary ones exact', () {
     final portrait = pageFormatFor(1200, 1600);
@@ -204,50 +201,54 @@ void main() {
     expect(PdfSettings.maxPages, 30);
   });
 
-  test('enhance turns a dim photo of a page into white paper and black ink', () {
-    // A photo taken indoors: the paper is grey and the ink is washed out.
-    final dim = im.Image(width: 400, height: 600, numChannels: 3);
-    im.fill(dim, color: im.ColorRgb8(186, 183, 178));
-    for (var y = 40; y < 560; y += 40) {
-      im.drawLine(
-        dim,
-        x1: 40,
-        y1: y,
-        x2: 360,
-        y2: y,
-        color: im.ColorRgb8(96, 92, 88),
-        thickness: 6,
+  test(
+    'enhance turns a dim photo of a page into white paper and black ink',
+    () {
+      // A photo taken indoors: the paper is grey and the ink is washed out.
+      final dim = im.Image(width: 400, height: 600, numChannels: 3);
+      im.fill(dim, color: im.ColorRgb8(186, 183, 178));
+      for (var y = 40; y < 560; y += 40) {
+        im.drawLine(
+          dim,
+          x1: 40,
+          y1: y,
+          x2: 360,
+          y2: y,
+          color: im.ColorRgb8(96, 92, 88),
+          thickness: 6,
+        );
+      }
+      final before = Uint8List.fromList(im.encodeJpg(dim, quality: 92));
+      final enhanced = enhancePage(before);
+      final after = im.decodeJpg(enhanced)!;
+      if (const bool.fromEnvironment('VISUAL_QA')) {
+        File('/downloads/enhance-before.png')
+            .writeAsBytesSync(im.encodePng(im.decodeJpg(before)!));
+        File('/downloads/enhance-after.png')
+            .writeAsBytesSync(im.encodePng(after));
+      }
+
+      expect(after.width, 400);
+      expect(after.height, 600);
+      int luma(im.Pixel p) => (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
+
+      // Paper away from any line.
+      final paperBefore = luma(im.decodeJpg(before)!.getPixel(200, 20));
+      final paperAfter = luma(after.getPixel(200, 20));
+      expect(paperBefore, lessThan(200), reason: 'the sample really is dim');
+      expect(paperAfter, greaterThan(238));
+
+      // Ink on a line.
+      final inkBefore = luma(im.decodeJpg(before)!.getPixel(200, 40));
+      final inkAfter = luma(after.getPixel(200, 40));
+      expect(inkAfter, lessThan(45));
+      expect(
+        paperAfter - inkAfter,
+        greaterThan(paperBefore - inkBefore),
+        reason: 'the page must separate paper from ink more than it did',
       );
-    }
-    final before = Uint8List.fromList(im.encodeJpg(dim, quality: 92));
-    final enhanced = enhancePage(before);
-    final after = im.decodeJpg(enhanced)!;
-    if (const bool.fromEnvironment('VISUAL_QA')) {
-      File('/downloads/enhance-before.png')
-          .writeAsBytesSync(im.encodePng(im.decodeJpg(before)!));
-      File('/downloads/enhance-after.png').writeAsBytesSync(im.encodePng(after));
-    }
-
-    expect(after.width, 400);
-    expect(after.height, 600);
-    int luma(im.Pixel p) => (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
-
-    // Paper away from any line.
-    final paperBefore = luma(im.decodeJpg(before)!.getPixel(200, 20));
-    final paperAfter = luma(after.getPixel(200, 20));
-    expect(paperBefore, lessThan(200), reason: 'the sample really is dim');
-    expect(paperAfter, greaterThan(238));
-
-    // Ink on a line.
-    final inkBefore = luma(im.decodeJpg(before)!.getPixel(200, 40));
-    final inkAfter = luma(after.getPixel(200, 40));
-    expect(inkAfter, lessThan(45));
-    expect(
-      paperAfter - inkAfter,
-      greaterThan(paperBefore - inkBefore),
-      reason: 'the page must separate paper from ink more than it did',
-    );
-  });
+    },
+  );
 
   test('enhance recovers a real page photographed in bad light', () {
     // Take a real sample page and make it look like a photo taken under a
@@ -292,8 +293,7 @@ void main() {
         b += p.b.round();
       }
     }
-    final spread =
-        [r, g, b].reduce(max) ~/ 400 - [r, g, b].reduce(min) ~/ 400;
+    final spread = [r, g, b].reduce(max) ~/ 400 - [r, g, b].reduce(min) ~/ 400;
     expect(
       spread,
       lessThan(14),
@@ -385,9 +385,7 @@ void main() {
     );
 
     // A straight page is left exactly as it came.
-    final straight = Uint8List.fromList(
-      im.encodeJpg(page, quality: 92),
-    );
+    final straight = Uint8List.fromList(im.encodeJpg(page, quality: 92));
     expect(detectSkewDegrees(straight).abs(), lessThan(0.6));
     expect(straightenPage(straight), same(straight));
   });
@@ -432,8 +430,7 @@ void main() {
     final source = File('$sample/iqama-1.jpg').readAsBytesSync();
     final box = inkRowAt((source, 0.42));
     final hidden = hideBands((source, box));
-    final visible = File('${tmp.path}/visible.jpg')
-      ..writeAsBytesSync(source);
+    final visible = File('${tmp.path}/visible.jpg')..writeAsBytesSync(source);
     final covered = File('${tmp.path}/covered.jpg')..writeAsBytesSync(hidden);
 
     final result = await makeCappedPdf(
@@ -500,10 +497,16 @@ void main() {
 
     final box = inkRowAt((jpg, 208 / 800));
     final top = box[0], bottom = box[1];
-    expect(top * 800, lessThanOrEqualTo(200 - 4),
-        reason: 'the box starts above the ink');
-    expect(bottom * 800, greaterThanOrEqualTo(216 + 4),
-        reason: 'the box ends below the ink');
+    expect(
+      top * 800,
+      lessThanOrEqualTo(200 - 4),
+      reason: 'the box starts above the ink',
+    );
+    expect(
+      bottom * 800,
+      greaterThanOrEqualTo(216 + 4),
+      reason: 'the box ends below the ink',
+    );
 
     final hidden = im.decodeJpg(hideBands((jpg, box)))!;
     // Not one dark pixel may be left where the row's ink was.
@@ -516,8 +519,11 @@ void main() {
         );
       }
     }
-    expect(hidden.getPixel(200, 508).r, lessThan(80),
-        reason: 'the row below is untouched');
+    expect(
+      hidden.getPixel(200, 508).r,
+      lessThan(80),
+      reason: 'the row below is untouched',
+    );
   });
 
   test('four edits cost one encode, not four', () {
@@ -525,8 +531,14 @@ void main() {
     final page = im.Image(width: 600, height: 800, numChannels: 3);
     im.fill(page, color: im.ColorRgb8(250, 250, 250));
     for (var y = 0; y < 800; y += 6) {
-      im.fillRect(page,
-          x1: 0, y1: y, x2: 599, y2: y + 2, color: im.ColorRgb8(20, 20, 20));
+      im.fillRect(
+        page,
+        x1: 0,
+        y1: y,
+        x2: 599,
+        y2: y + 2,
+        color: im.ColorRgb8(20, 20, 20),
+      );
     }
     final source = Uint8List.fromList(im.encodeJpg(page, quality: 95));
 
@@ -563,7 +575,8 @@ void main() {
     expect(
       error(replayed),
       lessThan(error(chainedImage)),
-      reason: 'replaying from the original must stay closer to the capture '
+      reason:
+          'replaying from the original must stay closer to the capture '
           'than a chain of re-encodes: replay ${error(replayed)}, '
           'chain ${error(chainedImage)}',
     );
@@ -611,8 +624,11 @@ void main() {
 
     for (var y = 400; y <= 416; y++) {
       for (var x = 60; x <= 340; x++) {
-        expect(hidden.getPixel(x, y).r, greaterThan(235),
-            reason: 'ink survived at ($x, $y): the redaction is a lie');
+        expect(
+          hidden.getPixel(x, y).r,
+          greaterThan(235),
+          reason: 'ink survived at ($x, $y): the redaction is a lie',
+        );
       }
     }
     final top = (box[0] * 800).round(), bottom = (box[1] * 800).round();
@@ -621,7 +637,8 @@ void main() {
         expect(
           hidden.getPixel(x, y).r,
           lessThan(120),
-          reason: 'the page border was cut at ($x, $y), level with the '
+          reason:
+              'the page border was cut at ($x, $y), level with the '
               'removed row',
         );
       }
@@ -645,30 +662,45 @@ void main() {
     final jpg = Uint8List.fromList(im.encodeJpg(page, quality: 95));
 
     final box = inkRowAt((jpg, 408 / 800));
-    expect(box[2], greaterThan(0.1),
-        reason: 'the band starts inside the page, not at its edge');
-    expect(box[3], lessThan(0.9),
-        reason: 'the band stops inside the page, not at its edge');
+    expect(
+      box[2],
+      greaterThan(0.1),
+      reason: 'the band starts inside the page, not at its edge',
+    );
+    expect(
+      box[3],
+      lessThan(0.9),
+      reason: 'the band stops inside the page, not at its edge',
+    );
 
     final hidden = im.decodeJpg(hideBands((jpg, box)))!;
     for (var y = 400; y <= 416; y++) {
       for (var x = 120; x <= 280; x++) {
-        expect(hidden.getPixel(x, y).r, greaterThan(235),
-            reason: 'ink survived at ($x, $y)');
+        expect(
+          hidden.getPixel(x, y).r,
+          greaterThan(235),
+          reason: 'ink survived at ($x, $y)',
+        );
       }
     }
-    expect(hidden.getPixel(20, 408).r, greaterThan(235),
-        reason: 'the paper left of the band is untouched');
+    expect(
+      hidden.getPixel(20, 408).r,
+      greaterThan(235),
+      reason: 'the paper left of the band is untouched',
+    );
   });
 
-  test('enhance leaves a page with no contrast alone instead of blowing it out', () {
-    final flat = im.Image(width: 200, height: 300, numChannels: 3);
-    im.fill(flat, color: im.ColorRgb8(200, 200, 200));
-    final before = Uint8List.fromList(im.encodeJpg(flat, quality: 92));
-    final after = im.decodeJpg(enhancePage(before))!;
-    final value = after.getPixel(100, 150).r;
-    expect(value, inInclusiveRange(185, 215));
-  });
+  test(
+    'enhance leaves a page with no contrast alone instead of blowing it out',
+    () {
+      final flat = im.Image(width: 200, height: 300, numChannels: 3);
+      im.fill(flat, color: im.ColorRgb8(200, 200, 200));
+      final before = Uint8List.fromList(im.encodeJpg(flat, quality: 92));
+      final after = im.decodeJpg(enhancePage(before))!;
+      final value = after.getPixel(100, 150).r;
+      expect(value, inInclusiveRange(185, 215));
+    },
+  );
 
   test('guide sample set paths resolve and have bilingual content', () {
     final guides =

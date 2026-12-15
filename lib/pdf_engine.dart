@@ -169,8 +169,7 @@ im.Image _enhanceImage(im.Image page) {
 /// that makes the rows of dark pixels line up sharpest is the angle it is off
 /// by. The search is deliberately small: a page photographed by hand is tilted
 /// a few degrees, not ninety.
-double detectSkewDegrees(Uint8List jpeg) =>
-    detectSkewOnImage(_decode(jpeg));
+double detectSkewDegrees(Uint8List jpeg) => detectSkewOnImage(_decode(jpeg));
 
 double detectSkewOnImage(im.Image page) {
   final small = im.copyResize(page, width: 400);
@@ -182,7 +181,8 @@ double detectSkewOnImage(im.Image page) {
   final luma = Uint8List(width * height);
   for (var i = 0; i < width * height; i++) {
     final value =
-        (src[i * 3] * 299 + src[i * 3 + 1] * 587 + src[i * 3 + 2] * 114) ~/ 1000;
+        (src[i * 3] * 299 + src[i * 3 + 1] * 587 + src[i * 3 + 2] * 114) ~/
+        1000;
     luma[i] = value;
     sum += value;
   }
@@ -231,7 +231,8 @@ im.Image _blackWhiteImage(im.Image page) {
   final luma = Uint8List(total);
   for (var i = 0; i < total; i++) {
     final value =
-        (src[i * 3] * 299 + src[i * 3 + 1] * 587 + src[i * 3 + 2] * 114) ~/ 1000;
+        (src[i * 3] * 299 + src[i * 3 + 1] * 587 + src[i * 3 + 2] * 114) ~/
+        1000;
     luma[i] = value;
     hist[value]++;
   }
@@ -267,11 +268,8 @@ Uint8List straightenPage(Uint8List jpeg) {
   return _whiteJpeg(_straightenImage(_decode(jpeg), angle), 94);
 }
 
-im.Image _straightenImage(im.Image page, double angle) => im.copyRotate(
-  page,
-  angle: -angle,
-  interpolation: im.Interpolation.linear,
-);
+im.Image _straightenImage(im.Image page, double angle) =>
+    im.copyRotate(page, angle: -angle, interpolation: im.Interpolation.linear);
 
 /// One step of an edit, kept so a page can be rebuilt from its original bytes
 /// in a single encode. Re-encoding at every step loses a little detail each
@@ -514,19 +512,16 @@ im.Image _bandsImage(im.Image page, List<double> boxes) {
   final white = im.ColorRgb8(255, 255, 255);
   for (var i = 0; i + 3 < boxes.length; i += 4) {
     final top = (boxes[i] * page.height).round().clamp(0, page.height - 1);
-    final bottom =
-        (boxes[i + 1] * page.height).round().clamp(top, page.height - 1);
-    final left = (boxes[i + 2] * page.width).round().clamp(0, page.width - 1);
-    final right =
-        (boxes[i + 3] * page.width).round().clamp(left, page.width - 1);
-    im.fillRect(
-      page,
-      x1: left,
-      y1: top,
-      x2: right,
-      y2: bottom,
-      color: white,
+    final bottom = (boxes[i + 1] * page.height).round().clamp(
+      top,
+      page.height - 1,
     );
+    final left = (boxes[i + 2] * page.width).round().clamp(0, page.width - 1);
+    final right = (boxes[i + 3] * page.width).round().clamp(
+      left,
+      page.width - 1,
+    );
+    im.fillRect(page, x1: left, y1: top, x2: right, y2: bottom, color: white);
   }
   return page;
 }

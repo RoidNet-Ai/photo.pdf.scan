@@ -11,7 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// here can be arbitrary bytes of a given length.
 class _Case {
   const _Case(
-      this.name, this.appSizes, this.displaySums, this.exitCode, this.needles);
+    this.name,
+    this.appSizes,
+    this.displaySums,
+    this.exitCode,
+    this.needles,
+  );
   final String name;
   final List<int> appSizes;
   final List<int> displaySums;
@@ -23,22 +28,28 @@ void main() {
   test('a splash frame fails the check, a real capture passes it', () {
     const floor = 1000;
     const cases = [
-      _Case('a real capture', [2000, 3000], [1, 2, 3], 0,
-          ['app frames checked: 2', 'whole-display frames checked: 3, 2 differ']),
-      _Case('one flat frame', [2000, 400], [1, 2, 3], 1,
-          ['under the 1000 floor']),
-      _Case('stuck on the splash', [2000], [7, 7, 7], 1,
-          ['never left the splash']),
+      _Case('a real capture', [2000, 3000], [1, 2, 3], 0, [
+        'app frames checked: 2',
+        'whole-display frames checked: 3, 2 differ',
+      ]),
+      _Case('one flat frame', [2000, 400], [1, 2, 3], 1, [
+        'under the 1000 floor',
+      ]),
+      _Case('stuck on the splash', [2000], [7, 7, 7], 1, [
+        'never left the splash',
+      ]),
       _Case('no app frames', [], [1, 2], 1, ['no app frames']),
-      _Case('one display frame', [2000], [1], 1,
-          ['nothing can show the screen changed']),
+      _Case('one display frame', [2000], [1], 1, [
+        'nothing can show the screen changed',
+      ]),
     ];
 
     for (final c in cases) {
       final dir = Directory.systemTemp.createTempSync('frames');
       addTearDown(() => dir.deleteSync(recursive: true));
       final app = Directory('${dir.path}/screenshots')..createSync();
-      final display = Directory('${dir.path}/screenshots-display')..createSync();
+      final display = Directory('${dir.path}/screenshots-display')
+        ..createSync();
       for (var i = 0; i < c.appSizes.length; i++) {
         File('${app.path}/shot-$i.png')
             .writeAsBytesSync(List.filled(c.appSizes[i], 65 + i));
@@ -62,8 +73,11 @@ void main() {
 
   test('the workflow runs the frame check', () {
     final workflow = File('.github/workflows/ci.yml').readAsStringSync();
-    expect(workflow, contains('bash tools/check_frames.sh'),
-        reason: 'the check has to run on the frames the capture produced');
+    expect(
+      workflow,
+      contains('bash tools/check_frames.sh'),
+      reason: 'the check has to run on the frames the capture produced',
+    );
     expect(File('tools/check_frames.sh').existsSync(), isTrue);
   });
 }

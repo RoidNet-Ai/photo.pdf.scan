@@ -78,7 +78,8 @@ class _ScannerState extends ConsumerState<ScannerApp> {
       GoRoute(path: '/library', builder: (_, _) => const LibraryPage()),
       GoRoute(
         path: '/document',
-        builder: (_, state) => DocumentViewPage(doc: state.extra! as SavedDocument),
+        builder: (_, state) =>
+            DocumentViewPage(doc: state.extra! as SavedDocument),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
@@ -359,8 +360,9 @@ class ScanHome extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         switch (ref.watch(libraryProvider)) {
-                          AsyncData(:final value) =>
-                            l.documentCount(value.length),
+                          AsyncData(:final value) => l.documentCount(
+                            value.length,
+                          ),
                           _ => '',
                         },
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -920,7 +922,10 @@ class _EditorState extends ConsumerState<PageEditorPage> {
 
   void _stashMarks() {
     if (_segments.isEmpty && _bands.isEmpty) return;
-    _dropped[_ops.length] = (List<double>.of(_segments), List<double>.of(_bands));
+    _dropped[_ops.length] = (
+      List<double>.of(_segments),
+      List<double>.of(_bands),
+    );
     _segments.clear();
     _bands.clear();
   }
@@ -1057,7 +1062,8 @@ class _EditorState extends ConsumerState<PageEditorPage> {
       final original = _original ?? bytes;
       final finalOps = [
         ..._ops,
-        if (_segments.isNotEmpty) EditOp(editStrokes, List<double>.of(_segments)),
+        if (_segments.isNotEmpty)
+          EditOp(editStrokes, List<double>.of(_segments)),
         if (_bands.isNotEmpty) EditOp(editBands, List<double>.of(_bands)),
       ];
       final next = finalOps.isEmpty
@@ -1153,16 +1159,18 @@ class _EditorState extends ConsumerState<PageEditorPage> {
                     children: [
                       for (final tool in [
                         (l.enhance, Icons.auto_fix_high_outlined, _enhance),
-                        (l.rotate, Icons.rotate_90_degrees_cw_outlined, _rotate),
+                        (
+                          l.rotate,
+                          Icons.rotate_90_degrees_cw_outlined,
+                          _rotate,
+                        ),
                         (l.cropToPage, Icons.crop_outlined, _crop),
                         (l.straighten, Icons.straighten_outlined, _straighten),
                         (l.blackWhite, Icons.contrast, _blackAndWhite),
                         (l.undo, Icons.undo, _undo),
                       ])
                         OutlinedButton.icon(
-                          onPressed: bytes == null || _busy
-                              ? null
-                              : tool.$3,
+                          onPressed: bytes == null || _busy ? null : tool.$3,
                           icon: Icon(tool.$2, size: 18),
                           label: Text(tool.$1),
                         ),
@@ -1201,10 +1209,7 @@ class _WhiteOutPainter extends CustomPainter {
       final bottom = bands[i + 1] * size.height;
       final left = bands[i + 2] * size.width;
       final right = bands[i + 3] * size.width;
-      canvas.drawRect(
-        Rect.fromLTRB(left, top, right, bottom),
-        bandPaint,
-      );
+      canvas.drawRect(Rect.fromLTRB(left, top, right, bottom), bandPaint);
     }
     if (segments.length < 4) return;
     final paint = Paint()
@@ -1223,7 +1228,8 @@ class _WhiteOutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WhiteOutPainter old) =>
-      old.segments.length != segments.length || old.bands.length != bands.length;
+      old.segments.length != segments.length ||
+      old.bands.length != bands.length;
 }
 
 class PreviewValue {
@@ -1250,6 +1256,7 @@ class _LimitState extends ConsumerState<LimitPage> {
     super.didChangeDependencies();
     if (cap.text.isEmpty) cap.text = context.num(2);
   }
+
   @override
   void dispose() {
     cap.dispose();
@@ -1430,8 +1437,10 @@ class _PreviewState extends State<PreviewPage> {
         Text(
           l.ofCap(
             fileSize(context, result.bytes.length).label,
-            fileSize(context, (widget.value.cap * PdfSettings.mbBytes).round())
-                .label,
+            fileSize(
+              context,
+              (widget.value.cap * PdfSettings.mbBytes).round(),
+            ).label,
           ),
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -1490,7 +1499,10 @@ class _ExportState extends ConsumerState<ExportPage> {
   bool busy = false;
   bool didExport = false;
   bool showingIntro = false;
-  late final String name = pdfFileName(DateTime.now(), widget.value.result.pages.length);
+  late final String name = pdfFileName(
+    DateTime.now(),
+    widget.value.result.pages.length,
+  );
   Future<void> finishIntro() async {
     if (!didExport || showingIntro || !mounted) return;
     setState(() => showingIntro = true);
@@ -1546,10 +1558,9 @@ class _ExportState extends ConsumerState<ExportPage> {
             .read(libraryProvider.notifier)
             .keep(
               source: File(
-                await ref.read(draftProvider.notifier).cacheExport(
-                  name,
-                  widget.value.result.bytes,
-                ),
+                await ref
+                    .read(draftProvider.notifier)
+                    .cacheExport(name, widget.value.result.bytes),
               ),
               name: name,
               pages: widget.value.result.pages.length,
@@ -1614,7 +1625,11 @@ class _ExportState extends ConsumerState<ExportPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon, size: 17, color: theme.colorScheme.onSurfaceVariant),
+                  Icon(
+                    icon,
+                    size: 17,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -1772,9 +1787,7 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
               itemCount: count,
               itemBuilder: (_, i) => ListTile(
                 selected: i == index,
-                title: Text(
-                  l.pageOf(context.num(i + 1), context.num(count)),
-                ),
+                title: Text(l.pageOf(context.num(i + 1), context.num(count))),
                 onTap: () => Navigator.of(c).pop(i),
               ),
             ),
@@ -1805,7 +1818,11 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
     final index = _reader.page;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.doc.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          widget.doc.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: l.sendAgain,
@@ -1971,6 +1988,7 @@ class _LibraryState extends ConsumerState<LibraryPage> {
               '${context.num(day)}/${context.num(month)}/${context.num(year)}'
           .toLowerCase();
     }
+
     return FocusPage(
       title: l.library,
       description: l.libraryIntro,
@@ -2216,148 +2234,149 @@ class _GuidesState extends ConsumerState<GuidesPage> {
     return AnimatedBuilder(
       animation: ProStore.instance,
       builder: (context, _) => ref
-        .watch(guidesProvider)
-        .when(
-          loading: () =>
-              const Scaffold(body: Center(child: CircularProgressIndicator())),
-          error: (_, _) => FocusPage(
-            title: l.guidesTitle,
-            children: [
-              TextButton(
-                onPressed: () => ref.invalidate(guidesProvider),
-                child: Text(l.tryAgain),
-              ),
-            ],
-          ),
-          data: (items) {
-            // The guides are the paid tier. The names stay visible so a reader
-            // can see what is there; the contents need the purchase.
-            if (!proActive()) {
-              return FocusPage(
-                title: l.guidesTitle,
-                description: l.guidesBody,
-                icon: Icons.lock_outline,
-                headerActions: [
-                  IconButton(
-                    tooltip: l.settings,
-                    onPressed: () => context.push('/settings'),
-                    icon: const Icon(Icons.settings_outlined),
-                  ),
-                ],
-                children: [
-                  for (final g in items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.lock_outline),
-                      title: Text(g.label(ar)),
-                      onTap: () => openProOffer(context, ref),
+          .watch(guidesProvider)
+          .when(
+            loading: () => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, _) => FocusPage(
+              title: l.guidesTitle,
+              children: [
+                TextButton(
+                  onPressed: () => ref.invalidate(guidesProvider),
+                  child: Text(l.tryAgain),
+                ),
+              ],
+            ),
+            data: (items) {
+              // The guides are the paid tier. The names stay visible so a reader
+              // can see what is there; the contents need the purchase.
+              if (!proActive()) {
+                return FocusPage(
+                  title: l.guidesTitle,
+                  description: l.guidesBody,
+                  icon: Icons.lock_outline,
+                  headerActions: [
+                    IconButton(
+                      tooltip: l.settings,
+                      onPressed: () => context.push('/settings'),
+                      icon: const Icon(Icons.settings_outlined),
                     ),
-                  const SizedBox(height: 18),
-                  FilledButton(
-                    onPressed: () => openProOffer(context, ref),
-                    child: Text(l.proBuy),
-                  ),
-                ],
-              );
-            }
-            final item = items.where((g) => g.id == widget.id).firstOrNull;
-            if (item == null) {
-              return FocusPage(
-                title: l.guidesTitle,
-                description: l.guidesBody,
-                icon: Icons.article_outlined,
-                headerActions: [
-                  IconButton(
-                    tooltip: l.settings,
-                    onPressed: () => context.push('/settings'),
-                    icon: const Icon(Icons.settings_outlined),
-                  ),
-                ],
-                children: [
-                  for (final g in items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.folder_open),
-                      title: Text(g.label(ar)),
-                      trailing: forwardChevron(context),
-                      onTap: () => context.push('/guide/${g.id}'),
+                  ],
+                  children: [
+                    for (final g in items)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.lock_outline),
+                        title: Text(g.label(ar)),
+                        onTap: () => openProOffer(context, ref),
+                      ),
+                    const SizedBox(height: 18),
+                    FilledButton(
+                      onPressed: () => openProOffer(context, ref),
+                      child: Text(l.proBuy),
                     ),
-                  const SizedBox(height: 18),
-                  Text(
-                    l.scanTips,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(l.tipsBody),
-                ],
-              );
-            }
-            return PopScope(
-              canPop: !busy,
-              child: FocusPage(
-                title: item.label(ar),
-                description: l.guidesBody,
-                icon: Icons.topic_outlined,
-                actions: [
-                  FilledButton(
-                    onPressed: busy ? null : () => sample(item),
-                    child: Text(l.sample),
-                  ),
-                ],
-                children: [
-                  Text(
-                    l.checklist,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  for (final check in item.checks)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.check_circle_outline),
-                      title: Text(check[key] as String),
+                  ],
+                );
+              }
+              final item = items.where((g) => g.id == widget.id).firstOrNull;
+              if (item == null) {
+                return FocusPage(
+                  title: l.guidesTitle,
+                  description: l.guidesBody,
+                  icon: Icons.article_outlined,
+                  headerActions: [
+                    IconButton(
+                      tooltip: l.settings,
+                      onPressed: () => context.push('/settings'),
+                      icon: const Icon(Icons.settings_outlined),
                     ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l.sampleOrder,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  for (final (i, p) in item.pages.indexed)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(child: Text(context.num(i + 1))),
-                      title: Text(p[key] as String),
+                  ],
+                  children: [
+                    for (final g in items)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.folder_open),
+                        title: Text(g.label(ar)),
+                        trailing: forwardChevron(context),
+                        onTap: () => context.push('/guide/${g.id}'),
+                      ),
+                    const SizedBox(height: 18),
+                    Text(
+                      l.scanTips,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                  Text(l.sampleLabel),
-                  if (item.url != null)
-                    TextButton.icon(
-                      onPressed: () async {
-                        final base = Uri.parse(item.url!);
-                        final uri = base.replace(
-                          queryParameters: {
-                            ...base.queryParameters,
-                            'utm_source': AppConfig.packageSuffix,
-                          },
-                        );
-                        bool opened = false;
-                        try {
-                          opened = await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
+                    const SizedBox(height: 8),
+                    Text(l.tipsBody),
+                  ],
+                );
+              }
+              return PopScope(
+                canPop: !busy,
+                child: FocusPage(
+                  title: item.label(ar),
+                  description: l.guidesBody,
+                  icon: Icons.topic_outlined,
+                  actions: [
+                    FilledButton(
+                      onPressed: busy ? null : () => sample(item),
+                      child: Text(l.sample),
+                    ),
+                  ],
+                  children: [
+                    Text(
+                      l.checklist,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    for (final check in item.checks)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.check_circle_outline),
+                        title: Text(check[key] as String),
+                      ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l.sampleOrder,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    for (final (i, p) in item.pages.indexed)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(child: Text(context.num(i + 1))),
+                        title: Text(p[key] as String),
+                      ),
+                    Text(l.sampleLabel),
+                    if (item.url != null)
+                      TextButton.icon(
+                        onPressed: () async {
+                          final base = Uri.parse(item.url!);
+                          final uri = base.replace(
+                            queryParameters: {
+                              ...base.queryParameters,
+                              'utm_source': AppConfig.packageSuffix,
+                            },
                           );
-                        } catch (_) {
-                          /* Link is optional. */
-                        }
-                        if (!opened && context.mounted) {
-                          notice(context, l.cannotOpen);
-                        }
-                      },
-                      icon: const Icon(Icons.open_in_new),
-                      label: Text(l.official),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
+                          bool opened = false;
+                          try {
+                            opened = await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          } catch (_) {
+                            /* Link is optional. */
+                          }
+                          if (!opened && context.mounted) {
+                            notice(context, l.cannotOpen);
+                          }
+                        },
+                        icon: const Icon(Icons.open_in_new),
+                        label: Text(l.official),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
     );
   }
 }

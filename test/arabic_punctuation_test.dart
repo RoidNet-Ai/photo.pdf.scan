@@ -11,7 +11,8 @@ const arabicComma = '\u060c';
 const arabicDecimal = '\u066b';
 
 List<String> _arabicStrings(String path) {
-  final data = jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+  final data =
+      jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
   return [
     for (final entry in data.entries)
       if (!entry.key.startsWith('@') && entry.value is String)
@@ -43,7 +44,8 @@ List<String> problemsIn(Iterable<String> strings) {
       if (value[i] != arabicDecimal) continue;
       final before = i == 0 ? '' : value[i - 1];
       final after = i == value.length - 1 ? '' : value[i + 1];
-      bool digit(String c) => c.isNotEmpty && '0123456789٠١٢٣٤٥٦٧٨٩'.contains(c);
+      bool digit(String c) =>
+          c.isNotEmpty && '0123456789٠١٢٣٤٥٦٧٨٩'.contains(c);
       if (!digit(before) || !digit(after)) {
         problems.add('decimal mark used as punctuation: $value');
       }

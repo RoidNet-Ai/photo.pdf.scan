@@ -108,7 +108,12 @@ void main() {
       await source.writeAsBytes(List<int>.filled(400000, 2));
       await container
           .read(libraryProvider.notifier)
-          .keep(source: source, name: 'صفحة-واحدة.pdf', pages: 1, bytes: 400000);
+          .keep(
+            source: source,
+            name: 'صفحة-واحدة.pdf',
+            pages: 1,
+            bytes: 400000,
+          );
     });
     await open(t);
     expect(find.textContaining('صفحة واحدة'), findsOneWidget);
@@ -198,12 +203,10 @@ void main() {
       addTearDown(t.view.resetDevicePixelRatio);
       final doc = await keep(t);
       await open(t);
-      const digits = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
-      String ar(int n) => n
-          .toString()
-          .split('')
-          .map((c) => digits[int.parse(c)])
-          .join();
+      const digits =
+          '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+      String ar(int n) =>
+          n.toString().split('').map((c) => digits[int.parse(c)]).join();
       final stamp =
           '${ar(doc.savedAt.day)}/${ar(doc.savedAt.month)}/'
           '${ar(doc.savedAt.year)}';
@@ -255,9 +258,8 @@ void main() {
           // app ships NotoLatin as its fallback, so that is what this line is
           // measured in.
           theme: buildTheme(Brightness.light).copyWith(
-            textTheme: buildTheme(
-              Brightness.light,
-            ).textTheme.apply(fontFamily: 'NotoLatin'),
+            textTheme: buildTheme(Brightness.light).textTheme
+                .apply(fontFamily: 'NotoLatin'),
           ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -272,8 +274,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 25));
       if (find.text('iqama-2026.pdf').evaluate().isNotEmpty) break;
     }
-    final stamp =
-        '${doc.savedAt.day}/${doc.savedAt.month}/${doc.savedAt.year}';
+    final stamp = '${doc.savedAt.day}/${doc.savedAt.month}/${doc.savedAt.year}';
     expect(find.textContaining(stamp), findsOneWidget);
     final line = t.renderObject<RenderParagraph>(
       find.descendant(

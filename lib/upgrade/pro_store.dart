@@ -115,9 +115,7 @@ class ProStore extends ChangeNotifier {
     try {
       final package = _packageFor(await Purchases.getOfferings(), productId);
       if (package == null) return PurchaseOutcome.unavailable;
-      final result = await Purchases.purchase(
-        PurchaseParams.package(package),
-      );
+      final result = await Purchases.purchase(PurchaseParams.package(package));
       _setPro(_isPro(result.customerInfo));
       return _pro ? PurchaseOutcome.success : PurchaseOutcome.failed;
     } on PlatformException catch (e) {

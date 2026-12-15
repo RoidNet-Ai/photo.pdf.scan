@@ -10,7 +10,11 @@ void main() {
       final theme = buildTheme(brightness);
       final surface = theme.colorScheme.surface;
       final style = theme.appBarTheme.systemOverlayStyle;
-      expect(style, isNotNull, reason: 'the app bar must state its overlay style');
+      expect(
+        style,
+        isNotNull,
+        reason: 'the app bar must state its overlay style',
+      );
       final expectDarkIcons = surface.computeLuminance() > 0.5;
       expect(
         style!.statusBarIconBrightness,
@@ -31,10 +35,13 @@ void main() {
     }
   });
 
-  test('a cream or white surface gets dark icons, a dark one gets light icons', () {
-    final onCream = overlayStyleFor(const Color(0xFFF8F1E4));
-    expect(onCream.statusBarIconBrightness, Brightness.dark);
-    final onNight = overlayStyleFor(const Color(0xFF101418));
-    expect(onNight.statusBarIconBrightness, Brightness.light);
-  });
+  test(
+    'a cream or white surface gets dark icons, a dark one gets light icons',
+    () {
+      final onCream = overlayStyleFor(const Color(0xFFF8F1E4));
+      expect(onCream.statusBarIconBrightness, Brightness.dark);
+      final onNight = overlayStyleFor(const Color(0xFF101418));
+      expect(onNight.statusBarIconBrightness, Brightness.light);
+    },
+  );
 }

@@ -12,14 +12,18 @@ import 'l10n_guard.dart';
 /// Guards the rule that Arabic UI never shows Latin digits. Scanned document
 /// content is not part of this file, so nothing here is whitelisted.
 void main() {
-  final arabic =
-      jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
-          as Map<String, dynamic>;
+  final arabic = jsonDecode(
+    File('lib/l10n/app_ar.arb').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final latin = RegExp(r'[0-9]');
 
   test('no Arabic UI string contains a Latin digit', () {
     final offenders = <String>[];
-    expect(arabic.entries, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
+    expect(
+      arabic.entries,
+      isNotEmpty,
+      reason: 'the subject of this test must not be empty, or it passes over nothing',
+    );
     for (final entry in arabic.entries) {
       if (entry.key.startsWith('@')) continue;
       final value = entry.value;
@@ -65,17 +69,20 @@ void main() {
       expect(latin.hasMatch(text), isFalse, reason: text);
       expect(RegExp('[٠-٩]').hasMatch(text), isTrue, reason: text);
     }
-    expect(
-      l.step(context.num(2), context.num(onboardingSteps)),
-      contains('٢'),
-    );
+    expect(l.step(context.num(2), context.num(onboardingSteps)), contains('٢'));
     expect(l.page(context.num(12)), contains('١٢'));
     expect(
-      l.badCap(context.amount(PdfSettings.minMb), context.amount(PdfSettings.maxMb)),
+      l.badCap(
+        context.amount(PdfSettings.minMb),
+        context.amount(PdfSettings.maxMb),
+      ),
       contains('٠٫١'),
     );
     expect(
-      l.badCap(context.amount(PdfSettings.minMb), context.amount(PdfSettings.maxMb)),
+      l.badCap(
+        context.amount(PdfSettings.minMb),
+        context.amount(PdfSettings.maxMb),
+      ),
       isNot(contains('0.1')),
     );
     expect(
@@ -118,8 +125,12 @@ void main() {
         if (node is String) {
           strings.add(node);
         } else if (node is List) {
-          expect(node, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
-      for (final item in node) {
+          expect(
+            node,
+            isNotEmpty,
+            reason: 'the subject of this test must not be empty, or it passes over nothing',
+          );
+          for (final item in node) {
             walk(item);
           }
         } else if (node is Map) {
@@ -136,7 +147,11 @@ void main() {
         }
       }
     }
-    expect(offenders, isEmpty, reason: 'Latin digits in Arabic content: $offenders');
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'Latin digits in Arabic content: $offenders',
+    );
   });
 
   test('the asset check catches a Latin digit when one is planted', () {

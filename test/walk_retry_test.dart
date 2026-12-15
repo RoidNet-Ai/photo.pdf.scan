@@ -45,13 +45,17 @@ void main() {
     _Run run(String scenario) {
       final count = File('${tmp.path}/count')..writeAsStringSync('0');
       final log = File('${tmp.path}/walk.log');
-      final result = Process.runSync('bash', ['tools/walk_emulator.sh'], environment: {
-        'PATH': '${tmp.path}:${Platform.environment['PATH']}',
-        'SCENARIO': scenario,
-        'STUB_DIR': tmp.path,
-        'WALK_LOG': log.path,
-        'WALK_RETRY_BACKOFF': '0',
-      });
+      final result = Process.runSync(
+        'bash',
+        ['tools/walk_emulator.sh'],
+        environment: {
+          'PATH': '${tmp.path}:${Platform.environment['PATH']}',
+          'SCENARIO': scenario,
+          'STUB_DIR': tmp.path,
+          'WALK_LOG': log.path,
+          'WALK_RETRY_BACKOFF': '0',
+        },
+      );
       return _Run(
         scenario,
         result.exitCode,
@@ -72,7 +76,11 @@ void main() {
     for (final r in runs) {
       switch (r.scenario) {
         case 'throttle-then-pass':
-          expect(r.exitCode, 0, reason: 'a refused mirror then a good build passes');
+          expect(
+            r.exitCode,
+            0,
+            reason: 'a refused mirror then a good build passes',
+          );
           expect(r.attempts, 2, reason: 'the retry actually happened');
         case 'throttle-twice':
           expect(r.exitCode, isNot(0), reason: 'two refusals still fail');
@@ -83,10 +91,17 @@ void main() {
           expect(r.output, contains('not retrying'));
         case 'build-fails':
           expect(r.exitCode, isNot(0));
-          expect(r.attempts, 1, reason: 'a non-throttle build failure is not retried');
+          expect(
+            r.attempts,
+            1,
+            reason: 'a non-throttle build failure is not retried',
+          );
         case 'no-tests':
-          expect(r.exitCode, isNot(0),
-              reason: 'a walk that produced no result cannot pass quietly');
+          expect(
+            r.exitCode,
+            isNot(0),
+            reason: 'a walk that produced no result cannot pass quietly',
+          );
           expect(r.attempts, 1);
           expect(r.output, contains('no test result'));
       }
@@ -95,8 +110,11 @@ void main() {
 
   test('the workflow runs the walk through the script', () {
     final workflow = File('.github/workflows/ci.yml').readAsStringSync();
-    expect(workflow, contains('bash tools/walk_emulator.sh'),
-        reason: 'the retry has to live in the script, not be duplicated inline');
+    expect(
+      workflow,
+      contains('bash tools/walk_emulator.sh'),
+      reason: 'the retry has to live in the script, not be duplicated inline',
+    );
     expect(File('tools/walk_emulator.sh').existsSync(), isTrue);
     final steps = RegExp(r'- name: Walk the app').allMatches(workflow).length;
     expect(steps, 1, reason: 'one walk step, so there is one place to change');

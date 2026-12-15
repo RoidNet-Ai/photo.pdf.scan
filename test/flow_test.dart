@@ -72,9 +72,10 @@ void main() {
       expect(privacyLine, findsOneWidget);
       expect(Directionality.of(t.element(privacyLine)), TextDirection.rtl);
       expect(
-        Theme.of(
-          t.element(find.byType(Scaffold).first),
-        ).textTheme.headlineMedium?.fontFamily,
+        Theme.of(t.element(find.byType(Scaffold).first))
+            .textTheme
+            .headlineMedium
+            ?.fontFamily,
         'Almarai',
       );
       expect(find.text('أدلة تجهيز الأوراق ونماذج للتجربة'), findsNothing);
@@ -184,7 +185,8 @@ void main() {
       expect(
         gapBelow,
         greaterThanOrEqualTo(2 * gapAbove),
-        reason: 'the destructive control needs twice the hint gap to read as a '
+        reason:
+            'the destructive control needs twice the hint gap to read as a '
             'control and not as the hint last line; measured $gapBelow against '
             '$gapAbove',
       );
@@ -196,12 +198,12 @@ void main() {
       // A short page must not leave a dead band between its content and the
       // action bar: the bar follows the content instead of sinking to the
       // bottom of the screen.
-      final barGap =
-          t.getRect(find.text('إضافة صفحات')).top - clearRect.bottom;
+      final barGap = t.getRect(find.text('إضافة صفحات')).top - clearRect.bottom;
       expect(
         barGap,
         lessThan(60),
-        reason: 'the action bar must sit under the content, and the gap '
+        reason:
+            'the action bar must sit under the content, and the gap '
             'measured $barGap',
       );
 
@@ -254,7 +256,11 @@ void main() {
         find.ancestor(of: panNote, matching: find.byType(Container)).first,
       );
       expect(strip.color, isNotNull, reason: 'the note needs a surface');
-      expect(strip.color!.a, 1.0, reason: 'a see-through strip lets the page through');
+      expect(
+        strip.color!.a,
+        1.0,
+        reason: 'a see-through strip lets the page through',
+      );
       await t.runAsync(() => shot(t, 'scanner-page-viewer-zoomed-ar.png'));
       await t.tap(find.byTooltip('إغلاق'));
       await t.pumpAndSettle();
@@ -301,7 +307,8 @@ void main() {
             expect(
               a.center.dx,
               greaterThan(b.center.dx),
-              reason: 'in Arabic the next chip sits to the left of the previous',
+              reason:
+                  'in Arabic the next chip sits to the left of the previous',
             );
           } else {
             expect(

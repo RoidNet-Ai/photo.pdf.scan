@@ -11,10 +11,8 @@ import 'package:photo_pdf_scan/pdf_engine.dart';
 /// drifts is a limit a user hits, and they read it as the app lying.
 void main() {
   const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  String arabicOf(String digits) => digits
-      .split('')
-      .map((d) => d == '.' ? '٫' : arabic[int.parse(d)])
-      .join();
+  String arabicOf(String digits) =>
+      digits.split('').map((d) => d == '.' ? '٫' : arabic[int.parse(d)]).join();
 
   late AppLocalizations ar;
   late AppLocalizations en;
@@ -47,7 +45,11 @@ void main() {
       e['step'],
       a['step'],
     ]) {
-      expect(value, isNot(contains('${PdfSettings.maxPages}')), reason: '$value');
+      expect(
+        value,
+        isNot(contains('${PdfSettings.maxPages}')),
+        reason: '$value',
+      );
       expect(
         value,
         isNot(contains(arabicOf('${PdfSettings.maxPages}'))),
@@ -74,18 +76,17 @@ void main() {
   test('the size range is read from minMb and maxMb', () {
     final a = arb('lib/l10n/app_ar.arb');
     final e = arb('lib/l10n/app_en.arb');
-    final minText = PdfSettings.minMb.toString().replaceFirst(RegExp(r'\.0$'), '');
+    final minText = PdfSettings.minMb.toString().replaceFirst(
+      RegExp(r'\.0$'),
+      '',
+    );
     final maxText = PdfSettings.maxMb
         .toStringAsFixed(3)
         .replaceFirst(RegExp(r'\.?0+$'), '');
     for (final value in [e['badCap'], a['badCap']]) {
       expect(value, isNot(contains(minText)), reason: '$value');
       expect(value, isNot(contains(maxText)), reason: '$value');
-      expect(
-        value,
-        isNot(contains(arabicOf(minText))),
-        reason: '$value',
-      );
+      expect(value, isNot(contains(arabicOf(minText))), reason: '$value');
     }
     // Rendered in Arabic, the range keeps the Arabic decimal mark.
     final arabicRange = ar.badCap(arabicOf(minText), arabicOf(maxText));

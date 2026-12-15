@@ -36,7 +36,8 @@ void main() {
     expect(
       gap,
       lessThan(60),
-      reason: 'a short page must not leave a dead band between its content and '
+      reason:
+          'a short page must not leave a dead band between its content and '
           'its action bar; the gap measured $gap',
     );
   });

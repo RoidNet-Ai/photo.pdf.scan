@@ -62,16 +62,18 @@ String _arguments(String source, int openParen) {
   return source.substring(openParen);
 }
 
-int _line(String source, int index) => '\n'.allMatches(source.substring(0, index)).length + 1;
+int _line(String source, int index) =>
+    '\n'.allMatches(source.substring(0, index)).length + 1;
 
 void main() {
   test('every icon control in the app can be named by a screen reader', () {
     final problems = <String>[];
     var iconButtons = 0;
-    for (final file in Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))) {
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
       final source = file.readAsStringSync();
       iconButtons += _namedControl.allMatches(source).length;
       problems.addAll(unnamedControls(source, where: file.path));

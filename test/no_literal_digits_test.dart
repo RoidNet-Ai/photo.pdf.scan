@@ -7,8 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// through the table. That gap is how a Latin "2" reached the size field: it
 /// was a literal on the page, not a string in the table.
 const _rules = <String, String>{
-  'a text or label written with a digit':
-      r"""(Text\(\s*['"][^'"]*[0-9]|labelText:\s*['"][^'"]*[0-9]|hintText:\s*['"][^'"]*[0-9]|tooltip:\s*['"][^'"]*[0-9]|suffixText:\s*['"][^'"]*[0-9])""",
+  'a text or label written with a digit': r"""(Text\(\s*['"][^'"]*[0-9]|labelText:\s*['"][^'"]*[0-9]|hintText:\s*['"][^'"]*[0-9]|tooltip:\s*['"][^'"]*[0-9]|suffixText:\s*['"][^'"]*[0-9])""",
   'a field starting on a digit':
       r"""TextEditingController\([^)]*text:\s*['"][^'"]*[0-9]""",
   'a field written with a digit': r"""\.text\s*=\s*['"][^'"]*[0-9]""",

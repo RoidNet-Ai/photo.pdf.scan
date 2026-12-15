@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:image/image.dart' as im;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -23,9 +24,9 @@ void main() {
   test('every practice page carries its own number, counting up in its set', () {
     final guides =
         jsonDecode(File('assets/guides.json').readAsStringSync()) as List;
-    final labels =
-        jsonDecode(File('assets/samples/labels.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final labels = jsonDecode(
+      File('assets/samples/labels.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final onDisk = Directory('assets/samples')
         .listSync()
         .whereType<File>()
@@ -39,12 +40,20 @@ void main() {
       final numbers = <int>[];
       for (final page in pages) {
         final path = (page as Map)['path'] as String;
-        expect(File(path).existsSync(), isTrue, reason: '$id lists $path, which is missing');
+        expect(
+          File(path).existsSync(),
+          isTrue,
+          reason: '$id lists $path, which is missing',
+        );
         expect(seen.add(path), isTrue, reason: '$path is listed by two guides');
         final label = labels[path] as String?;
         expect(label, isNotNull, reason: '$path has no stamped label');
         final number = int.tryParse(label!);
-        expect(number, isNotNull, reason: '$path carries "$label", which is not a number');
+        expect(
+          number,
+          isNotNull,
+          reason: '$path carries "$label", which is not a number',
+        );
         numbers.add(number!);
         checked++;
       }
@@ -52,13 +61,15 @@ void main() {
       expect(
         numbers,
         [for (var i = 1; i <= numbers.length; i++) i],
-        reason: '$id carries $numbers, which is not 1 to ${numbers.length} in order',
+        reason:
+            '$id carries $numbers, which is not 1 to ${numbers.length} in order',
       );
     }
     expect(
       labels.length,
       checked,
-      reason: 'the manifest labels ${labels.length} pages, the guides list $checked',
+      reason:
+          'the manifest labels ${labels.length} pages, the guides list $checked',
     );
     expect(
       checked,
@@ -96,7 +107,11 @@ void main() {
             borderX = x;
           }
         }
-        for (var y = (height * 0.80).round(); y < (height * 0.95).round(); y++) {
+        for (
+          var y = (height * 0.80).round();
+          y < (height * 0.95).round();
+          y++
+        ) {
           var ink = 1 << 30;
           for (var x = borderX - 2; x <= borderX + 2; x++) {
             if (x < 0 || x >= width) continue;

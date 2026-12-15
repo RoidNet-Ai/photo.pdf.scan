@@ -124,9 +124,8 @@ class PurchaseIntro {
 
 Future<void> _openOffer(BuildContext context, StoreOffer offer) async {
   ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
-  await Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => _ProPage(offer: offer)));
+  await Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => _ProPage(offer: offer)));
 }
 
 // Only render this tile after a real paid feature is implemented. Ready access
@@ -197,9 +196,8 @@ class _ProPageState extends State<_ProPage> {
                     await widget.offer.openPurchase();
                   } catch (_) {
                     if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l.proError)));
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(l.proError)));
                     }
                   } finally {
                     if (mounted) setState(() => opening = false);

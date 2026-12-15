@@ -115,18 +115,14 @@ void main() {
     await t.pump();
     // The written page is the outcome: wait for the file to hold it instead of
     // guessing how long the encode takes.
-    await _until(
-      t,
-      () {
-        try {
-          return im.decodeJpg(File(path).readAsBytesSync())!.width !=
-              before.width;
-        } catch (_) {
-          return false;
-        }
-      },
-      'the rotated page to reach the file',
-    );
+    await _until(t, () {
+      try {
+        return im.decodeJpg(File(path).readAsBytesSync())!.width !=
+            before.width;
+      } catch (_) {
+        return false;
+      }
+    }, 'the rotated page to reach the file');
 
     final after = im.decodeJpg(File(path).readAsBytesSync())!;
     expect(after.width, before.height);
@@ -327,9 +323,11 @@ void main() {
     // Tap a row that really carries ink, or the check below proves nothing.
     final original = im.decodeJpg(File(sample).readAsBytesSync())!;
     var inkRow = -1;
-    for (var y = (original.height * 0.2).round();
-        y < original.height * 0.8;
-        y++) {
+    for (
+      var y = (original.height * 0.2).round();
+      y < original.height * 0.8;
+      y++
+    ) {
       var dark = 0;
       for (var x = 0; x < original.width; x++) {
         if (original.getPixel(x, y).r < 120) dark++;
@@ -342,9 +340,7 @@ void main() {
     expect(inkRow, greaterThan(0), reason: 'the sample has ink somewhere');
     final inkFraction = inkRow / original.height;
     final box = t.getRect(find.byType(Image).first);
-    await t.tapAt(
-      Offset(box.center.dx, box.top + box.height * inkFraction),
-    );
+    await t.tapAt(Offset(box.center.dx, box.top + box.height * inkFraction));
     for (var i = 0; i < 20; i++) {
       await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 40)),
@@ -374,21 +370,17 @@ void main() {
     // The page keeps its shape through a rotate and an undo, so the wait has to
     // be on the file changing at all: waiting for its width would pass before
     // anything had been written.
-    await _until(
-      t,
-      () {
-        try {
-          final bytes = File(path).readAsBytesSync();
-          if (listEquals(bytes, beforeBytes)) return false;
-          // A file caught mid-write is not the answer either: it has to decode.
-          im.decodeJpg(bytes);
-          return true;
-        } catch (_) {
-          return false;
-        }
-      },
-      'the page to be written back',
-    );
+    await _until(t, () {
+      try {
+        final bytes = File(path).readAsBytesSync();
+        if (listEquals(bytes, beforeBytes)) return false;
+        // A file caught mid-write is not the answer either: it has to decode.
+        im.decodeJpg(bytes);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }, 'the page to be written back');
     final saved = im.decodeJpg(File(path).readAsBytesSync())!;
     // The marked row must be covered in what was saved, and it must have had
     // ink before: a blank row would make this pass for the wrong reason.

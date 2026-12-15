@@ -136,9 +136,8 @@ class Draft extends Notifier<List<String>> {
 
   Future<String> cacheExport(String name, List<int> bytes) async {
     final dir = _dir ??= await _create();
-    final file = await File(
-      '${dir.path}/$name',
-    ).writeAsBytes(bytes, flush: true);
+    final file = await File('${dir.path}/$name')
+        .writeAsBytes(bytes, flush: true);
     return file.path;
   }
 

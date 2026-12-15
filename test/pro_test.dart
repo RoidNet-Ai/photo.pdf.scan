@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photo_pdf_scan/iap_config.dart';
 import 'package:photo_pdf_scan/pro.dart';
@@ -44,10 +45,14 @@ void main() {
     expect(purchasableOffer([empty, good]), good);
   });
   test('Arabic app strings contain no Latin words', () {
-    final map =
-        jsonDecode(File('lib/l10n/app_ar.arb').readAsStringSync())
-            as Map<String, dynamic>;
-    expect(map, isNotEmpty, reason: 'the subject of this test must not be empty, or it passes over nothing');
+    final map = jsonDecode(
+      File('lib/l10n/app_ar.arb').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    expect(
+      map,
+      isNotEmpty,
+      reason: 'the subject of this test must not be empty, or it passes over nothing',
+    );
     for (final item in map.entries.where((e) => !e.key.startsWith('@'))) {
       final text = userVisibleText(item.value as String);
       expect(RegExp(r'[A-Za-z]').hasMatch(text), isFalse, reason: item.key);

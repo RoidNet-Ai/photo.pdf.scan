@@ -31,8 +31,9 @@ final _pathFromName = RegExp(r"""(?:File|Directory)\(\s*(\w+)\s*[,)]""");
 
 /// A named flag read from the visual switch, as in
 /// `const writePreviews = bool.fromEnvironment('VISUAL_QA');`.
-final _flagDecl =
-    RegExp(r'''(?:const|final)\s+(\w+)\s*=\s*(?:bool\.)?fromEnvironment\(\s*['"]VISUAL_QA''');
+final _flagDecl = RegExp(
+  r'''(?:const|final)\s+(\w+)\s*=\s*(?:bool\.)?fromEnvironment\(\s*['"]VISUAL_QA''',
+);
 
 const _guard = 'VISUAL_QA';
 
@@ -66,7 +67,8 @@ List<String> unguardedAbsolutePaths(List<String> lines) {
       continue;
     }
     final viaName = _pathFromName.firstMatch(trimmed)?.group(1);
-    final touchesAbsolute = _absolute.hasMatch(trimmed) ||
+    final touchesAbsolute =
+        _absolute.hasMatch(trimmed) ||
         (viaName != null && absoluteNames.contains(viaName));
     if (guards.isEmpty && touchesAbsolute) {
       offenders.add('line ${i + 1}: $trimmed');
@@ -105,12 +107,15 @@ void main() {
     for (final file in captures) {
       final stripped = file
           .readAsLinesSync()
-          .where((l) => !l.contains('VISUAL_QA') && !l.contains('writePreviews'))
+          .where(
+            (l) => !l.contains('VISUAL_QA') && !l.contains('writePreviews'),
+          )
           .toList();
       expect(
         unguardedAbsolutePaths(stripped),
         isNotEmpty,
-        reason: 'with its guard removed, ${file.path} still passed the check, '
+        reason:
+            'with its guard removed, ${file.path} still passed the check, '
             'so the guard was not what allowed that path',
       );
     }

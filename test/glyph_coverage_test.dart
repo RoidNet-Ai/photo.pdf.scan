@@ -97,13 +97,18 @@ void main() {
 
     // The shipped strings are the ARB files; the l10n gate already holds that
     // the app draws nothing else.
-    final arbs = Directory('lib/l10n')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.arb'))
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-    expect(arbs, isNotEmpty, reason: 'no ARB files found, so nothing was checked');
+    final arbs =
+        Directory('lib/l10n')
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.arb'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    expect(
+      arbs,
+      isNotEmpty,
+      reason: 'no ARB files found, so nothing was checked',
+    );
 
     var strings = 0;
     var characters = 0;
@@ -117,23 +122,33 @@ void main() {
         characters += value.length;
         for (final rune in value.runes) {
           if (!covered.contains(rune)) {
-            missing.add('U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')} '
-                '(${String.fromCharCode(rune)}) in ${arb.path} "${entry.key}"');
+            missing.add(
+              'U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')} '
+              '(${String.fromCharCode(rune)}) in ${arb.path} "${entry.key}"',
+            );
           }
         }
       }
     }
 
-    expect(strings, greaterThan(100),
-        reason: 'only $strings strings were read, which is too few to be the '
-            'shipped copy, so a pass here would mean nothing');
+    expect(
+      strings,
+      greaterThan(100),
+      reason:
+          'only $strings strings were read, which is too few to be the '
+          'shipped copy, so a pass here would mean nothing',
+    );
     expect(
       missing.toSet(),
       isEmpty,
-      reason: 'these characters are in the shipped strings and in no face the '
+      reason:
+          'these characters are in the shipped strings and in no face the '
           'app carries, so they draw as hollow boxes:\n${missing.toSet().join('\n')}',
     );
-    expect(characters, greaterThan(1000),
-        reason: 'checked $strings strings and $characters characters');
+    expect(
+      characters,
+      greaterThan(1000),
+      reason: 'checked $strings strings and $characters characters',
+    );
   });
 }

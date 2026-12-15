@@ -12,9 +12,7 @@ void main() {
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('scanner-library');
     container = ProviderContainer(
-      overrides: [
-        libraryDirProvider.overrideWithValue(() async => tmp),
-      ],
+      overrides: [libraryDirProvider.overrideWithValue(() async => tmp)],
     );
     addTearDown(container.dispose);
     addTearDown(() {
@@ -85,9 +83,7 @@ void main() {
       bytes: 10,
     );
     final second = ProviderContainer(
-      overrides: [
-        libraryDirProvider.overrideWithValue(() async => tmp),
-      ],
+      overrides: [libraryDirProvider.overrideWithValue(() async => tmp)],
     );
     addTearDown(second.dispose);
     final reloaded = await second.read(libraryProvider.future);
@@ -95,27 +91,29 @@ void main() {
     expect(reloaded.single.pages, 3);
   });
 
-  test('a record whose file has gone is dropped, and the index follows',
-      () async {
-    final library = container.read(libraryProvider.notifier);
-    await container.read(libraryProvider.future);
-    final kept = await library.keep(
-      source: await source('a.pdf', 10),
-      name: 'gone.pdf',
-      pages: 1,
-      bytes: 10,
-    );
-    await File(kept.path).delete();
-    final second = ProviderContainer(
-      overrides: [
-        libraryDirProvider.overrideWithValue(() async => tmp),
-      ],
-    );
-    addTearDown(second.dispose);
-    expect(await second.read(libraryProvider.future), isEmpty);
-    final raw = jsonDecode(await File('${tmp.path}/index.json').readAsString());
-    expect(raw, isEmpty);
-  });
+  test(
+    'a record whose file has gone is dropped, and the index follows',
+    () async {
+      final library = container.read(libraryProvider.notifier);
+      await container.read(libraryProvider.future);
+      final kept = await library.keep(
+        source: await source('a.pdf', 10),
+        name: 'gone.pdf',
+        pages: 1,
+        bytes: 10,
+      );
+      await File(kept.path).delete();
+      final second = ProviderContainer(
+        overrides: [libraryDirProvider.overrideWithValue(() async => tmp)],
+      );
+      addTearDown(second.dispose);
+      expect(await second.read(libraryProvider.future), isEmpty);
+      final raw = jsonDecode(
+        await File('${tmp.path}/index.json').readAsString(),
+      );
+      expect(raw, isEmpty);
+    },
+  );
 
   test('renaming keeps the id on disk and the name the user typed', () async {
     final library = container.read(libraryProvider.notifier);

@@ -59,10 +59,7 @@ void main() {
 
   test('only the page on screen and its neighbours are kept', () async {
     final source = FakeSource(10);
-    final reader = PdfReaderState(
-      source: source,
-      file: sample,
-    );
+    final reader = PdfReaderState(source: source, file: sample);
     await reader.load();
     await reader.show(0);
     await Future<void>.delayed(const Duration(milliseconds: 30));
