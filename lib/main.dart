@@ -106,7 +106,11 @@ class _ScannerState extends ConsumerState<ScannerApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    AdsInit.whenReady().then((_) => AppOpenAds.preload());
+    AdsInit.whenReady().then((_) {
+      AppOpenAds.preload();
+      InterstitialAds.preload();
+      RewardedAds.preload();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       ref.read(languageProvider.notifier).restore();
