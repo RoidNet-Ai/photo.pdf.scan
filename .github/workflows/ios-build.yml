@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 60
     env:
       BUNDLE_ID: com.roidnet.photo.pdf.scan
-      PROFILE_NAME: com.roidnet.photo.pdf.scan appstore
+      PROFILE_NAME: com.roidnet.photo.pdf.scan appstore ci
       TEAM_ID: SPCFH8PB8L
       ASC_KEY_ID: XNCL6YSP92
       ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
@@ -55,7 +55,7 @@ jobs:
               prof=None
               for p in profs.get("data",[]):
                   rel=((p.get("relationships") or {}).get("bundleId") or {}).get("data") or {}
-                  if rel.get("id")==bid: prof=p;break
+                  if rel.get("id")==bid and p["attributes"].get("name")==os.environ["PROFILE_NAME"]: prof=p;break
               if not prof:
                   body={"data":{"type":"profiles","attributes":{"name":os.environ["PROFILE_NAME"],"profileType":"IOS_APP_STORE"},"relationships":{"bundleId":{"data":{"type":"bundleIds","id":bid}},"certificates":{"data":[{"type":"certificates","id":cert["id"]}]}}}}
                   r=requests.post(API+"/v1/profiles",headers=H,json=body);print("create profile",r.status_code,r.text[:300]);prof=r.json()["data"]
