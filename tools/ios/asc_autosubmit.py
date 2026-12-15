@@ -55,12 +55,8 @@ def main():
                a.get('uploadedDate'), a.get('expired')))
     try:
         for u in client.all('/v1/apps/%s/buildUploads' % app,
-                            **{'limit': 20, 'sort': '-createdDate'}):
-            a = u['attributes']
-            say('upload', '%s %s/%s state=%s created=%s errors=%s'
-                % (u['id'], a.get('cfBundleShortVersionString'),
-                   a.get('cfBundleVersion'), a.get('state'),
-                   a.get('createdDate'), a.get('errors')))
+                            **{'limit': 20}):
+            say('upload', '%s %s' % (u['id'], u['attributes']))
     except Exception as exc:  # diagnostic only
         say('upload', 'buildUploads list failed: %s' % exc)
     build = find_build(client, app, SHORT, BUILD)
