@@ -77,8 +77,10 @@ else:
         regional.append({'regionCode':'US','price':money(TARGETS['pro_lifetime']),'availability':'AVAILABILITY_AVAILABLE'})
     title,desc=TITLES['pro_lifetime']
     body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':TITLES_AR['pro_lifetime'][0],'description':TITLES_AR['pro_lifetime'][1]}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS['pro_lifetime'])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS['pro_lifetime']*0.92,2),'EUR')),'availability':'AVAILABILITY_AVAILABLE'}}]}
-    r=s.post(B+'/oneTimeProducts',params={'productId':pid,'regionsVersion.version':'2026/01'},json=body)
-    print('CREATE_OTP',pid,r.status_code,r.text[:1000]); ok=ok and r.ok
+    # oneTimeProducts has no create endpoint (POST -> 404); batchUpdate with
+    # allowMissing creates it.
+    r=s.post(B+'/oneTimeProducts:batchUpdate',json={'requests':[{'oneTimeProduct':body,'updateMask':'listings,purchaseOptions','regionsVersion':{'version':'2026/01'},'allowMissing':True,'latencyTolerance':'PRODUCT_UPDATE_LATENCY_TOLERANCE_LATENCY_TOLERANT'}]})
+    print('CREATE_OTP batchUpdate',pid,r.status_code,r.text[:1000]); ok=ok and r.ok
     if r.ok:
         r=s.post(f"{B}/oneTimeProducts/{pid}/purchaseOptions:batchUpdateStates",json={'requests':[{'activatePurchaseOptionRequest':{'packageName':pkg,'productId':pid,'purchaseOptionId':'buy'}}]})
         print(' ACTIVATE_OTP buy batchUpdateStates',r.status_code,r.text[:800]); ok=ok and r.ok
