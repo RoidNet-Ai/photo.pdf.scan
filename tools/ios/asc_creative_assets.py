@@ -41,11 +41,19 @@ class Client:
         self.iss = os.environ["ASC_ISSUER_ID"]
 
     def token(self):
+        # One token reused until shortly before it expires. Minting a token per
+        # request gets the key refused mid-run with 401 NOT_AUTHORIZED.
         now = int(time.time())
-        return jwt.encode({"iss": self.iss, "iat": now, "exp": now + 900,
-                           "aud": "appstoreconnect-v1"}, self.key,
-                          algorithm="ES256",
-                          headers={"kid": self.kid, "typ": "JWT"})
+        exp = getattr(self, "_tok_exp", 0)
+        if getattr(self, "_tok", None) and now < exp - 60:
+            return self._tok
+        self._tok_exp = now + 780
+        self._tok = jwt.encode({"iss": self.iss, "iat": now,
+                                "exp": self._tok_exp,
+                                "aud": "appstoreconnect-v1"}, self.key,
+                               algorithm="ES256",
+                               headers={"kid": self.kid, "typ": "JWT"})
+        return self._tok
 
     def call(self, method, path, body=None, ok=(200, 201, 204), **params):
         headers = {"Authorization": "Bearer " + self.token()}
