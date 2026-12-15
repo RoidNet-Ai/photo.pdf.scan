@@ -92,15 +92,20 @@ xml=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
 bad=[c for c in xml if '\u0660'<=c<='\u0669']
 print("CHECK latin-digits-home", "OK" if not bad else f"FAIL {len(bad)} arabic-indic")
 PYEOF2
+  # Rewarded actually opens from the home entry (preloaded), then close it.
+  tap_retry "Watch a video" || true; sleep 12; shot 16b_rewarded_ad
+  back; sleep 3; shot 16c_after_rewarded
   # Settings: WhatsApp button, no phone number as text.
   tap_retry "Settings" || true; shot 17_settings_whatsapp
   dump_ui; grep -oE 'text="[^"]+"' "$OUT/ui.xml" | head -40 || true
   grep -qi "WhatsApp" "$OUT/ui.xml" && echo "CHECK whatsapp-button OK" || echo "CHECK whatsapp-button MISSING"
   grep -qE "\+963|\+90|905510185488" "$OUT/ui.xml" && echo "CHECK phone-number-text FAIL" || echo "CHECK phone-number-text OK-none"
   back; shot 18_home_again
-  # App-open: background the app, wait, return to home.
-  adb shell input keyevent KEYCODE_HOME; sleep 8
-  adb shell am start -n "$PKG/$ACT" >/dev/null 2>&1 || true; sleep 8; shot 19_after_resume_appopen
+  # App-open only shows from home: go home first, then background/return.
+  tap_retry "Home" || true; sleep 3; shot 18b_home_before_background
+  adb shell input keyevent KEYCODE_HOME; sleep 10
+  adb shell am start -n "$PKG/$ACT" >/dev/null 2>&1 || true; sleep 6; shot 19_after_resume_appopen
+  back; sleep 3; shot 19b_after_appopen_close
   # Launcher icon proof.
   adb shell input keyevent KEYCODE_HOME; sleep 3; shot 20_launcher_icon
   adb shell am start -n "$PKG/$ACT" >/dev/null 2>&1 || true; sleep 4; shot 21_home_final
@@ -115,7 +120,8 @@ echo "== app log tail =="
 grep -iE 'photo.pdf.scan|flutter|AdsInit|billing|RevenueCat|Purchases' "$OUT/logcat.txt" | tail -60 || true
 echo "== ad formats proof =="
 for f in banner interstitial rewarded native app-open; do grep -q "AdsInit: $f loaded" "$OUT/logcat.txt" && echo "AD $f LOADED" || echo "AD $f not-loaded"; done
-grep -q "AdsInit: app-open shown" "$OUT/logcat.txt" && echo "AD app-open SHOWN" || echo "AD app-open not-shown"
+for f in interstitial rewarded app-open; do grep -q "AdsInit: $f shown" "$OUT/logcat.txt" && echo "AD $f SHOWN" || echo "AD $f not-shown"; done
+grep -E "AdsInit: (interstitial|rewarded|app-open|banner|native) (load failed|show failed|skipped)" "$OUT/logcat.txt" | tail -10 || true
 ls -la "$OUT"
 if [ -z "${PID:-}" ]; then echo "RESULT CRASH process-dead"; exit 2; fi
 if grep -q 'FATAL EXCEPTION' "$OUT/logcat.txt"; then echo "RESULT CRASH fatal-exception"; exit 3; fi

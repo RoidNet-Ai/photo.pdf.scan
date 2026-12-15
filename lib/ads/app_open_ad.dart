@@ -51,14 +51,24 @@ class AppOpenAds {
   static void maybeShowOnResume({required bool pro, required bool allowed}) {
     final bg = _backgroundedAt;
     _backgroundedAt = null;
-    if (pro || !allowed || _showing || kIsWeb) return;
-    if (bg == null || DateTime.now().difference(bg).inSeconds < 5) return;
+    if (pro || !allowed || _showing || kIsWeb) {
+      debugPrint(
+        '${AdsInit.logTag}: app-open skipped pro=$pro allowed=$allowed '
+        'showing=$_showing',
+      );
+      return;
+    }
+    if (bg == null || DateTime.now().difference(bg).inSeconds < 5) {
+      debugPrint('${AdsInit.logTag}: app-open skipped short-background');
+      return;
+    }
     final last = _lastShown;
     if (last != null && DateTime.now().difference(last).inMinutes < 4) {
       return;
     }
     final ad = _ad;
     if (ad == null) {
+      debugPrint('${AdsInit.logTag}: app-open skipped not-loaded');
       preload();
       return;
     }
