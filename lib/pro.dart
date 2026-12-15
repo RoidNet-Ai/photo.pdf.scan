@@ -232,7 +232,7 @@ class _ProPageState extends State<ProPage> {
     final offer = selected;
     return AnimatedBuilder(
       animation: ProStore.instance,
-      builder: (context, _) => FocusPage(
+      builder: (inner, _) => FocusPage(
         title: l.proTitle,
         icon: Icons.workspace_premium_outlined,
         description: l.proBilling,
@@ -255,7 +255,7 @@ class _ProPageState extends State<ProPage> {
           else if (widget.offers.isEmpty)
             Text(l.storeUnavailable)
           else ...[
-            Text(l.choosePlan, style: Theme.of(context).textTheme.titleMedium),
+            Text(l.choosePlan, style: Theme.of(inner).textTheme.titleMedium),
             const SizedBox(height: 8),
             for (final plan in widget.offers)
               Card(
@@ -266,10 +266,10 @@ class _ProPageState extends State<ProPage> {
                         ? Icons.radio_button_checked
                         : Icons.radio_button_unchecked,
                   ),
-                  title: Text(planLabel(context, plan.id)),
+                  title: Text(planLabel(inner, plan.id)),
                   trailing: Text(
                     plan.price,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: Theme.of(inner).textTheme.titleMedium,
                   ),
                   onTap: opening
                       ? null
@@ -303,12 +303,12 @@ class _ProPageState extends State<ProPage> {
           const SizedBox(height: 16),
           Text(
             l.proSubscriptionTerms,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(inner).textTheme.bodySmall,
           ),
           const SizedBox(height: 6),
           Text(
             l.proLifetimeTerms,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(inner).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           Wrap(
