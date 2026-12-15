@@ -55,6 +55,8 @@ def inspect(app,ver):
     for locale,loc in sorted(locs(ver).items()):
         ss=sets(loc['id'])
         print('LOC',locale,{k:(len(v[1]),{ (sh['attributes'].get('assetDeliveryState') or {}).get('state') for sh in v[1]}) for k,v in ss.items()} or 'NO_SETS')
+        desc=loc['attributes'].get('description') or ''
+        print('FOOTER_EXACT',locale,'terms=',"Terms of Use (EULA): https://roidnet.com/links/app-terms.html" in desc,'privacy=',"Privacy Policy: https://roidnet.com/links/app-privacy.html" in desc,'desc_len=',len(desc))
 def upload_shot(set_id,filename,data):
     st,d=call('POST','/v1/appScreenshots',{'data':{'type':'appScreenshots','attributes':{'fileName':filename,'fileSize':len(data)},'relationships':{'appScreenshotSet':{'data':{'type':'appScreenshotSets','id':set_id}}}}})
     if st>=300: return False
