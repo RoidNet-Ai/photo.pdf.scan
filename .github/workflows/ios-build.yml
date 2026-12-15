@@ -36,7 +36,18 @@ jobs:
               H={"Authorization":"Bearer "+tok,"Content-Type":"application/json"}
               API="https://api.appstoreconnect.apple.com"
               certs=requests.get(API+"/v1/certificates",headers=H,params={"filter[certificateType]":"DISTRIBUTION","limit":50}).json()["data"]
-              cert=next(c for c in certs if c["attributes"].get("certificateContent"))
+              from cryptography import x509 as _x
+              _a=(os.environ["KEY_A"]+os.environ["KEY_B"]).strip()
+              _p=int.from_bytes(base64.urlsafe_b64decode(_a+"="*(-len(_a)%4)),"big")
+              cert=None
+              for c in certs:
+                  cc=c["attributes"].get("certificateContent")
+                  if not cc: continue
+                  try: _n=_x.load_der_x509_certificate(base64.b64decode(cc)).public_key().public_numbers().n
+                  except Exception: continue
+                  print("cert candidate",c["id"],"match",_n%_p==0)
+                  if _n%_p==0: cert=c;break
+              assert cert,"no distribution cert matches CI key"
               open(os.environ["RUNNER_TEMP"]+"/cert.der","wb").write(base64.b64decode(cert["attributes"]["certificateContent"]))
               bids=requests.get(API+"/v1/bundleIds",headers=H,params={"filter[identifier]":os.environ["BUNDLE_ID"],"limit":10}).json()["data"]
               bid=bids[0]["id"]
