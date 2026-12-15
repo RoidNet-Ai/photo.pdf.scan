@@ -176,8 +176,8 @@ def row_card(d, rtl, y, label, h=128, thumb=True, right=""):
 
 # Arabic panels: strings copied from lib/l10n/app_ar.arb.
 def ar_home():
-    img, d = panel_base(True, "رويدنت", back=False)
-    draw_text(d, (PW - 70, 92), "رويدنت", ar_font(34, False), GREY, True, "rm")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف", back=False)
+    draw_text(d, (PW - 70, 92), "تحويل الصور إلى بي دي إف", ar_font(34, False), GREY, True, "rm")
     y = title_block(d, True, "", "حوّل صور أوراقك إلى ملف",
                     "على جهازك فقط. لا رفع للملفات ولا حساب.", y=210)
     d.rounded_rectangle([70, y, PW - 70, y + 520], radius=30, fill=NAVY_D)
@@ -210,7 +210,7 @@ def ar_home():
 
 
 def ar_source():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "الخطوة ⁦1⁩ من ⁦4⁩", "من أين تريد إضافة الصفحات؟", "")
     y = button(d, y, "اختيار الصور", True)
@@ -222,7 +222,7 @@ def ar_source():
 
 
 def ar_order():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "الخطوة ⁦2⁩ من ⁦4⁩", "رتّب الصفحات",
                     "اسحب الصفحة أو استخدم سهمي الأعلى والأسفل.")
@@ -244,12 +244,12 @@ def ar_order():
 
 def editor_panel(rtl):
     if rtl:
-        img, d = panel_base(True, "رويدنت")
+        img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
         title, hint = "تعديل الصفحة", "اضغط على سطر لإخفائه كاملاً، أو اسحب على جزء تريده أنت، ثم اضغط تم."
         tools = ["تدوير", "تحسين", "قصّ إلى الصفحة", "أبيض وأسود"]
         done = "تم"
     else:
-        img, d = panel_base(False, "ROIDNET")
+        img, d = panel_base(False, "Photo to PDF & Compress")
         title, hint = "Edit page", "Tap a line to hide it whole, or drag over any part you want hidden, then tap Done."
         tools = ["Rotate", "Enhance", "Crop to page", "Black and white"]
         done = "Done"
@@ -274,7 +274,7 @@ def editor_panel(rtl):
 
 
 def ar_size():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "الخطوة ⁦3⁩ من ⁦4⁩", "حدّد الحدّ الأقصى لحجم الملف",
                     "اختر الحد الذي تطلبه الجهة المستلمة. يمكنك كتابة قيمة أخرى.")
@@ -306,7 +306,7 @@ def ar_size():
 
 
 def ar_check():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "الخطوة ⁦4⁩ من ⁦4⁩", "راجع النتيجة",
                     "اضغط على أي صفحة لتكبيرها. راجع التواريخ والأرقام والتواقيع والنصوص الصغيرة.")
@@ -334,7 +334,7 @@ GUIDES_AR = ["السعودية · تجديد الإقامة", "السعودية 
 
 
 def ar_guides():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "", "جهّز أوراقك",
                     "هذه أمثلة وليست قوائم رفع رسمية. تحقّق مما تطلبه الجهة المستلمة فعلاً.")
@@ -348,13 +348,13 @@ def ar_guides():
 
 def library_panel(rtl):
     if rtl:
-        img, d = panel_base(True, "رويدنت")
+        img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
         title = "مستنداتي"
         body = "كل ملف تحفظه أو تشاركه يبقى هنا، لترسله مرة أخرى دون إعادة إنشائه."
         rows = [("ملف بي دي إف · 4 صفحات", "إرسال مرة أخرى"),
                 ("ملف بي دي إف · صفحتان", "إرسال مرة أخرى")]
     else:
-        img, d = panel_base(False, "ROIDNET")
+        img, d = panel_base(False, "Photo to PDF & Compress")
         title = "My documents"
         body = "Every file you save or share stays here, so you can send it again without building it a second time."
         rows = [("PDF · 4 pages", "Send again"), ("PDF · 2 pages", "Send again")]
@@ -370,7 +370,7 @@ def library_panel(rtl):
 
 
 def ar_settings():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "", "الإعدادات", "")
     draw_text(d, (PW - 70, y), "اللغة", ar_font(44), INK, True, "ra")
@@ -391,7 +391,7 @@ def ar_settings():
 
 
 def ar_tips():
-    img, d = panel_base(True, "رويدنت")
+    img, d = panel_base(True, "تحويل الصور إلى بي دي إف")
     chip(d, True)
     y = title_block(d, True, "", "كيف تحصل على صورة واضحة؟",
                     "ضع الورقة على سطح سادة يختلف لونه عنها. أمسك الهاتف موازياً للورقة وأظهر زواياها الأربع. أطفئ الفلاش للأوراق اللامعة واستخدم إضاءة ناعمة من الجانب. كبّر النصوص الصغيرة والأختام وتأكد من وضوحها قبل التصدير.")
@@ -402,7 +402,7 @@ def ar_tips():
 def tips_panel(rtl):
     if rtl:
         return ar_tips()
-    img, d = panel_base(False, "ROIDNET")
+    img, d = panel_base(False, "Photo to PDF & Compress")
     chip(d, False)
     y = title_block(d, False, "", "How to get a clear scan",
                     "Use a plain, contrasting surface. Keep the phone parallel to the page. Leave all four corners visible. Turn off flash on glossy documents and use soft light from the side. Check tiny text and stamps at full zoom before you export.")
