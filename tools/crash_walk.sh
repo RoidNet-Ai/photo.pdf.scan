@@ -23,8 +23,30 @@ dump_ui() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || true
 }
+dismiss_anr() {
+  # Pixel Launcher ANR dialog intermittently blocks the whole walk on
+  # GitHub emulators; close it whenever it appears.
+  dump_ui
+  if grep -q "isn't responding" "$OUT/ui.xml" 2>/dev/null; then
+    echo "ANR dialog found, closing"
+    python3 - "$OUT/ui.xml" > /tmp/anr.txt <<'PYEOF3'
+import re,sys
+xml=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>',xml):
+    tag=m.group(0)
+    labels=re.findall(r'(?:text|content-desc)="([^"]*)"',tag)
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+    if b and any(l in ("Close app","Wait") for l in labels):
+        print((int(b.group(1))+int(b.group(3)))//2,(int(b.group(2))+int(b.group(4)))//2); break
+PYEOF3
+    local ax ay; read -r ax ay < /tmp/anr.txt || true
+    if [ -n "${ax:-}" ]; then adb shell input tap "$ax" "$ay"; sleep 3; fi
+    adb shell am start -n "$PKG/$ACT" >/dev/null 2>&1 || true; sleep 4
+  fi
+}
 tap_text() {
   local needle="$1"
+  dismiss_anr
   dump_ui
   python3 - "$needle" "$OUT/ui.xml" > /tmp/tap.txt <<'PYEOF'
 import re,sys
