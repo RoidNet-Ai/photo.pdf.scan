@@ -212,7 +212,7 @@ def ar_home():
 def ar_source():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة 1 من 4", "من أين تريد إضافة الصفحات؟", "")
+    y = title_block(d, True, "الخطوة ⁦1⁩ من ⁦4⁩", "من أين تريد إضافة الصفحات؟", "")
     y = button(d, y, "اختيار الصور", True)
     y = button(d, y, "التقاط صورة", True, filled=False)
     y += 30
@@ -224,7 +224,7 @@ def ar_source():
 def ar_order():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة 2 من 4", "رتّب الصفحات",
+    y = title_block(d, True, "الخطوة ⁦2⁩ من ⁦4⁩", "رتّب الصفحات",
                     "اسحب الصفحة أو استخدم سهمي الأعلى والأسفل.")
     for i in range(4):
         y = row_card(d, True, y, f"الصفحة {'1234'[i]}", right="↑  ↓  ⋮")
@@ -276,7 +276,7 @@ def editor_panel(rtl):
 def ar_size():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة 3 من 4", "حدّد الحدّ الأقصى لحجم الملف",
+    y = title_block(d, True, "الخطوة ⁦3⁩ من ⁦4⁩", "حدّد الحدّ الأقصى لحجم الملف",
                     "اختر الحد الذي تطلبه الجهة المستلمة. يمكنك كتابة قيمة أخرى.")
     opts = [("1 ميغابايت", "حتى 3 صفحات"), ("2 ميغابايت", "حتى 6 صفحات"),
             ("5 ميغابايت", "حتى 16 صفحة"), ("10 ميغابايت", "30 صفحة · حدّ الصفحات")]
@@ -308,7 +308,7 @@ def ar_size():
 def ar_check():
     img, d = panel_base(True, "رويدنت")
     chip(d, True)
-    y = title_block(d, True, "الخطوة 4 من 4", "راجع النتيجة",
+    y = title_block(d, True, "الخطوة ⁦4⁩ من ⁦4⁩", "راجع النتيجة",
                     "اضغط على أي صفحة لتكبيرها. راجع التواريخ والأرقام والتواقيع والنصوص الصغيرة.")
     draw_text(d, (PW - 70, y), "الحجم 458 كيلوبايت من أصل 2 ميغابايت",
               ar_font(42), INK, True, "ra")
@@ -441,8 +441,8 @@ def ar_panels():
 
 
 FRAMES = [
-    ("TURN PHOTOS INTO A PDF", "ON THIS DEVICE, NO ACCOUNT",
-     "حوّل الصور إلى PDF", "على جهازك، بلا حساب"),
+    ("TURN PHOTOS INTO A PDF", "NO WATERMARK, NO ACCOUNT, ON DEVICE",
+     "حوّل الصور إلى PDF", "بلا علامة مائية، بلا حساب، على جهازك"),
     ("CHOOSE PHOTOS OR USE THE CAMERA", "FROM YOUR LIBRARY OR ON THE SPOT",
      "اختر الصور أو التقطها", "من مكتبتك أو بالكاميرا"),
     ("PUT THE PAGES IN ORDER", "DRAG OR USE THE ARROWS",
