@@ -264,7 +264,7 @@ def main():
                 'relationships': {'group': {'data': {'type': 'subscriptionGroups', 'id': group['id']}}}}})
             if s < 300:
                 subs[pid] = (group, d['data']); print('created sub', pid, d['data']['id'])
-    for pid in (LIFETIME_ID,):
+    for pid in (LIFETIME_ID, LIFETIME_DISCOUNT_ID):
         if pid not in iaps:
             s, d = call('POST', '/v2/inAppPurchases', {'data': {
                 'type': 'inAppPurchases',
