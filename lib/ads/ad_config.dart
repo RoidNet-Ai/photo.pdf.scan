@@ -38,7 +38,12 @@ class AdConfig {
       isIos ? iosBannerUnitId : androidBannerUnitId;
 
   /// True only when every identifier this app uses is a real one.
+  /// Capture builds run with ads off: a store screenshot may not carry an ad.
+  /// Defaults to false, so only the screenshot job turns it on.
+  static const bool captureMode = bool.fromEnvironment('CAPTURE_MODE');
+
   static bool get isConfigured =>
+      !captureMode &&
       isReal(androidAppId) &&
       isReal(iosAppId) &&
       isReal(androidBannerUnitId) &&
