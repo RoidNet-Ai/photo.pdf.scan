@@ -174,6 +174,20 @@ def apply(apps,products,entitlements,offering_packages):
             else:
                 status,data=write(f"create product {app.get('type')} {store_id}","POST",f"/projects/{PROJECT}/products",{"store_identifier":store_id,"app_id":app["id"],"type":TYPES[suf],"display_name":suf})
                 if status<300 and data.get("id"): wanted[(app["id"],suf)]=data["id"]
+    pro=next((e for e in entitlements if e.get("lookup_key")=="pro"),None)
+    # Detach the superseded legacy lifetime product (Play DRAFT) so the
+    # entitlement and packages carry only the standard pro_* set.
+    legacy=[p for p in products if (p.get("store_identifier") or "")=="photo_pdf_scan_lifetime"]
+    if pro and legacy:
+        write("detach legacy photo_pdf_scan_lifetime from entitlement pro","POST",f"/projects/{PROJECT}/entitlements/{pro['id']}/actions/detach_products",{"product_ids":[p["id"] for p in legacy]})
+    if default_legacy:=offering_packages.get("default"):
+        _,pkgs0=default_legacy
+        for pkg0 in pkgs0:
+            attached0=list_all(f"/projects/{PROJECT}/packages/{pkg0['id']}/products")
+            legacy_ids=[p["id"] for p in legacy]
+            hit=[x for x in attached0 if (x.get("product_id") or x.get("id") or (x.get("product") or {}).get("id")) in legacy_ids]
+            if hit:
+                write(f"detach legacy from pkg {pkg0.get('lookup_key')}","POST",f"/projects/{PROJECT}/packages/{pkg0['id']}/actions/detach_products",{"product_ids":[(x.get("product") or {}).get("id") or x.get("product_id") or x.get("id") for x in hit]})
     if not pro:
         status,data=write("create entitlement pro","POST",f"/projects/{PROJECT}/entitlements",{"lookup_key":"pro","display_name":"Pro"})
         pro=data if status<300 else None
