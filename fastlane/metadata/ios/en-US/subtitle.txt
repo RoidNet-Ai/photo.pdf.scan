@@ -1,1 +1,1 @@
-Photos to PDF, size capped
+Image to PDF, compress

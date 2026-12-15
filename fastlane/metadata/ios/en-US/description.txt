@@ -18,3 +18,7 @@ The app turns photos into PDF pages. It does not recognize text (OCR) or automat
 Arabic and English are both included.
 
 Contains ads (Google AdMob).
+
+Support: info@roidnet.com
+Privacy Policy: https://roidnet.com/links/app-privacy.html
+Terms of Use (EULA): https://roidnet.com/links/app-terms.html

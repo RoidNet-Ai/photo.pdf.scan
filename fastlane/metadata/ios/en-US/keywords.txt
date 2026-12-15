@@ -1,1 +1,1 @@
-scan,image,documents,merge,convert,jpg,png,reduce,crop,pages,preview,share
+scan,size,documents,merge,convert,jpg,png,reduce,crop,pages,preview,share
