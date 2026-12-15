@@ -57,6 +57,20 @@ tap_text() {
   sleep "$wait"
 }
 
+tapw() {  # pattern fx% fy% [wait]  -- content-desc tap with retries, fraction fallback
+  local pat="$1" fx="$2" fy="$3" wait="${4:-3}" i=0 coords W H
+  while [ "$i" -lt 3 ]; do
+    coords=$(find_node "$pat"); [ -n "$coords" ] && break
+    sleep 3; i=$((i+1))
+  done
+  read W H <<EOF2
+$(adb shell wm size | sed 's/.*: //' | tr 'x' ' ')
+EOF2
+  if [ -n "$coords" ]; then echo "tapw '$pat' at $coords"; adb shell input tap $coords || true
+  else echo "tapw '$pat' missed; tapping $((W*fx/100)),$((H*fy/100))"; adb shell input tap $((W*fx/100)) $((H*fy/100)) || true; fi
+  sleep "$wait"
+}
+
 echo "waiting for device"; adb wait-for-device
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$s" 0 || true
@@ -73,33 +87,36 @@ adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
 sleep 12
 
 # 1. Home, as a fresh install shows it.
-wait_node 'Choose photos|Start a PDF|Paperwork guides' 240
+wait_node 'Start a PDF|Choose photos|Paperwork guides' 240
 shot 01-home; dump_ui 01
 
-# 2. The paperwork guides, then one guide.
-tap_text 'Paperwork guides and samples' 540 1400 6
-shot 02-guides; dump_ui 02
-tap_text 'Iqama|renewal|Saudi' 540 700 6
-shot 03-guide; dump_ui 03
+# 2. The wizard's first step.
+tapw 'Start a PDF' 50 55 8
+shot 02-step1; dump_ui 02
 
-# 3. The sample pages load the draft on a device (dart:io works here, not on web).
-tap_text 'Try these sample pages' 540 2250 10
-shot 04-after-sample; dump_ui 04
-shot 05-order; dump_ui 05
+# 3. The paperwork guides, then one guide.
+tapw 'Paperwork guides' 50 66 8
+shot 03-guides; dump_ui 03
+tapw 'Iqama|renewal|Saudi|guide|Guide' 50 30 8
+shot 04-guide; dump_ui 04
 
-# 4. Preview and export, which only exist once pages are in the draft.
-tap_text 'Create a preview' 540 2250 10
-shot 06-preview; dump_ui 06
-tap_text 'Save or share|Continue' 540 2250 10
-shot 07-export; dump_ui 07
+# 4. Sample pages load a real draft on a device (dart:io works here, not on web).
+tapw 'Try these sample pages|sample pages|sample' 50 92 12
+shot 05-after-sample; dump_ui 05
+shot 06-order; dump_ui 06
+
+# 5. Preview and export, which only exist once pages are in the draft.
+tapw 'Create a preview|preview' 50 92 12
+shot 07-preview; dump_ui 07
+tapw 'Save or share|Continue|Export|Share' 50 92 12
+shot 08-export; dump_ui 08
 adb shell input keyevent 4 || true; sleep 3
 
-# 5. Settings and privacy.
+# 6. Settings and privacy.
 adb shell input keyevent 4 || true; sleep 3
-adb shell input keyevent 4 || true; sleep 3
-tap_text 'Settings' 990 150 5
-shot 08-settings; dump_ui 08
-tap_text 'App privacy|Privacy' 540 900 5
-shot 09-privacy; dump_ui 09
+tapw 'Settings' 92 6 6
+shot 09-settings; dump_ui 09
+tapw 'App privacy|Privacy' 50 38 6
+shot 10-privacy; dump_ui 10
 
 ls -la "$out"
