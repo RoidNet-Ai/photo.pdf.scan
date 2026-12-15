@@ -233,6 +233,7 @@ def main():
     ap.add_argument("--mode", choices=["verify", "apply"], default="verify")
     ap.add_argument("--limit", type=int, default=8)
     ap.add_argument("--locales", default=",".join(LOCALES))
+    ap.add_argument("--sets", choices=["all", "iphone", "ipad"], default="all")
     args = ap.parse_args()
     locales_wanted = [l.strip() for l in args.locales.split(",") if l.strip()]
 
@@ -241,12 +242,20 @@ def main():
     locs = localizations(c, version["id"])
     say("locales", ", ".join(sorted(locs)))
 
+    if args.sets == "iphone":
+        wanted_sets = [x for x in SETS if x[0].startswith("APP_IPHONE")]
+    elif args.sets == "ipad":
+        wanted_sets = [x for x in SETS if x[0].startswith("APP_IPAD")]
+    else:
+        wanted_sets = SETS
+    say("sets", ", ".join(x[0] for x in wanted_sets))
+
     plan = {}
     for locale in locales_wanted:
         if locale not in locs:
             say("skip", "%s: no localization on this version" % locale)
             continue
-        for dtype, folder in SETS:
+        for dtype, folder in wanted_sets:
             path, files = local_files(locale, folder, args.limit)
             if not files:
                 say("skip", "%s %s: no numbered PNG in %s" % (locale, dtype, path))
