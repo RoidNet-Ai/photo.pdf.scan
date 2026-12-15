@@ -76,7 +76,7 @@ else:
     if not any(x['regionCode']=='US' for x in regional):
         regional.append({'regionCode':'US','price':money(TARGETS['pro_lifetime']),'availability':'AVAILABLE'})
     title,desc=TITLES['pro_lifetime']
-    body={'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':TITLES_AR['pro_lifetime'][0],'description':TITLES_AR['pro_lifetime'][1]}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS['pro_lifetime'])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS['pro_lifetime']*0.92,2),'EUR')),'availability':'AVAILABLE'}}]}
+    body={'packageName':pkg,'productId':pid,'listings':[{'languageCode':'en-US','title':title,'description':desc},{'languageCode':'ar','title':TITLES_AR['pro_lifetime'][0],'description':TITLES_AR['pro_lifetime'][1]}],'purchaseOptions':[{'purchaseOptionId':'buy','buyOption':{'legacyCompatible':True},'regionalPricingAndAvailabilityConfigs':regional,'newRegionsConfig':{'usdPrice':(other or {}).get('usdPrice',money(TARGETS['pro_lifetime'])),'eurPrice':(other or {}).get('eurPrice',money(round(TARGETS['pro_lifetime']*0.92,2),'EUR')),'availability':'AVAILABLE'}}]}
     # oneTimeProducts has no create endpoint (POST -> 404); batchUpdate with
     # allowMissing creates it.
     r=s.post(B+'/oneTimeProducts:batchUpdate',json={'requests':[{'oneTimeProduct':body,'updateMask':'listings,purchaseOptions','regionsVersion':{'version':'2026/01'},'allowMissing':True,'latencyTolerance':'PRODUCT_UPDATE_LATENCY_TOLERANCE_LATENCY_TOLERANT'}]})
