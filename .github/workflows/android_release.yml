@@ -104,7 +104,7 @@ jobs:
           RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
         run: |
           echo "RC android key present: $([ -n "$RC_ANDROID_KEY" ] && echo yes || echo NO)"
-          flutter build appbundle --release --no-pub --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
+          flutter build appbundle --release --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
       - name: Build release APK
         if: ${{ inputs.build_type == 'apk' || inputs.build_type == 'both' }}
         env:
@@ -112,7 +112,7 @@ jobs:
           RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
         run: |
           echo "RC android key present: $([ -n "$RC_ANDROID_KEY" ] && echo yes || echo NO)"
-          flutter build apk --release --target-platform android-arm64 --no-pub --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
+          flutter build apk --release --target-platform android-arm64 --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
       - name: Prove the artifact is signed with the release key
         run: |
           artifact=""
