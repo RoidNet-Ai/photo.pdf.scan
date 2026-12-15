@@ -55,6 +55,11 @@ class ProStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Test hook: pretend the store resolved an entitlement, so a widget test can
+  /// walk the paid screens without a store, a device or an account.
+  @visibleForTesting
+  void debugSetPro(bool value) => _setPro(value);
+
   /// Reads the entitlement the store holds, not the app's own cache.
   Future<void> start() async {
     if (_started) return;

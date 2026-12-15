@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_pdf_scan/draft.dart';
 import 'package:photo_pdf_scan/main.dart';
+import 'package:photo_pdf_scan/upgrade/pro_store.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -38,6 +39,8 @@ Future<void> until(WidgetTester t, Finder finder) async {
 }
 
 void main() {
+  // The walk covers the whole app, which is what a buyer sees.
+  ProStore.instance.debugSetPro(true);
   // A tap that misses is a test that proves nothing.
   WidgetController.hitTestWarningShouldBeFatal = true;
   setUpAll(loadAppFonts);
