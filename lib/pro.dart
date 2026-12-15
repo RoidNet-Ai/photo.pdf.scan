@@ -109,6 +109,7 @@ final purchaseIntroProvider = Provider<PurchaseIntro>(
   (ref) => PurchaseIntro(
     () => ref.read(proOffersProvider).asData?.value,
     () => ref.read(prefsProvider),
+    loadOffers: () => ref.read(proOffersProvider.future),
   ),
 );
 
@@ -117,17 +118,25 @@ final purchaseIntroProvider = Provider<PurchaseIntro>(
 /// real plan to show; the seen flag is written before it opens so it can
 /// never repeat.
 class PurchaseIntro {
-  PurchaseIntro(this.offers, this.preferences);
+  PurchaseIntro(this.offers, this.preferences, {this.loadOffers});
   final List<StoreOffer>? Function() offers;
   final SharedPreferencesAsync Function() preferences;
+  final Future<List<StoreOffer>> Function()? loadOffers;
   static const seenKey = 'roidnet.store_intro_seen.v1';
   bool shownThisSession = false;
 
   /// Returns true when the paywall was shown.
   Future<bool> finish(BuildContext context) async {
     if (shownThisSession || proActive()) return false;
-    final plans = purchasableOffers(offers());
-    if (plans.isEmpty) return false;
+    var plans = purchasableOffers(offers());
+    if (plans.isEmpty && loadOffers != null) {
+      try {
+        plans = purchasableOffers(await loadOffers!());
+      } catch (_) {
+        plans = const [];
+      }
+    }
+    if (plans.isEmpty || !context.mounted) return false;
     try {
       final prefs = preferences();
       if (await prefs.getBool(seenKey) == true ||

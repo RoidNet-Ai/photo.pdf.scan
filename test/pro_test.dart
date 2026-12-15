@@ -161,6 +161,11 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     for (final price in ['w-price', 'm-price', 'y-price', 'l-price']) {
+      await tester.scrollUntilVisible(
+        find.text(price),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text(price), findsOneWidget, reason: price);
     }
     await tester.scrollUntilVisible(
