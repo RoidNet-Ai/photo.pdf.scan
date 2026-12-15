@@ -39,7 +39,7 @@ jobs:
           ls -la build/app/outputs/flutter-apk/
       - name: Write the walk script
         run: |
-          base64 -di > /tmp/crash_repro.sh <<'B64'
+          base64 -d > /tmp/crash_repro.sh <<'B64'
             IyEvdXNyL2Jpbi9lbnYgYmFzaAojIEZyZXNoLWluc3RhbGwgY29sZC1sYXVuY2ggKyB3YWxrIGNo
             ZWNrIG9mIGEgUkVMRUFTRSBhcGsgb24gdGhlIGVtdWxhdG9yLgojIFVzYWdlOiBjcmFzaF9yZXBy
             by5zaCA8YXBrPiA8b3V0ZGlyPgpzZXQgLXVvIHBpcGVmYWlsCkFQSz0iJDEiOyBPVVQ9IiR7Mjot
@@ -86,29 +86,32 @@ jobs:
             ZWVwIDQ7IHNob3QgMDVfb3JkZXJfZnJlZV9jb3VudGVyCiAgdGFwX3RleHQgIk5leHQiIHx8IHRy
             dWU7IHNob3QgMDZfY2FwCiAgdGFwX3RleHQgIkNyZWF0ZSBhIHByZXZpZXciIHx8IHRydWU7IHNs
             ZWVwIDY7IHNob3QgMDdfcHJldmlldwogIHRhcF90ZXh0ICJyZWFkYWJsZSIgfHwgdHJ1ZQogIHRh
-            cF90ZXh0ICJTYXZlIG9yIHNoYXJlIiB8fCB0cnVlOyBzaG90IDA4X2V4cG9ydAogIGJhY2s7IGJh
-            Y2s7IGJhY2sKICAjIExvY2tlZCBndWlkZSAtPiBzaGVldCAtPiBwYXl3YWxsIC0+IGNvbnRpbnVl
-            IGZyZWUuCiAgdGFwX3RleHQgIlBhcGVyd29yayBndWlkZXMiIHx8IHRhcF90ZXh0ICJTdGFydCBh
-            IFBERiIgfHwgdHJ1ZQogIHRhcF90ZXh0ICJQYXBlcndvcmsgZ3VpZGVzIiB8fCB0cnVlOyBzaG90
-            IDA5X2d1aWRlc19hZ2FpbgogIHRhcF90ZXh0ICJGYW1pbHkgdmlzaXQiIHx8IHRydWU7IHNob3Qg
-            MTBfbG9ja2VkX2d1aWRlX3NoZWV0CiAgdGFwX3RleHQgIkdvIFBybyB0byB1bmxvY2siIHx8IHRy
-            dWU7IHNsZWVwIDU7IHNob3QgMTFfcGF5d2FsbAogIGR1bXBfdWk7IGdyZXAgLW9FICd0ZXh0PSJb
-            XiJdKyInICIkT1VUL3VpLnhtbCIgfCBoZWFkIC00MCB8fCB0cnVlCiAgdGFwX3RleHQgIkNvbnRp
-            bnVlIGZvciBmcmVlIiB8fCB0cnVlOyBzaG90IDEyX2FmdGVyX3BheXdhbGwKICB0YXBfdGV4dCAi
-            U2V0dGluZ3MiIHx8IHRydWU7IHNob3QgMTNfc2V0dGluZ3MKICBkdW1wX3VpOyBncmVwIC1vRSAn
-            dGV4dD0iW14iXSsiJyAiJE9VVC91aS54bWwiIHwgaGVhZCAtNDAgfHwgdHJ1ZQogIFBJRD0kKGFk
-            YiBzaGVsbCBwaWRvZiAiJFBLRyIgMj4vZGV2L251bGwgfCB0ciAtZCAnXHInIHx8IHRydWUpCiAg
-            ZWNobyAiUElEIGFmdGVyIHdhbGs6ICR7UElEOi1ERUFEfSIKZmkKCmFkYiBsb2djYXQgLWQgPiAi
-            JE9VVC9sb2djYXQudHh0IiAyPiYxIHx8IHRydWUKZWNobyAiPT0gZmF0YWwgLyBmbHV0dGVyIGVy
-            cm9ycyA9PSIKZ3JlcCAtbkUgJ0ZBVEFMIEVYQ0VQVElPTnxBbmRyb2lkUnVudGltZXxQcm9jZXNz
-            OiBjb20ucm9pZG5ldHxFL2ZsdXR0ZXJ8VW5oYW5kbGVkfFNJR1NFR1Z8U0lHQUJSVCcgIiRPVVQv
-            bG9nY2F0LnR4dCIgfCBoZWFkIC00MCB8fCB0cnVlCmVjaG8gIj09IGFwcCBsb2cgdGFpbCA9PSIK
-            Z3JlcCAtaUUgJ3Bob3RvLnBkZi5zY2FufGZsdXR0ZXJ8QWRzSW5pdHxiaWxsaW5nfFJldmVudWVD
-            YXR8UHVyY2hhc2VzJyAiJE9VVC9sb2djYXQudHh0IiB8IHRhaWwgLTQwIHx8IHRydWUKbHMgLWxh
-            ICIkT1VUIgppZiBbIC16ICIke1BJRDotfSIgXTsgdGhlbiBlY2hvICJSRVNVTFQgQ1JBU0ggcHJv
-            Y2Vzcy1kZWFkIjsgZXhpdCAyOyBmaQppZiBncmVwIC1xICdGQVRBTCBFWENFUFRJT04nICIkT1VU
-            L2xvZ2NhdC50eHQiOyB0aGVuIGVjaG8gIlJFU1VMVCBDUkFTSCBmYXRhbC1leGNlcHRpb24iOyBl
-            eGl0IDM7IGZpCmVjaG8gIlJFU1VMVCBBTElWRSBwaWQ9JFBJRCIK
+            cF90ZXh0ICJTYXZlIG9yIHNoYXJlIiB8fCB0cnVlOyBzaG90IDA4X2V4cG9ydAogICMgU2V0dGlu
+            Z3MgZnJvbSB0aGUgZXhwb3J0IGhlYWRlciwgdGhlbiBiYWNrIHRvIHRoZSBvcmRlciBzY3JlZW4u
+            CiAgdGFwX3RleHQgIlNldHRpbmdzIiB8fCB0cnVlOyBzaG90IDA5X3NldHRpbmdzCiAgZHVtcF91
+            aTsgZ3JlcCAtb0UgJ3RleHQ9IlteIl0rIicgIiRPVVQvdWkueG1sIiB8IGhlYWQgLTQwIHx8IHRy
+            dWUKICBiYWNrOyBiYWNrOyBiYWNrOyBiYWNrOyBzaG90IDEwX2JhY2tfYXRfb3JkZXIKICAjIENs
+            ZWFyIHRoZSBkcmFmdCBzbyB0aGUgZ3VpZGVzIGVudHJ5IChlbXB0eS1kcmFmdCBwaWNrIHNjcmVl
+            bikgcmV0dXJucy4KICB0YXBfdGV4dCAiQ2xlYXIgdGhpcyBkcmFmdCIgfHwgdHJ1ZQogIHRhcF90
+            ZXh0ICJDbGVhciBwYWdlcyIgfHwgdHJ1ZTsgc2xlZXAgMzsgc2hvdCAxMV9ob21lX2NsZWFyZWQK
+            ICB0YXBfdGV4dCAiU3RhcnQgYSBQREYiIHx8IHRydWUKICB0YXBfdGV4dCAiUGFwZXJ3b3JrIGd1
+            aWRlcyIgfHwgdHJ1ZTsgc2hvdCAxMl9ndWlkZXNfYWdhaW4KICB0YXBfdGV4dCAiRmFtaWx5IHZp
+            c2l0IiB8fCB0cnVlOyBzaG90IDEzX2xvY2tlZF9ndWlkZV9zaGVldAogIHRhcF90ZXh0ICJHbyBQ
+            cm8gdG8gdW5sb2NrIiB8fCB0cnVlOyBzbGVlcCA1OyBzaG90IDE0X3BheXdhbGwKICBkdW1wX3Vp
+            OyBncmVwIC1vRSAndGV4dD0iW14iXSsiJyAiJE9VVC91aS54bWwiIHwgaGVhZCAtNDAgfHwgdHJ1
+            ZQogIHRhcF90ZXh0ICJDb250aW51ZSBmb3IgZnJlZSIgfHwgdHJ1ZTsgc2hvdCAxNV9hZnRlcl9w
+            YXl3YWxsCiAgUElEPSQoYWRiIHNoZWxsIHBpZG9mICIkUEtHIiAyPi9kZXYvbnVsbCB8IHRyIC1k
+            ICdccicgfHwgdHJ1ZSkKICBlY2hvICJQSUQgYWZ0ZXIgd2FsazogJHtQSUQ6LURFQUR9IgpmaQoK
+            YWRiIGxvZ2NhdCAtZCA+ICIkT1VUL2xvZ2NhdC50eHQiIDI+JjEgfHwgdHJ1ZQplY2hvICI9PSBm
+            YXRhbCAvIGZsdXR0ZXIgZXJyb3JzID09IgpncmVwIC1uRSAnRkFUQUwgRVhDRVBUSU9OfEFuZHJv
+            aWRSdW50aW1lfFByb2Nlc3M6IGNvbS5yb2lkbmV0fEUvZmx1dHRlcnxVbmhhbmRsZWR8U0lHU0VH
+            VnxTSUdBQlJUJyAiJE9VVC9sb2djYXQudHh0IiB8IGhlYWQgLTQwIHx8IHRydWUKZWNobyAiPT0g
+            YXBwIGxvZyB0YWlsID09IgpncmVwIC1pRSAncGhvdG8ucGRmLnNjYW58Zmx1dHRlcnxBZHNJbml0
+            fGJpbGxpbmd8UmV2ZW51ZUNhdHxQdXJjaGFzZXMnICIkT1VUL2xvZ2NhdC50eHQiIHwgdGFpbCAt
+            NDAgfHwgdHJ1ZQpscyAtbGEgIiRPVVQiCmlmIFsgLXogIiR7UElEOi19IiBdOyB0aGVuIGVjaG8g
+            IlJFU1VMVCBDUkFTSCBwcm9jZXNzLWRlYWQiOyBleGl0IDI7IGZpCmlmIGdyZXAgLXEgJ0ZBVEFM
+            IEVYQ0VQVElPTicgIiRPVVQvbG9nY2F0LnR4dCI7IHRoZW4gZWNobyAiUkVTVUxUIENSQVNIIGZh
+            dGFsLWV4Y2VwdGlvbiI7IGV4aXQgMzsgZmkKZWNobyAiUkVTVUxUIEFMSVZFIHBpZD0kUElEIgo=
           B64
           chmod +x /tmp/crash_repro.sh
           bash -n /tmp/crash_repro.sh && echo "walk script syntax OK"
