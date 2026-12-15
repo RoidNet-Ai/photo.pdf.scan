@@ -19,6 +19,7 @@ import 'pdf_engine.dart';
 import 'ui_shared.dart';
 import 'pro.dart';
 import 'upgrade/pro_store.dart';
+import 'ads/ad_config.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
 
@@ -101,7 +102,30 @@ class _ScannerState extends ConsumerState<ScannerApp> {
       if (!mounted) return;
       ref.read(languageProvider.notifier).restore();
       await recoverDraft();
+      await seedCaptureDraft();
     });
+  }
+
+  /// Capture builds only: a store frame may not open on an empty draft.
+  ///
+  /// Loads the app's own sample pages, the same path the paperwork guides use,
+  /// so the home screen shows a real draft with pages in it and the order,
+  /// preview and export screens are reachable. Gated on CAPTURE_MODE, the flag
+  /// the screenshot job builds with; a shipped build never calls it.
+  Future<void> seedCaptureDraft() async {
+    if (!AdConfig.captureMode) return;
+    try {
+      if (ref.read(draftProvider).isNotEmpty) return;
+      final guides = await ref.read(guidesProvider.future);
+      for (final g in guides) {
+        if (g.pages.length >= 3) {
+          await ref.read(draftProvider.notifier).replaceWith(g);
+          return;
+        }
+      }
+    } catch (_) {
+      // A frame without a draft is better than a launch that fails.
+    }
   }
 
   Future<void> recoverDraft() async {
