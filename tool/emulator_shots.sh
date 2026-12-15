@@ -180,6 +180,28 @@ shot 03-step3; dump_ui 03
 tapw '^Next$|Next|Create a preview|Preview' 50 92 10
 wait_node 'STEP 4|Save|Export|Share|Done|preview' 60 || true
 shot 04-step4; dump_ui 04
+# Save or share stays grey until the readability box is ticked, and the box is
+# a checkbox with no label of its own, so it is taken from the hierarchy.
+dump_ui 04-check
+python3 - <<'PY2' > /tmp/chk.txt
+import re, xml.etree.ElementTree as ET
+try:
+    root = ET.parse('/tmp/ui.xml').getroot()
+except Exception:
+    raise SystemExit(0)
+for node in root.iter('node'):
+    if node.get('checkable') != 'true':
+        continue
+    m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+    if not m:
+        continue
+    print((int(m.group(1)) + int(m.group(3))) // 2,
+          (int(m.group(2)) + int(m.group(4))) // 2)
+    break
+PY2
+coords=$(cat /tmp/chk.txt)
+if [ -n "$coords" ]; then echo "readability box at $coords"; adb shell input tap $coords || true; sleep 2; fi
+shot 04-checked
 tapw 'Save|Export|Share|Save PDF' 50 92 10
 wait_node 'Saved|Share|Export|Open|pdf' 60 || true
 shot 05-export; dump_ui 05
