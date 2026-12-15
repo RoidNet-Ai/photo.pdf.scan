@@ -596,7 +596,7 @@ class _HomeRewardedCard extends ConsumerWidget {
               final earned = await ref.read(rewardedAdRunnerProvider)();
               if (!context.mounted) return;
               if (earned) {
-                await ref.read(pageAllowanceProvider.notifier).grantRewarded();
+                ref.read(pageAllowanceProvider.notifier).grantRewarded();
                 if (context.mounted) notice(context, l.adUnlockedPages);
               } else {
                 notice(context, l.adUnlockFailed);
@@ -996,7 +996,6 @@ class _PageCanvasState extends State<_PageCanvas> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     AdsInit.whenReady().then((_) => AppOpenAds.preload());
     _zoom.addListener(_onZoom);
   }
@@ -1102,7 +1101,6 @@ class _EditorState extends ConsumerState<PageEditorPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     AdsInit.whenReady().then((_) => AppOpenAds.preload());
     final pages = ref.read(draftProvider);
     if (widget.index < 0 || widget.index >= pages.length) return;
@@ -1975,7 +1973,6 @@ class _DocumentViewState extends ConsumerState<DocumentViewPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     AdsInit.whenReady().then((_) => AppOpenAds.preload());
     _reader = PdfReaderState(
       source: ref.read(pdfSourceProvider),
