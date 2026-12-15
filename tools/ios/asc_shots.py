@@ -2,8 +2,9 @@
 """Replace the Apple iPhone screenshot sets from the repo's finished art.
 
 Sets and their source folders:
-  APP_IPHONE_67  <- fastlane/screenshots/<locale>/designed/
-  APP_IPHONE_61  <- fastlane/screenshots/<locale>/designed-1179x2556/
+  APP_IPHONE_67          <- fastlane/screenshots/<locale>/designed/
+  APP_IPHONE_61          <- fastlane/screenshots/<locale>/designed-1179x2556/
+  APP_IPAD_PRO_3GEN_129  <- fastlane/screenshots/<locale>/ipad13/
 
 Modes:
   verify  read only: app/version state, locales, existing sets and shot states,
@@ -41,7 +42,8 @@ EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED",
 LOCALES = ["en-US", "ar-SA"]
 BASE = "fastlane/screenshots/%s"
 SETS = [("APP_IPHONE_67", "designed"),
-        ("APP_IPHONE_61", "designed-1179x2556")]
+        ("APP_IPHONE_61", "designed-1179x2556"),
+        ("APP_IPAD_PRO_3GEN_129", "ipad13")]
 # Apple accepts one size per display type; these are the sizes a phone set takes.
 DISPLAY = {
     (1290, 2796): "APP_IPHONE_67",
@@ -50,6 +52,8 @@ DISPLAY = {
     (1206, 2622): "APP_IPHONE_61",
     (1242, 2688): "APP_IPHONE_65",
     (1284, 2778): "APP_IPHONE_65",
+    (2048, 2732): "APP_IPAD_PRO_3GEN_129",
+    (2064, 2752): "APP_IPAD_PRO_3GEN_129",
 }
 
 
