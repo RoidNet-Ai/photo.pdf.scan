@@ -28,7 +28,7 @@ Default language on both stores: English (United States). Arabic is an additiona
 | Name | `Photo to PDF & Compress` (23 / 30) | `تحويل الصور إلى بي دي إف` (24 / 30) |
 | Subtitle | `Photos to PDF, size capped` (26 / 30) | `صور إلى ملف بي دي إف واحد` (25 / 30) |
 | Keywords | `scan,image,documents,merge,convert,jpg,png,reduce,crop,pages,preview,share` (74 / 100 bytes) | `مسح,ضغط,مستندات,تصوير,حجم,دمج,صفحات,اقتصاص,معاينة,حفظ` (97 / 100 bytes) |
-| Description | `description.txt` (1746 / 4,000) | `description.txt` (1381 / 4,000) |
+| Description | `description.txt` (1734 / 4,000) | `description.txt` (1381 / 4,000) |
 
 | App Store record | Value |
 | --- | --- |

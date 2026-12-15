@@ -1,6 +1,6 @@
 Turn photos of paperwork into one tidy PDF.
 
-Take a photo or pick images you already have, put the pages in the order you want, set a size limit, then save the file or share it. Create and export PDFs offline, on your device, without an account or uploading your files.
+Take a photo or pick images you already have, put the pages in the order you want, set a size limit, then save the file or share it. Create and export PDFs offline, on your device, with no account and no uploads.
 
 WHAT YOU CAN DO
 - Choose up to 30 pages from the camera or your gallery, then reorder them.
