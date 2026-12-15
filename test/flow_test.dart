@@ -64,6 +64,11 @@ void main() {
         overrides: [cacheProvider.overrideWithValue(() async => tmp)],
       );
       addTearDown(container.dispose);
+      t.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        t.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       await t.pumpWidget(
         UncontrolledProviderScope(
           container: container,

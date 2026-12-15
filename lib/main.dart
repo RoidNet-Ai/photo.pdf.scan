@@ -548,7 +548,18 @@ class _ScanLineState extends State<_ScanLine>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect reduced-motion: the line rests instead of sweeping.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {

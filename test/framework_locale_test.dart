@@ -34,7 +34,12 @@ Future<void> _pumpWith(WidgetTester t, String code) async {
     ],
   );
   addTearDown(container.dispose);
-  await t.pumpWidget(
+  t.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        t.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await t.pumpWidget(
     UncontrolledProviderScope(
       key: ValueKey(code),
       container: container,
