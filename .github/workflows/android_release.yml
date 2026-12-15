@@ -56,7 +56,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build the bundle
-        run: flutter build appbundle --release
+        env:
+          RC_ANDROID: ${{ secrets.RC_ANDROID_KEY }}
+        run: flutter build appbundle --release --dart-define=RC_ANDROID_KEY="$RC_ANDROID"
       - name: Prove the bundle is signed with the release key, not the debug key
         run: |
           bundle=build/app/outputs/bundle/release/app-release.aab
