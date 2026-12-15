@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "brand": "ROIDNET",
+  "brand": "Photo to PDF & Compress",
   "settings": "Settings",
   "arabic": "العربية",
   "english": "English",
@@ -183,7 +183,7 @@
     }
   },
   "library": "My documents",
-  "libraryIntro": "Every file you save or share stays here, so you can send it again without building it a second time.",
+  "libraryIntro": "Files you save stay here. Tap the three dots on a file to rename it or delete it.",
   "libraryEmpty": "No saved documents yet. The first file you save appears here.",
   "documentCount": "{n, plural, =0{No documents} one{One document} other{{n} documents}}",
   "sendAgain": "Send again",
@@ -298,6 +298,8 @@
       }
     }
   },
+  "website": "Our website",
+  "websiteBody": "roidnet.com — see our other apps.",
   "whatsappSupport": "Chat on WhatsApp",
   "discountTitle": "A lower price, just for you",
   "discountBody": "Yearly and lifetime at a discount. Same Pro, no watermark, no account, everything stays on your phone.",

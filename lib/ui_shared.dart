@@ -360,6 +360,29 @@ class SettingsPage extends ConsumerWidget {
             }
           },
         ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.language_outlined),
+          title: Text(l.website),
+          subtitle: Text(l.websiteBody),
+          trailing: const Icon(Icons.open_in_new),
+          onTap: () async {
+            var opened = false;
+            try {
+              opened = await launchUrl(
+                AppConfig.website,
+                mode: LaunchMode.externalApplication,
+              );
+            } catch (_) {
+              // Fall through to the plain message below.
+            }
+            if (!opened && context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(l.cannotOpen)));
+            }
+          },
+        ),
         const SizedBox(height: 12),
         Text(l.developer, style: Theme.of(context).textTheme.labelLarge),
       ],

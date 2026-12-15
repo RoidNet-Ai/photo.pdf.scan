@@ -535,7 +535,8 @@ class _ScanGrid extends CustomPainter {
   bool shouldRepaint(_ScanGrid oldDelegate) => oldDelegate.ink != ink;
 }
 
-/// A soft scan line sweeping the hero: lively, but never in the way.
+/// A soft scan line sweeping the hero down and back up, slowly and
+/// without stopping (Muhammad, 2026-12-15): lively, never in the way.
 class _ScanLine extends StatefulWidget {
   const _ScanLine();
   @override
@@ -547,7 +548,18 @@ class _ScanLineState extends State<_ScanLine>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
-  )..forward();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect reduced-motion: the line rests instead of sweeping.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
