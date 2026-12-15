@@ -12,7 +12,7 @@ tap() { adb shell input tap "$1" "$2" || true; sleep "${3:-2}"; }
 
 dump_ui() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-  adb pull /sdcard/ui.xml "$out/ui-$1.xml" >/dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
   cp /tmp/ui.xml "$out/ui-$1.xml" 2>/dev/null || true
 }
 
@@ -79,6 +79,51 @@ adb shell wm size || true
 adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell settings put global anr_show_background 0 || true
 
+# The picker has nothing to pick on a fresh emulator, and the app's own seeded
+# draft is a strip of thumbnails that the screen does not make tappable. So the
+# walk photographs three real pages: plain A4 sheets written here, pushed into
+# the device gallery, then chosen through the system picker.
+seed_gallery() {
+  python3 - <<'PY2'
+import zlib, struct
+
+def png(path, w, h, rows):
+    raw = b''.join(b'\x00' + row for row in rows)
+    def chunk(tag, data):
+        c = struct.pack('>I', len(data)) + tag + data
+        return c + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+    head = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', head)
+        + chunk(b'IDAT', zlib.compress(raw, 6)) + chunk(b'IEND', b''))
+
+W, H = 1240, 1754
+def sheet(title_bar, lines, shade):
+    rows = []
+    for y in range(H):
+        if y < 130:
+            rows.append(bytes([shade[0], shade[1], shade[2]]) * W)
+        elif any(abs(y - top) < 9 for top in lines):
+            rows.append(bytes([70, 78, 92]) * 180 + bytes([255, 255, 255]) * (W - 180))
+        else:
+            rows.append(bytes([255, 255, 255]) * W)
+    return rows
+
+# Three pages of an ordinary document: a header band, a title line and text.
+png('/tmp/page1.png', W, H, sheet((32, 52, 84), [200, 300, 360, 420, 480, 600, 660, 720, 780, 900, 960, 1020], (32, 52, 84)))
+png('/tmp/page2.png', W, H, sheet((32, 52, 84), [200, 320, 380, 440, 560, 620, 680, 800, 860, 920, 1040, 1100], (32, 52, 84)))
+png('/tmp/page3.png', W, H, sheet((32, 52, 84), [200, 300, 420, 480, 540, 660, 720, 840, 900, 960, 1080], (32, 52, 84)))
+PY2
+  for n in 1 2 3; do
+    adb push "/tmp/page$n.png" "/sdcard/Pictures/page$n.png" >/dev/null 2>&1 || true
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+      -d "file:///sdcard/Pictures/page$n.png" >/dev/null 2>&1 || true
+  done
+  sleep 3
+  adb shell content query --uri content://media/external/images/media \
+    --projection _display_name 2>/dev/null | head -5 || true
+}
+
+seed_gallery
 echo "installing"
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
@@ -90,11 +135,43 @@ sleep 12
 wait_node 'Start a PDF|Choose photos|Paperwork guides|Recent draft pages' 240
 shot 01-home; dump_ui 01
 
-# 2. Open the draft that is already there. The empty first step of the wizard
-#    is not a store frame: it says "Where are your pages?" over three buttons,
-#    which is exactly the empty state a frame must not show.
-tapw 'Recent draft pages|Page 1|Pages' 50 78 8
-shot 02-draft; dump_ui 02
+# 2. Three pages chosen through the system picker, so the wizard, the page
+#    list and the preview all carry real pages rather than an empty strip.
+tapw 'Start a PDF' 50 55 8
+wait_node 'Choose photos|Where are your pages' 120
+tapw 'Choose photos' 50 55 8
+wait_node 'Add|Done|Select|Photos|Recent' 120
+# The picker's grid: tap the first three cells by their own bounds.
+dump_ui picker
+python3 - <<'PY2' > /tmp/cells.txt
+import re, xml.etree.ElementTree as ET
+try:
+    root = ET.parse('/tmp/ui.xml').getroot()
+except Exception:
+    raise SystemExit(0)
+seen = 0
+for node in root.iter('node'):
+    if node.get('clickable') != 'true':
+        continue
+    m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+    if not m:
+        continue
+    x = (int(m.group(1)) + int(m.group(3))) // 2
+    y = (int(m.group(2)) + int(m.group(4))) // 2
+    if y < 400 or y > 1900:
+        continue
+    print(x, y)
+    seen += 1
+    if seen == 3:
+        break
+PY2
+  while read -r x y; do
+    [ -n "${x:-}" ] || continue
+    echo "pick cell $x,$y"; adb shell input tap "$x" "$y" || true; sleep 2
+  done < /tmp/cells.txt
+tapw 'Add|Done|Select|أضف|تم' 50 92 6
+wait_node 'Pages|Page 1|Preview|Create a preview|Order' 120
+shot 02-pages; dump_ui 02
 tapw 'Create a preview|Preview|preview' 50 92 12
 shot 03-preview; dump_ui 03
 tapw 'Save or share|Export|Share|Save' 50 92 12
