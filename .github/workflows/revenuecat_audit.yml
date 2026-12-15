@@ -1,0 +1,20 @@
+name: RevenueCat duplicate-project audit (read-only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit matching RevenueCat projects
+        env:
+          REVENUECAT_DEV_KEY: ${{ secrets.REVENUECAT_DEV_KEY }}
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+        run: python3 tools/revenuecat/rc_audit.py
