@@ -1,0 +1,33 @@
+name: ASC autosubmit 1.0.3 build 6
+# Muhammad ordered the upload. Build 6 processing stalled for hours, so this
+# checks every 30 minutes and, once VALID, attaches + submits in one review
+# submission, then disables itself. Safe to run manually; idempotent.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: asc-autosubmit-103
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUNDLE_ID: com.roidnet.photo.pdf.scan
+      ASC_KEY_ID: XNCL6YSP92
+      ASC_ISSUER_ID: b2ce6a35-e81a-49bf-8d70-71266b8ae739
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pyjwt cryptography requests
+      - name: Attach build 6 when VALID and submit for review
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ios/asc_autosubmit.py
