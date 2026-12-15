@@ -55,17 +55,17 @@ jobs:
           python3 - <<'PY'
           import os,base64
           from cryptography import x509
-          from cryptography.hazmat.primitives import serialization as S
-from cryptography.hazmat.primitives import serialization
+                    from cryptography.hazmat.primitives import serialization as S
+          from cryptography.hazmat.primitives import serialization
           from cryptography.hazmat.primitives.asymmetric import rsa
           t=os.environ["RUNNER_TEMP"]
           import os.path
-pem=open(t+"/cert.der","rb").read() if os.path.exists(t+"/cert.der") else base64.b64decode(os.environ["CERT_PEM_B64"])
-try:
-    cert_obj=x509.load_pem_x509_certificate(pem)
-except Exception:
-    cert_obj=x509.load_der_x509_certificate(pem)
-    pem=cert_obj.public_bytes(serialization.Encoding.PEM)
+          pem=open(t+"/cert.der","rb").read() if os.path.exists(t+"/cert.der") else base64.b64decode(os.environ["CERT_PEM_B64"])
+          try:
+              cert_obj=x509.load_pem_x509_certificate(pem)
+          except Exception:
+              cert_obj=x509.load_der_x509_certificate(pem)
+              pem=cert_obj.public_bytes(serialization.Encoding.PEM)
           open(t+"/cert.pem","wb").write(pem)
           N=cert_obj.public_key().public_numbers().n
           a=(os.environ["KEY_A"]+os.environ["KEY_B"]).strip()
