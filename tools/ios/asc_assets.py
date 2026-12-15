@@ -111,6 +111,8 @@ def apply_footer(app,ver):
     return 0 if ok else 1
 def apply_metadata(app,ver):
     ok=True
+    st,d=call('PATCH',f"/v1/appStoreVersions/{ver['id']}",{'data':{'type':'appStoreVersions','id':ver['id'],'attributes':{'copyright':'2026 RoidNet'}}})
+    print('COPYRIGHT_PATCH',st); ok=ok and st<300
     for locale,folder in (('en-US','en-US'),('ar-SA','ar-SA')):
         L=locs(ver)
         if locale not in L: print('META missing loc',locale); ok=False; continue
