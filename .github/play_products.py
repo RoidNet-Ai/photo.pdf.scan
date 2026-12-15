@@ -27,13 +27,13 @@ def convert(usd):
     d=r.json(); return d.get('convertedRegionPrices',{}),d.get('convertedOtherRegionsPrice',{})
 def inspect():
     r=s.get(B+'/subscriptions'); print('SUBS',r.status_code)
-    subs={x['productId']:x for x in r.json().get('subscriptions',[])} if r.ok else {}
+    subs={x['productId']:x for x in r.json().get('subscriptions',[])} if r.ok and r.content else {}
     for pid,x in subs.items():
         for bp in x.get('basePlans',[]):
             rc={c2['regionCode']:val(c2.get('price')) for c2 in bp.get('regionalConfigs',[]) if c2['regionCode']=='US'}
             print('SUB',pid,bp['basePlanId'],bp.get('state'),'US=',rc.get('US'),'regions=',len(bp.get('regionalConfigs',[])))
     r=s.get(B+'/oneTimeProducts'); print('OTPS',r.status_code)
-    otps={x['productId']:x for x in r.json().get('oneTimeProducts',[])} if r.ok else {}
+    otps={x['productId']:x for x in r.json().get('oneTimeProducts',[])} if r.ok and r.content else {}
     for pid,x in otps.items():
         for po in x.get('purchaseOptions',[]):
             rc={c2['regionCode']:val(c2.get('price')) for c2 in po.get('regionalPricingAndAvailabilityConfigs',[]) if c2['regionCode']=='US'}
