@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_config.dart';
 import 'l10n/app_localizations.dart';
+import 'upgrade/pro_store.dart';
 
 final prefsProvider = Provider<SharedPreferencesAsync>(
   (ref) => SharedPreferencesAsync(),
@@ -313,6 +314,35 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 22),
+        AnimatedBuilder(
+          animation: ProStore.instance,
+          builder: (context, _) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.workspace_premium_outlined),
+            title: Text(
+              ProStore.instance.pro ? l.proActiveLabel : l.upgradePro,
+            ),
+            trailing: forwardChevron(context),
+            onTap: ProStore.instance.pro
+                ? null
+                : () => context.push('/pro'),
+          ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.restore_outlined),
+          title: Text(l.restorePurchases),
+          onTap: () async {
+            final restored = await ProStore.instance.restore();
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(restored ? l.restored : l.restoreNone),
+                ),
+              );
+            }
+          },
+        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.lock_outline),
@@ -326,6 +356,28 @@ class SettingsPage extends ConsumerWidget {
           title: Text(l.terms),
           trailing: forwardChevron(context),
           onTap: () => context.push('/terms'),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.support_agent_outlined),
+          title: Text(l.support),
+          subtitle: Text(
+            AppConfig.supportPhone,
+            textDirection: TextDirection.ltr,
+          ),
+          onTap: () async {
+            var opened = false;
+            try {
+              opened = await launchUrl(AppConfig.supportPhoneUri);
+            } catch (_) {
+              // The number stays readable on screen.
+            }
+            if (!opened && context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(l.cannotOpen)));
+            }
+          },
         ),
         const SizedBox(height: 12),
         Text(l.developer, style: Theme.of(context).textTheme.labelLarge),

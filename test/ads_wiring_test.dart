@@ -33,6 +33,18 @@ void main() {
         isTrue,
         reason: 'ios banner unit: ${AdConfig.iosBannerUnitId}',
       );
+      for (final id in [
+        AdConfig.androidInterstitialUnitId,
+        AdConfig.iosInterstitialUnitId,
+        AdConfig.androidRewardedUnitId,
+        AdConfig.iosRewardedUnitId,
+        AdConfig.androidNativeUnitId,
+        AdConfig.iosNativeUnitId,
+        AdConfig.androidAppOpenUnitId,
+        AdConfig.iosAppOpenUnitId,
+      ]) {
+        expect(AdConfig.isReal(id), isTrue, reason: id);
+      }
       expect(AdConfig.isConfigured, isTrue);
     });
 

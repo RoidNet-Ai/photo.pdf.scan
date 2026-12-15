@@ -22,6 +22,9 @@ import 'upgrade/pro_store.dart';
 import 'ads/ad_config.dart';
 import 'ads/ads_init.dart';
 import 'ads/banner_ad_bar.dart';
+import 'ads/interstitial_ad.dart';
+import 'ads/rewarded_ad.dart';
+import 'free_tier.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +86,7 @@ class _ScannerState extends ConsumerState<ScannerApp> {
             DocumentViewPage(doc: state.extra! as SavedDocument),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+      GoRoute(path: '/pro', builder: (_, _) => const ProRoutePage()),
       GoRoute(
         path: '/privacy',
         builder: (_, _) => const PolicyPage(terms: false),
@@ -561,6 +565,7 @@ class OrderPage extends ConsumerWidget {
     final l = context.l;
     final pages = ref.watch(draftProvider);
     final draft = ref.read(draftProvider.notifier);
+    final rewardedExtra = ref.watch(pageAllowanceProvider);
     return FocusPage(
       title: l.reorder,
       eyebrow: l.step(context.num(2), context.num(onboardingSteps)),
@@ -580,6 +585,31 @@ class OrderPage extends ConsumerWidget {
         ),
       ],
       children: [
+        if (pages.isNotEmpty)
+          AnimatedBuilder(
+            animation: ProStore.instance,
+            builder: (context, _) {
+              final allowed = FreeTier.allowedPages(
+                pro: proActive(),
+                rewardedExtra: rewardedExtra,
+              );
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  proActive()
+                      ? l.proPagesCounter(
+                          context.num(pages.length),
+                          context.num(PdfSettings.maxPages),
+                        )
+                      : l.freePagesCounter(
+                          context.num(pages.length),
+                          context.num(allowed),
+                        ),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              );
+            },
+          ),
         ReorderableListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -1304,6 +1334,17 @@ class _LimitState extends ConsumerState<LimitPage> {
       notice(context, l.empty);
       return;
     }
+    // Free-tier page gate, checked before any PDF work so the free path
+    // (capture, edit, reorder) is never blocked and no oversized free
+    // document is built. Pro and rewarded grants raise the allowance.
+    if (!FreeTier.canExportPages(
+      pro: proActive(),
+      rewardedExtra: ref.read(pageAllowanceProvider),
+      pages: pages.length,
+    )) {
+      await _showPageLimitSheet(context, ref, pages.length);
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       error = null;
@@ -1531,7 +1572,12 @@ class _ExportState extends ConsumerState<ExportPage> {
     if (!didExport || showingIntro || !mounted) return;
     setState(() => showingIntro = true);
     try {
-      await ref.read(purchaseIntroProvider).finish(context);
+      // The one post-export paywall first; an interstitial only when that
+      // paywall did not show, capped at once per session, never for Pro.
+      final shown = await ref.read(purchaseIntroProvider).finish(context);
+      if (!shown && mounted) {
+        await InterstitialAds.maybeShowAfterExport(pro: proActive());
+      }
     } finally {
       if (mounted) setState(() => showingIntro = false);
     }
@@ -2206,6 +2252,84 @@ class _DocumentRow extends ConsumerWidget {
   }
 }
 
+
+/// Shown when a free document holds more pages than the allowance. The
+/// counts are stated plainly, and every way forward is offered: a rewarded
+/// ad for more pages in this document, removing pages, or Pro.
+Future<void> _showPageLimitSheet(
+  BuildContext context,
+  WidgetRef ref,
+  int pages,
+) async {
+  final l = context.l;
+  final allowed = FreeTier.allowedPages(
+    pro: proActive(),
+    rewardedExtra: ref.read(pageAllowanceProvider),
+  );
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.unlockPagesTitle,
+              style: Theme.of(sheet).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              l.pageLimitFree(
+                context.num(allowed),
+                context.num(pages),
+                context.num(FreeTier.rewardedPages),
+                context.num(PdfSettings.maxPages),
+              ),
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              icon: const Icon(Icons.ondemand_video_outlined),
+              label: Text(
+                l.watchAdForPages(context.num(FreeTier.rewardedPages)),
+              ),
+              onPressed: () async {
+                Navigator.pop(sheet);
+                final earned = await ref.read(rewardedAdRunnerProvider)();
+                if (!context.mounted) return;
+                if (earned) {
+                  ref.read(pageAllowanceProvider.notifier).grantRewarded();
+                  notice(context, l.adUnlockedPages);
+                } else {
+                  notice(context, l.adUnlockFailed);
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pop(sheet);
+                context.go('/order');
+              },
+              child: Text(l.removePages),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(sheet);
+                openProOffer(context, ref);
+              },
+              child: Text(l.proUnlockAll),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class GuidesPage extends ConsumerStatefulWidget {
   const GuidesPage({super.key, this.id});
   final String? id;
@@ -2215,6 +2339,7 @@ class GuidesPage extends ConsumerStatefulWidget {
 
 class _GuidesState extends ConsumerState<GuidesPage> {
   bool busy = false;
+
   Future<void> sample(Guide guide) async {
     final l = context.l;
     if (ref.read(draftProvider).isNotEmpty) {
@@ -2250,11 +2375,72 @@ class _GuidesState extends ConsumerState<GuidesPage> {
     }
   }
 
+  bool _isOpen(int index, Guide guide, Set<String> unlocked) =>
+      proActive() || FreeTier.isGuideFree(index) || unlocked.contains(guide.id);
+
+  Future<void> _lockedTap(Guide guide) async {
+    final l = context.l;
+    final unlocks = ref.read(guideUnlocksProvider);
+    final canReward =
+        unlocks.length < FreeTier.maxRewardedGuidesPerDay &&
+        !unlocks.contains(guide.id);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.unlockGuideTitle,
+                style: Theme.of(sheet).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 10),
+              Text(canReward ? l.guidesBody : l.dailyUnlockLimit),
+              const SizedBox(height: 18),
+              if (canReward) ...[
+                FilledButton.icon(
+                  icon: const Icon(Icons.ondemand_video_outlined),
+                  label: Text(l.watchAdUnlockGuide),
+                  onPressed: () async {
+                    Navigator.pop(sheet);
+                    final earned = await ref.read(rewardedAdRunnerProvider)();
+                    if (!mounted) return;
+                    if (earned) {
+                      await ref
+                          .read(guideUnlocksProvider.notifier)
+                          .unlock(guide.id);
+                      if (mounted) notice(context, l.adUnlockedGuide);
+                    } else if (mounted) {
+                      notice(context, l.adUnlockFailed);
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  openProOffer(context, ref);
+                },
+                child: Text(l.proUnlockAll),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final key = ar ? 'ar' : 'en';
+    final unlocked = ref.watch(guideUnlocksProvider);
     return AnimatedBuilder(
       animation: ProStore.instance,
       builder: (context, _) => ref
@@ -2273,11 +2459,13 @@ class _GuidesState extends ConsumerState<GuidesPage> {
               ],
             ),
             data: (items) {
-              // The guides are the paid tier. The names stay visible so a reader
-              // can see what is there; the contents need the purchase.
-              if (!proActive()) {
+              final item = items.where((g) => g.id == widget.id).firstOrNull;
+              // A locked guide reached by deep link shows the lock, never
+              // its contents.
+              if (item != null &&
+                  !_isOpen(items.indexOf(item), item, unlocked)) {
                 return FocusPage(
-                  title: l.guidesTitle,
+                  title: item.label(ar),
                   description: l.guidesBody,
                   icon: Icons.lock_outline,
                   headerActions: [
@@ -2288,13 +2476,12 @@ class _GuidesState extends ConsumerState<GuidesPage> {
                     ),
                   ],
                   children: [
-                    for (final g in items)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.lock_outline),
-                        title: Text(g.label(ar)),
-                        onTap: () => openProOffer(context, ref),
-                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text(l.guideLocked),
+                      onTap: () => _lockedTap(item),
+                    ),
                     const SizedBox(height: 18),
                     FilledButton(
                       onPressed: () => openProOffer(context, ref),
@@ -2303,8 +2490,10 @@ class _GuidesState extends ConsumerState<GuidesPage> {
                   ],
                 );
               }
-              final item = items.where((g) => g.id == widget.id).firstOrNull;
               if (item == null) {
+                final openCount = items.indexed
+                    .where((e) => _isOpen(e.$1, e.$2, unlocked))
+                    .length;
                 return FocusPage(
                   title: l.guidesTitle,
                   description: l.guidesBody,
@@ -2317,13 +2506,36 @@ class _GuidesState extends ConsumerState<GuidesPage> {
                     ),
                   ],
                   children: [
-                    for (final g in items)
+                    Text(
+                      l.guidesFreeLocked(
+                        context.num(openCount),
+                        context.num(items.length - openCount),
+                      ),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    for (final (index, g) in items.indexed)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.folder_open),
+                        leading: Icon(
+                          _isOpen(index, g, unlocked)
+                              ? Icons.folder_open
+                              : Icons.lock_outline,
+                        ),
                         title: Text(g.label(ar)),
-                        trailing: forwardChevron(context),
-                        onTap: () => context.push('/guide/${g.id}'),
+                        subtitle: Text(
+                          FreeTier.isGuideFree(index)
+                              ? l.guideFree
+                              : proActive() || unlocked.contains(g.id)
+                              ? l.guideUnlocked
+                              : l.guideLocked,
+                        ),
+                        trailing: _isOpen(index, g, unlocked)
+                            ? forwardChevron(context)
+                            : null,
+                        onTap: () => _isOpen(index, g, unlocked)
+                            ? context.push('/guide/${g.id}')
+                            : _lockedTap(g),
                       ),
                     const SizedBox(height: 18),
                     Text(

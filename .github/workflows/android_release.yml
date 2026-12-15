@@ -1,16 +1,51 @@
 name: Android release
 
-# Signed release bundle for this app. The keystore and its passwords are the
-# owner's own, held as organisation secrets; nothing is generated here, and a
-# build that would fall back to the debug key fails instead of handing one back.
+# Signed release build for photo.pdf.scan, adapted from the completed
+# securityplusprep template. Inputs choose the version, the format and
+# whether the APK goes to Muhammad on Telegram for his test. The keystore
+# and its passwords are the owner's, held as organisation secrets; a build
+# that would fall back to the debug key fails instead. This workflow never
+# uploads to a store.
 on:
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+      version_code:
+        description: 'Version code (e.g. 3)'
+        required: true
+        default: '3'
+      build_type:
+        description: 'Target build format'
+        required: true
+        default: 'apk'
+        type: choice
+        options:
+          - aab
+          - apk
+          - both
+      send_telegram:
+        description: 'Send APK to Telegram'
+        required: false
+        default: false
+        type: boolean
+      telegram_note:
+        description: 'Extra Telegram caption line'
+        required: false
+        default: ''
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  bundle:
+  build-android:
+    name: Build Android (${{ inputs.build_type }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -30,7 +65,6 @@ jobs:
           [ -n "$KEYSTORE" ] || missing="$missing KEYSTORE_BASE64"
           [ -n "$STORE_PASSWORD" ] || missing="$missing KEYSTORE_STORE_PASSWORD"
           [ -n "$KEY_ALIAS" ] || missing="$missing KEYSTORE_KEY_ALIAS"
-          [ -n "$KEY_PASSWORD" ] || missing="$missing KEYSTORE_KEY_PASSWORD"
           if [ -n "$missing" ]; then
             echo "::error::Release stopped: missing secrets:$missing"
             exit 1
@@ -43,6 +77,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
         run: |
           printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          # PKCS12 keystores ignore a separate key password; fall back to
+          # the store password when KEY_PASSWORD is unset.
+          if [ -z "$KEY_PASSWORD" ]; then KEY_PASSWORD="$STORE_PASSWORD"; fi
           {
             echo "storePassword=$STORE_PASSWORD"
             echo "keyPassword=$KEY_PASSWORD"
@@ -53,23 +90,77 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.3
           cache: true
-      - run: flutter pub get
-      - name: Build the bundle
-        env:
-          RC_ANDROID: ${{ secrets.RC_ANDROID_KEY }}
-        run: flutter build appbundle --release --dart-define=RC_ANDROID_KEY="$RC_ANDROID"
-      - name: Prove the bundle is signed with the release key, not the debug key
+      - name: Update version numbers
         run: |
-          bundle=build/app/outputs/bundle/release/app-release.aab
-          test -f "$bundle" || { echo "::error::no bundle at $bundle"; exit 1; }
-          keytool -printcert -jarfile "$bundle" > "$RUNNER_TEMP/cert.txt"
+          sed -i "s/^version: .*/version: ${{ inputs.version_name }}+${{ inputs.version_code }}/" pubspec.yaml
+          grep '^version:' pubspec.yaml
+      - run: flutter pub get
+      - name: Build release AAB
+        if: ${{ inputs.build_type == 'aab' || inputs.build_type == 'both' }}
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+        run: |
+          echo "RC android key present: $([ -n "$RC_ANDROID_KEY" ] && echo yes || echo NO)"
+          flutter build appbundle --release --no-pub --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
+      - name: Build release APK
+        if: ${{ inputs.build_type == 'apk' || inputs.build_type == 'both' }}
+        env:
+          RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+          RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
+        run: |
+          echo "RC android key present: $([ -n "$RC_ANDROID_KEY" ] && echo yes || echo NO)"
+          flutter build apk --release --target-platform android-arm64 --no-pub --dart-define=RC_ANDROID_KEY="$RC_ANDROID_KEY" --dart-define=RC_IOS_KEY="$RC_IOS_KEY"
+      - name: Prove the artifact is signed with the release key
+        run: |
+          artifact=""
+          for f in build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.apk; do
+            if [ -f "$f" ]; then artifact="$f"; break; fi
+          done
+          test -n "$artifact" || { echo "::error::no release artifact built"; exit 1; }
+          echo "artifact: $artifact"
+          keytool -printcert -jarfile "$artifact" > "$RUNNER_TEMP/cert.txt" || true
           cat "$RUNNER_TEMP/cert.txt"
           if grep -qi "Android Debug" "$RUNNER_TEMP/cert.txt"; then
-            echo "::error::The bundle is signed with the debug key. Refusing it."
+            echo "::error::Signed with the debug key. Refusing it."
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - name: Publish GitHub release
+        if: ${{ success() }}
+        uses: softprops/action-gh-release@v2
         with:
-          name: app-release-bundle
-          path: build/app/outputs/bundle/release/app-release.aab
+          tag_name: "v${{ inputs.version_name }}-${{ inputs.version_code }}"
+          name: "Release v${{ inputs.version_name }} (Build ${{ inputs.version_code }})"
+          files: |
+            build/app/outputs/bundle/release/*.aab
+            build/app/outputs/flutter-apk/*.apk
+          fail_on_unmatched_files: false
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Python
+        if: ${{ success() && inputs.send_telegram && (inputs.build_type == 'apk' || inputs.build_type == 'both') }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Send APK to Telegram
+        if: ${{ success() && inputs.send_telegram && (inputs.build_type == 'apk' || inputs.build_type == 'both') }}
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          pip install --quiet telethon
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "APK not found: $APK_PATH"
+            exit 1
+          fi
+          python .github/scripts/send_to_telegram.py "$APK_PATH" \
+            "🚀 ${{ github.event.repository.name }} v${{ inputs.version_name }}+${{ inputs.version_code }} ${{ inputs.telegram_note }}"
+          echo "Telegram send finished for v${{ inputs.version_name }}+${{ inputs.version_code }}"

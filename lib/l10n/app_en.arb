@@ -126,14 +126,14 @@
   "official": "Check official guidance",
   "scanTips": "How to get a clear scan",
   "tipsBody": "Use a plain, contrasting surface. Keep the phone parallel to the page. Leave all four corners visible. Turn off flash on glossy documents and use soft light from the side. Check tiny text and stamps at full zoom before you export.",
-  "privacyBody": "This version makes PDFs on your device and does not upload your photos or PDFs to RoidNet. No account is needed. The app keeps temporary working copies to prepare and share your file. Clear the draft when finished; saved copies and originals stay where you chose. A photo provider may fetch a cloud-only photo you select. The app opens the browser, Files or Share only when you choose those actions.",
-  "termsBody": "The guides and practice images are original examples, not official forms or legal or immigration advice. This independent app is not affiliated with any government, school or visa office. Requirements and file limits vary; check the recipient’s instructions. Compression cannot fix an out-of-focus photo. Check all pages after compression, and only share documents you have permission to share.",
+  "privacyBody": "PDFs are made on your device; your photos and PDFs are not uploaded to RoidNet and no account is needed. The app keeps temporary working copies to prepare and share your file, and keeps exported copies in My documents until you delete them. Ads are served by Google AdMob and purchases are handled by your store through RevenueCat; those services process the data their own policies describe. On iOS ads are non-personalised and no tracking permission is asked. A photo provider may fetch a cloud-only photo you select. The app opens the browser, Files or Share only when you choose those actions.",
+  "termsBody": "The guides and practice images are original examples, not official forms or legal or immigration advice. This independent app is not affiliated with any government, school or visa office. Requirements and file limits vary; check the recipient's instructions. Compression cannot fix an out-of-focus photo. Check all pages after compression, and only share documents you have permission to share. Weekly, monthly and yearly plans are auto-renewing subscriptions managed in your store account; lifetime is a one-time purchase.",
   "begin": "Start a PDF",
   "sourceQuestion": "Where are your pages?",
   "proTitle": "Explore the full version",
   "continueFree": "Continue for free",
   "proError": "Could not open the store. You can keep using the app.",
-  "proBilling": "One-time purchase. No automatic renewal.",
+  "proBilling": "All guides, the full page limit, and no ads.",
   "proBuy": "Continue to purchase",
   "draftStrip": "Recent draft pages",
   "draftEmpty": "No pages in this draft yet.",
@@ -210,6 +210,90 @@
         "type": "String"
       },
       "count": {
+        "type": "String"
+      }
+    }
+  },
+  "planWeekly": "Weekly",
+  "planMonthly": "Monthly",
+  "planYearly": "Yearly",
+  "planLifetime": "Lifetime",
+  "choosePlan": "Choose a plan",
+  "proSubscriptionTerms": "Subscriptions renew automatically until cancelled in your store account settings. Payment is charged to your store account.",
+  "proLifetimeTerms": "Lifetime is a one-time purchase with no renewal.",
+  "restorePurchases": "Restore purchases",
+  "restored": "Your Pro purchase was restored.",
+  "restoreNone": "No previous Pro purchase was found for this store account.",
+  "storeUnavailable": "Plans could not be loaded from the store right now. The free app keeps working; try again later.",
+  "proActiveLabel": "Pro is active. Thank you.",
+  "upgradePro": "Upgrade to Pro",
+  "support": "Support",
+  "guidesFreeLocked": "{free} free · {locked} locked",
+  "guideFree": "Free",
+  "guideLocked": "Locked",
+  "guideUnlocked": "Unlocked for today",
+  "watchAdUnlockGuide": "Watch an ad to open this guide today",
+  "unlockGuideTitle": "This guide is locked",
+  "unlockPagesTitle": "More pages than the free limit",
+  "pageLimitFree": "Free documents hold up to {allowed} pages. This document has {pages}. Watch an ad to add {extra} pages to this document, remove pages, or go Pro for {max} pages.",
+  "watchAdForPages": "Watch an ad for {extra} more pages",
+  "removePages": "Remove pages",
+  "proUnlockAll": "Go Pro to unlock everything",
+  "freePagesCounter": "{pages} of {allowed} free pages in this document",
+  "proPagesCounter": "{pages} of {max} pages in this document",
+  "adUnlockFailed": "The ad could not be shown, so nothing was unlocked. You can try again or go Pro.",
+  "adUnlockedGuide": "Guide opened for today.",
+  "adUnlockedPages": "Extra pages added to this document.",
+  "dailyUnlockLimit": "Today's ad unlocks are used up. This guide opens with Pro, or tomorrow with an ad.",
+  "@guidesFreeLocked": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "locked": {
+        "type": "String"
+      }
+    }
+  },
+  "@pageLimitFree": {
+    "placeholders": {
+      "allowed": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      },
+      "extra": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@watchAdForPages": {
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "@freePagesCounter": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "allowed": {
+        "type": "String"
+      }
+    }
+  },
+  "@proPagesCounter": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "max": {
         "type": "String"
       }
     }
