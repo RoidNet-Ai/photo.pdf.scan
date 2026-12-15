@@ -35,7 +35,7 @@ jobs:
               tok=jwt.encode({"iss":os.environ["ASC_ISSUER_ID"],"iat":now,"exp":now+900,"aud":"appstoreconnect-v1"},os.environ["ASC_KEY_P8"],algorithm="ES256",headers={"kid":os.environ["ASC_KEY_ID"],"typ":"JWT"})
               H={"Authorization":"Bearer "+tok,"Content-Type":"application/json"}
               API="https://api.appstoreconnect.apple.com"
-              certs=requests.get(API+"/v1/certificates",headers=H,params={"filter[certificateType]":"DISTRIBUTION","limit":50}).json()["data"]
+              certs=requests.get(API+"/v1/certificates",headers=H,params={"limit":200}).json()["data"]
               from cryptography import x509 as _x
               _a=(os.environ["KEY_A"]+os.environ["KEY_B"]).strip()
               _p=int.from_bytes(base64.urlsafe_b64decode(_a+"="*(-len(_a)%4)),"big")
@@ -45,7 +45,7 @@ jobs:
                   if not cc: continue
                   try: _n=_x.load_der_x509_certificate(base64.b64decode(cc)).public_key().public_numbers().n
                   except Exception: continue
-                  print("cert candidate",c["id"],"match",_n%_p==0)
+                  print("cert candidate",c["id"],c["attributes"].get("certificateType"),c["attributes"].get("displayName"),"match",_n%_p==0)
                   if _n%_p==0: cert=c;break
               assert cert,"no distribution cert matches CI key"
               open(os.environ["RUNNER_TEMP"]+"/cert.der","wb").write(base64.b64decode(cert["attributes"]["certificateContent"]))
