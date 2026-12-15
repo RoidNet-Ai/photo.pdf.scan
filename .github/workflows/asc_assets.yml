@@ -4,7 +4,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [inspect, apply-ipad, apply-footer, apply-metadata, apply-all]
+        options: [inspect, apply-iphone, apply-ipad, apply-footer, apply-metadata, apply-all]
         default: inspect
 permissions:
   contents: read
