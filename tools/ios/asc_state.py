@@ -31,7 +31,7 @@ for info in getall(f"/v1/apps/{app['id']}/appInfos"):
     st,d=call('GET',f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
     print(' AGE_RATING',st,(d.get('data') or {}).get('attributes'))
 for ver in getall(f"/v1/apps/{app['id']}/appStoreVersions",**{'filter[platform]':'IOS','limit':20}):
-    a=ver['attributes']; print('VERSION',a.get('versionString'),a.get('appStoreState'),a.get('appVersionState'),'releaseType=',a.get('releaseType'),'id=',ver['id'])
+    a=ver['attributes']; print('VERSION',a.get('versionString'),a.get('appStoreState'),a.get('appVersionState'),'releaseType=',a.get('releaseType'),'copyright=',a.get('copyright'),'id=',ver['id'])
     st,bd=call('GET',f"/v1/appStoreVersions/{ver['id']}/build")
     print(' BUILD',(bd.get('data') or {}).get('id'),((bd.get('data') or {}).get('attributes') or {}))
     st,rd=call('GET',f"/v1/appStoreVersions/{ver['id']}/appStoreReviewDetail")
