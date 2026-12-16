@@ -121,6 +121,9 @@ void main() {
         strings++;
         characters += value.length;
         for (final rune in value.runes) {
+          // A line break or a tab is layout, not a glyph: no font maps it, and
+          // a multi-paragraph string is not a missing character.
+          if (rune < 0x20 || rune == 0x7F) continue;
           if (!covered.contains(rune)) {
             missing.add(
               'U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')} '
