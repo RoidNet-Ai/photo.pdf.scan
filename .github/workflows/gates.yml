@@ -33,6 +33,8 @@ jobs:
           flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
+      - name: Store listing guard (no template copy, Android and iOS agree)
+        run: python3 tools/listing_guard.py
       - name: Locale content gate
         run: python3 tools/l10n_content_gate.py
       - run: flutter analyze
