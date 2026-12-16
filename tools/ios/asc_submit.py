@@ -125,6 +125,12 @@ if MODE != 'submit':
     sys.exit(1 if shot_problems else 0)
 if shot_problems:
     print('BLOCKER screenshots incomplete, not submitting'); sys.exit(1)
+# Export compliance: standard HTTPS only, no non-exempt encryption.
+if bdata.get('id'):
+    st, d = call('PATCH', f"/v1/builds/{bdata['id']}", {'data': {
+        'type': 'builds', 'id': bdata['id'],
+        'attributes': {'usesNonExemptEncryption': False}}})
+    print('USES_NON_EXEMPT_ENCRYPTION false', st)
 # Manual release: Muhammad releases after approval himself.
 st, d = call('PATCH', f"/v1/appStoreVersions/{ver['id']}", {'data': {
     'type': 'appStoreVersions', 'id': ver['id'],
