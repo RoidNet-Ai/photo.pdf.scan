@@ -25,6 +25,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Cache the Gradle artifacts
+        # The same refused-mirror (429) failure that killed two emulator runs on
+        # 2026-12-13 hit this job's APK build on 2026-12-16: one refused POM
+        # disables the plugin repository for the whole resolve, and the build's
+        # own single retry cannot clear it. Resolve from disk instead.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-android-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'android/**/libs.versions.toml') }}
+          restore-keys: |
+            gradle-android-${{ runner.os }}-
       - name: Set up Flutter and Android
         run: |
           echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "$GITHUB_ENV"
