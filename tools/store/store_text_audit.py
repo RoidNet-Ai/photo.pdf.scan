@@ -78,7 +78,7 @@ def apple():
     rel = ((av.get("data") or {}).get("relationships") or {})
     print("APPLE_AVAILABILITY", json.dumps(av.get("data", {}).get("attributes", {})),
           "territoryAvailabilityLink", bool(rel.get("territoryAvailabilities")))
-    tas = asc_all(f"/v1/appAvailabilities/{av['data']['id']}/territoryAvailabilities", limit=200) \
+    tas = asc_all(f"/v2/appAvailabilities/{av['data']['id']}/territoryAvailabilities", limit=200) \
         if av.get("data") else []
     avail = [t for t in tas if t["attributes"].get("available")]
     print("APPLE_TERRITORIES available", len(avail), "of", len(tas))
@@ -88,8 +88,11 @@ def apple():
         if va.get("platform") != "IOS":
             continue
         rd = asc(f"/v1/appStoreVersions/{ver['id']}/appStoreReviewDetail")
-        print("APPLE_REVIEW_DETAIL", json.dumps((rd.get("data") or {}).get("attributes", {}),
-                                                ensure_ascii=False))
+        rda = (rd.get("data") or {}).get("attributes", {})
+        print("APPLE_REVIEW_DETAIL", {k: (len(v) if k == "notes" and v else v)
+                                      for k, v in rda.items() if k != "demoAccountPassword"})
+        print("APPLE_REVIEW_NOTES_TAIL", json.dumps((rda.get("notes") or "")[-700:],
+                                                    ensure_ascii=False))
         for loc in asc_all(f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations", limit=50):
             print("APPLE_VER_LOC", loc["id"], json.dumps(loc["attributes"], ensure_ascii=False))
             for ss in asc_all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets", limit=50):
@@ -98,7 +101,7 @@ def apple():
                 dims = [(x["attributes"].get("imageAsset") or {}).get("width") for x in shots]
                 print("APPLE_SHOTS", loc["attributes"].get("locale"),
                       ss["attributes"].get("screenshotDisplayType"), len(shots), states, dims)
-            pl = asc(f"/v1/appStoreVersionLocalizations/{loc['id']}/appStoreCreativeAssetPlacements",
+            pl = asc(f"/v1/appStoreVersionLocalizations/{loc['id']}/placements",
                      limit=50)
             for p in pl.get("data", []):
                 print("APPLE_PLACEMENT", loc["attributes"].get("locale"),
