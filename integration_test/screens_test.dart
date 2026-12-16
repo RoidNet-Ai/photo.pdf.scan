@@ -11,6 +11,7 @@ import 'package:photo_pdf_scan/l10n/app_localizations.dart';
 import 'package:photo_pdf_scan/main.dart';
 import 'package:photo_pdf_scan/ui_shared.dart';
 import 'package:photo_pdf_scan/pdf_engine.dart';
+import 'package:photo_pdf_scan/upgrade/pro_store.dart';
 
 import 'wait.dart';
 
@@ -32,6 +33,12 @@ void main() {
     t.binding.platformDispatcher.localeTestValue = const Locale('ar');
     addTearDown(t.binding.platformDispatcher.clearLocaleTestValue);
 
+    // The app gates the guides behind the paid tier now, so a walk that starts
+    // without Pro lands on the paywall and never reaches a guide page. This walk
+    // photographs the path a paying user walks: every guide open, no paywall in
+    // any frame. The free path is a different walk, not a footnote to this one.
+    ProStore.instance.debugSetPro(true);
+    addTearDown(ProStore.instance.debugReset);
     await t.pumpWidget(const ProviderScope(child: ScannerApp()));
     await t.pumpAndSettle();
     await capture(t, 'scanner-home-ar');
