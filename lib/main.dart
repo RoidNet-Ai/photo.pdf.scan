@@ -2803,3 +2803,6 @@ class _GuidesState extends ConsumerState<GuidesPage> {
     );
   }
 }
+
+// Proof line for the glyph guard: an emoji no shipped face carries.
+const String proofGlyphSample = '📦';
