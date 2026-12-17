@@ -154,4 +154,70 @@ void main() {
       reason: 'checked $strings strings and $characters characters',
     );
   });
+
+  test('every character the code writes into the UI has a glyph', () {
+    // Literals in the source, not only the locale files. A string typed into a
+    // widget never enters a table, and in the app that started this guard the
+    // character that drew a box was exactly that: a hyphen in a header, not a
+    // table entry. A table-only check passes it.
+    final covered = <int>{};
+    for (final face in const [
+      'assets/fonts/Almarai-Regular.ttf',
+      'assets/fonts/Almarai-Bold.ttf',
+      'assets/fonts/Almarai-ExtraBold.ttf',
+      'assets/fonts/NotoSans-Regular.ttf',
+      'assets/fonts/NotoSans-Bold.ttf',
+    ]) {
+      covered.addAll(_Font(face).codePoints);
+    }
+    final missing = <String>[];
+    var literals = 0;
+    final literal = RegExp(r"'([^'\\\n]|\\.)*'");
+    for (final file in Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))) {
+      for (final match in literal.allMatches(file.readAsStringSync())) {
+        final text = match.group(0)!;
+        literals++;
+        for (final rune in text.runes) {
+          if (!covered.contains(rune)) {
+            missing.add(
+              '${file.path} U+${rune.toRadixString(16).toUpperCase()} in $text',
+            );
+          }
+        }
+      }
+    }
+    expect(
+      literals,
+      greaterThan(150),
+      reason: 'only $literals literals were read, which is too few to be the '
+          'app\'s own source, so a pass here would mean nothing',
+    );
+    expect(
+      missing.toSet(),
+      isEmpty,
+      reason: 'these characters are typed into the app and carried by no face '
+          'it ships:\n${missing.toSet().join('\n')}',
+    );
+  });
+
+  test('the check can fail: a face does not carry what it does not have', () {
+    // Without these, a parser that read nothing and reported nothing would look
+    // exactly like a pass. Both directions: Noto Sans has no Arabic and Almarai
+    // has no emoji, so the misses are real; Almarai has Arabic and Noto has
+    // Latin, so an empty read cannot satisfy the test.
+    final almarai = _Font('assets/fonts/Almarai-Regular.ttf').codePoints;
+    final noto = _Font('assets/fonts/NotoSans-Regular.ttf').codePoints;
+    expect(noto.contains(0x627), isFalse,
+        reason: 'Noto Sans has no Arabic; if this holds the parser is reading '
+            'the cmap and the test above proves something');
+    expect(almarai.contains(0x1F600), isFalse, reason: 'no emoji in Almarai');
+    expect(almarai.contains(0x627), isTrue,
+        reason: 'Almarai draws Arabic; an empty read would fail here');
+    expect(noto.contains(0x41), isTrue,
+        reason: 'Noto Sans draws Latin; an empty read would fail here');
+  });
+
 }
