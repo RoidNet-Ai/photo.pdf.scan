@@ -361,6 +361,12 @@ def main():
         build = wait_for_build(client, app, short, number)
         say('processed', 'build %s is VALID' % number)
 
+    if state in ('WAITING_FOR_REVIEW', 'IN_REVIEW'):
+        # Build is uploaded and VALID; attaching is refused while the version
+        # is in review. asc_resubmit cancels, attaches and resubmits.
+        say('build', 'version is %s; build %s uploaded VALID, attach deferred '
+                     'to asc_resubmit' % (state, number))
+        return 0
     attach(client, ver, build['id'], a.dry_run)
     return 0
 
