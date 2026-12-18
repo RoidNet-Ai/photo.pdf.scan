@@ -139,7 +139,25 @@ jobs:
           AD_APPOPEN_IOS: ${{ secrets.ADMOB_APPOPEN_IOS }}
           AD_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
           AD_NATIVE_IOS: ${{ secrets.ADMOB_NATIVE_IOS }}
-        run: flutter build ipa --release --build-name=1.0.3 --build-number=7 --dart-define=RC_IOS_KEY=$RC_IOS_KEY --export-options-plist=ExportOptions.plist
+        run: flutter build ipa --release --build-name=1.0.3 --build-number=8 --dart-define=RC_IOS_KEY=$RC_IOS_KEY --export-options-plist=ExportOptions.plist
+      - name: Verify PrivacyInfo inside the ipa declares the 9 published types
+        run: |
+          python3 - <<'PY2'
+          import zipfile,plistlib,glob,sys
+          ipa=glob.glob("build/ios/ipa/*.ipa")[0]
+          z=zipfile.ZipFile(ipa)
+          names=[n for n in z.namelist() if n.endswith("Runner.app/PrivacyInfo.xcprivacy")]
+          print("privacy manifests in ipa:",names)
+          assert names,"PrivacyInfo.xcprivacy missing from Runner.app"
+          d=plistlib.loads(z.read(names[0]))
+          types=sorted(t["NSPrivacyCollectedDataType"].replace("NSPrivacyCollectedDataType","") for t in d.get("NSPrivacyCollectedDataTypes",[]))
+          print("PRIVACY_TYPES_IN_IPA",len(types),types)
+          print("tracking",d.get("NSPrivacyTracking"))
+          expected=sorted(["DeviceID","AdvertisingData","ProductInteraction","CoarseLocation","PerformanceData","CrashData","OtherDiagnosticData","UserID","PurchaseHistory"])
+          assert types==expected,("mismatch",types,expected)
+          assert d.get("NSPrivacyTracking") is False
+          print("PRIVACYINFO_OK 9 types match published answers")
+          PY2
       - name: Verify RevenueCat key is in the binary
         run: |
           unzip -p build/ios/ipa/*.ipa 'Payload/Runner.app/Frameworks/App.framework/App' | strings | grep -c 'appl_' 
