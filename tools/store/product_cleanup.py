@@ -212,14 +212,10 @@ def rc():
         FAIL.append("rc legacy attached"); return
     if legacy.get("state") == "archived":
         print("RC legacy already archived"); return
-    st, d = call("POST", f"/projects/{proj}/products/{legacy['id']}",
-                 {"state": "archived"})
-    print("ARCHIVE rc legacy (update state) ->", st,
+    st, d = call("POST",
+                 f"/projects/{proj}/products/{legacy['id']}/actions/archive", {})
+    print("ARCHIVE rc legacy ->", st,
           "" if st < 300 else json.dumps(d)[:400])
-    if st >= 300:
-        st, d = call("POST", f"/projects/{proj}/products/{legacy['id']}/archive", {})
-        print("ARCHIVE rc legacy (archive endpoint) ->", st,
-              "" if st < 300 else json.dumps(d)[:400])
     if st >= 300: FAIL.append(f"rc archive legacy {st}")
     products = list_all(f"/projects/{proj}/products")
     print("RC products after:",
