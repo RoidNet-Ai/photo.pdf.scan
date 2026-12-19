@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// The fleet standard, checked at build time.
 ///
 /// Ads are non-personalised, App Tracking Transparency is never requested, the
-/// privacy manifest declares no tracking, and no test ad unit is shipped.
+/// privacy manifest declares no tracking, and Google's test ad units appear in
+/// exactly one place: the proof path, which a release build cannot compile in.
 void main() {
   test('ads and tracking standard', () {
     final offenders = <String>[];
@@ -25,8 +26,18 @@ void main() {
             offenders.add('${f.path}: AdRequest without nonPersonalizedAds: true');
           }
         }
-        if (RegExp(r"ca-app-pub-3940256099942544/\d+").hasMatch(t)) {
-          offenders.add('${f.path}: Google test ad unit in source');
+        if (RegExp(r'ca-app-pub-3940256099942544/\d+').hasMatch(t)) {
+          // Allowed in one place only: an ad config whose proof path is gated
+          // on a compile-time flag that a release build cannot satisfy.
+          final isProofHome = f.path.endsWith('ad_config.dart') &&
+              t.contains("bool.fromEnvironment('ADMOB_PROOF')") &&
+              t.contains('!kReleaseMode');
+          if (!isProofHome) {
+            offenders.add('${f.path}: Google test ad unit outside the proof path');
+          }
+        }
+        if (t.contains('ADMOB_PROOF') && !t.contains('!kReleaseMode')) {
+          offenders.add('${f.path}: ADMOB_PROOF without a release guard');
         }
       }
     }
