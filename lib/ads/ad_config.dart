@@ -58,8 +58,22 @@ class AdConfig {
 
   static String get appId => isIos ? iosAppId : androidAppId;
 
-  static String get bannerUnitId =>
-      isIos ? iosBannerUnitId : androidBannerUnitId;
+
+  /// Proof builds (ADMOB_PROOF=true) serve Google's public test units so the
+  /// Ads serve check can prove the ad path end to end: SDK ready, request made,
+  /// creative drawn. A release build cannot take this path - both values are
+  /// compile-time constants - so this is not an unused branch, it is compiled out.
+  static const bool proofMode =
+      bool.fromEnvironment('ADMOB_PROOF') && !kReleaseMode;
+
+  static const String _proofBannerAndroid =
+      'ca-app-pub-3940256099942544/6300978111';
+  static const String _proofBannerIos =
+      'ca-app-pub-3940256099942544/2934735716';
+
+  static String get bannerUnitId => proofMode
+      ? (isIos ? _proofBannerIos : _proofBannerAndroid)
+      : (isIos ? iosBannerUnitId : androidBannerUnitId);
   static String get interstitialUnitId =>
       isIos ? iosInterstitialUnitId : androidInterstitialUnitId;
   static String get rewardedUnitId =>
@@ -96,5 +110,5 @@ class AdConfig {
   /// A real AdMob id: the publisher and unit shape, and not the test
   /// publisher.
   static bool isReal(String id) =>
-      _shape.hasMatch(id) && !id.startsWith(testPublisher);
+      _shape.hasMatch(id) && (proofMode || !id.startsWith(testPublisher));
 }

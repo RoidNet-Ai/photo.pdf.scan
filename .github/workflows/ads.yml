@@ -47,7 +47,7 @@ jobs:
       - name: The wiring guard, which fails when an id is absent
         run: flutter test test/ads_wiring_test.dart
       - name: Build the debug APK the device will run
-        run: flutter build apk --debug
+        run: flutter build apk --debug --dart-define=ADMOB_PROOF=true
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
