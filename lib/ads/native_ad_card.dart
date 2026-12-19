@@ -27,7 +27,7 @@ class _NativeAdCardState extends State<NativeAdCard> {
     try {
       final ad = NativeAd(
         adUnitId: AdConfig.nativeUnitId,
-        request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
+        request: AdRequest(nonPersonalizedAds: true),
         nativeTemplateStyle: NativeTemplateStyle(
           templateType: TemplateType.medium,
         ),

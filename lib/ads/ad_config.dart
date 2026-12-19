@@ -52,7 +52,7 @@ class AdConfig {
   /// asked for and no advertising identifier is used, so the app needs no
   /// ATT prompt and no tracking declaration. Documented choice, kept from
   /// the original wiring.
-  static bool nonPersonalized = false;
+  static bool nonPersonalized = true;
 
   static bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
 

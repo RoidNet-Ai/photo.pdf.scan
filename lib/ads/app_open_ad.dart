@@ -29,7 +29,7 @@ class AppOpenAds {
     try {
       await AppOpenAd.load(
         adUnitId: AdConfig.appOpenUnitId,
-        request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalized),
+        request: AdRequest(nonPersonalizedAds: true),
         adLoadCallback: AppOpenAdLoadCallback(
           onAdLoaded: (ad) {
             _ad = ad;
