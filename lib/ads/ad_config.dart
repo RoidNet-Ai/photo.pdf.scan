@@ -58,7 +58,6 @@ class AdConfig {
 
   static String get appId => isIos ? iosAppId : androidAppId;
 
-
   /// Proof builds (ADMOB_PROOF=true) serve Google's public test units so the
   /// Ads serve check can prove the ad path end to end: SDK ready, request made,
   /// creative drawn. A release build cannot take this path - both values are
@@ -85,7 +84,8 @@ class AdConfig {
 
   /// Capture builds run with ads off: a store screenshot may not carry an
   /// ad. Defaults to false, so only the screenshot job turns it on.
-  static const bool captureMode = bool.fromEnvironment('CAPTURE_MODE');
+  static const bool captureMode =
+      bool.fromEnvironment('CAPTURE_MODE') && !kReleaseMode;
 
   /// True only when every identifier this app uses is a real one.
   static bool get isConfigured =>
