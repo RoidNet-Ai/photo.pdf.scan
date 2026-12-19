@@ -5,9 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 /// The fleet standard, checked at build time.
 ///
 /// Ads are non-personalised, App Tracking Transparency is never requested, the
-/// privacy manifest declares no tracking, and Google's test ad units appear in
-/// exactly one place: the proof path, which a release build cannot compile in.
+/// privacy manifest declares no tracking, no debug or proof switch can be
+/// reached in a release build, and Google's test ad units appear in exactly one
+/// place: the proof path, which a release build cannot compile in.
 void main() {
+  /// Comments are not code: a doc comment that mentions AdRequest or a test id
+  /// must not turn the guard red.
+  String stripComments(String s) {
+    final noBlock = s.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+    return noBlock
+        .split('\n')
+        .map((l) {
+          final i = l.indexOf('//');
+          return i >= 0 ? l.substring(0, i) : l;
+        })
+        .join('\n');
+  }
+
   test('ads and tracking standard', () {
     final offenders = <String>[];
 
@@ -15,7 +29,7 @@ void main() {
     if (lib.existsSync()) {
       for (final f in lib.listSync(recursive: true).whereType<File>()) {
         if (!f.path.endsWith('.dart')) continue;
-        final t = f.readAsStringSync();
+        final t = stripComments(f.readAsStringSync());
         if (t.contains('requestTrackingAuthorization') ||
             t.contains('AppTrackingTransparency') ||
             t.contains('app_tracking_transparency')) {
@@ -27,8 +41,6 @@ void main() {
           }
         }
         if (RegExp(r'ca-app-pub-3940256099942544/\d+').hasMatch(t)) {
-          // Allowed in one place only: an ad config whose proof path is gated
-          // on a compile-time flag that a release build cannot satisfy.
           final isProofHome = f.path.endsWith('ad_config.dart') &&
               t.contains("bool.fromEnvironment('ADMOB_PROOF')") &&
               t.contains('!kReleaseMode');
@@ -37,7 +49,11 @@ void main() {
           }
         }
         if (t.contains('ADMOB_PROOF') && !t.contains('!kReleaseMode')) {
-          offenders.add('${f.path}: ADMOB_PROOF without a release guard');
+          offenders.add('${f.path}: a proof flag that a release build can reach');
+        }
+        if (RegExp(r'fromEnvironment\(\s*[\x27"]CAPTURE_MODE[\x27"]\s*\)')
+            .hasMatch(t) && !t.contains('!kReleaseMode')) {
+          offenders.add('${f.path}: a capture flag that a release build can reach');
         }
       }
     }
