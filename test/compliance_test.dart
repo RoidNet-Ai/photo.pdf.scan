@@ -58,6 +58,40 @@ void main() {
       }
     }
 
+    // Only an app that shows ads has to carry an AdMob app id at all.
+    final pubspec = File('pubspec.yaml');
+    final showsAds = pubspec.existsSync() &&
+        pubspec.readAsStringSync().contains('google_mobile_ads');
+
+    final androidManifest = File('android/app/src/main/AndroidManifest.xml');
+    final gradle = File('android/app/build.gradle.kts');
+    final gradleCode = gradle.existsSync() ? stripComments(gradle.readAsStringSync()) : '';
+    if (showsAds && androidManifest.existsSync()) {
+      final m = androidManifest.readAsStringSync();
+      if (m.contains('ca-app-pub-3940256099942544')) {
+        offenders.add('android/app/src/main/AndroidManifest.xml: Google test app id '
+            'as APPLICATION_ID');
+      }
+      if (m.contains(r'${admobAppId}') &&
+          !gradleCode.contains('manifestPlaceholders["admobAppId"]')) {
+        offenders.add('android/app/build.gradle.kts: the manifest asks for admobAppId '
+            'but the gradle never supplies it');
+      }
+    }
+    if (showsAds && gradle.existsSync()) {
+      // A rejection filter or a release guard may name the test publisher; a
+      // fallback may not. That is the shape that shipped in sixty-four apps.
+      final fallback = RegExp(r'\?\:\s*"ca-app-pub-3940256099942544~');
+      if (fallback.hasMatch(gradleCode)) {
+        final releaseGuarded = gradleCode.contains('gradle.startParameter.taskNames') &&
+            gradleCode.contains('contains("Release"');
+        if (!releaseGuarded) {
+          offenders.add('android/app/build.gradle.kts: Google test app id as the '
+              'fallback for the AdMob app id');
+        }
+      }
+    }
+
     final plist = File('ios/Runner/Info.plist');
     if (plist.existsSync() && plist.readAsStringSync().contains('NSUserTrackingUsageDescription')) {
       offenders.add('ios/Runner/Info.plist: NSUserTrackingUsageDescription');
