@@ -56,3 +56,40 @@ repo, so the ARB is the only file that commits and generation is a build step.
   a duplicate.
 - The goldens in this fleet reproduce exactly on Flutter 3.50.3, so a golden that
   moves here moved because of an edit and not because of the machine.
+
+## Third read, 21 December 2026 (a third reader, full ARB, gates run)
+
+178 keys in en and 178 in ar, all read again by key.
+
+Strings changed: 2, both Arabic.
+
+- meaning, in the privacy body: the English names the two services that process
+  data - "Google AdMob" and "RevenueCat" - and the Arabic had replaced both with
+  descriptions: خدمة إعلانات غوغل and خدمة إدارة الاشتراكات. A reader of the Arabic
+  privacy text could not tell which subscription service sees their purchase.
+  Both are named now: غوغل أدموب and ريفينيو كات. They are transliterated, not
+  written in Latin, because this app's own `test/pro_test.dart` fails any Arabic
+  string containing a Latin word - a guard this pass hit when it first wrote the
+  names as Latin, and kept rather than worked around.
+- voice: `marksCleared` said أزلت العلامات - "I removed the marks" - in an app that
+  otherwise speaks in the passive (تعذّر، حُفظ، ستُمسح). Now أُزيلت العلامات.
+
+Left alone on purpose: `brand` says تحويل الصور إلى بي دي إف and drops "& Compress";
+that is the product's store name in Arabic, not a translation of the screen.
+`ofCap` drops "maximum" after الحجم {actual} من أصل {cap}; the number is the cap
+and the label is unambiguous in place.
+
+## How much was looked at (third read)
+
+178 of 178 ARB keys, every pair read for meaning. Not re-read in this pass: the
+Arabic outside the ARB - `assets/guides.json` (paperwork guides), `lib/pro.dart`,
+`lib/app_config.dart`, `lib/pdf_engine.dart`, `lib/ui_shared.dart`. The earlier
+pass read all five; this pass did not, and that is stated rather than implied.
+
+Gates, run here on Flutter 3.50.3: `flutter gen-l10n` regenerated the mirror (the
+generated files are gitignored in this repo, so only the ARB commits);
+`flutter analyze --no-fatal-infos` no issues; `flutter test` run in three batches
+at two to four workers - 50, 5 and 61 tests, all passing. The whole suite in one
+command crashes the Dart compiler in this environment under parallel load
+("The Dart compiler exited unexpectedly"), which is memory, not the code. Declared
+as a gap: the suite has not been seen green in a single run here.
