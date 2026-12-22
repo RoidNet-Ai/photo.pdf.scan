@@ -1,0 +1,43 @@
+name: Check
+
+# The shared check suite, called instead of copied. It runs on every push to the
+# default branch and on every pull request: analyze, the whole test suite, the
+# store-compliance scans, and the static scan that fails if any file writes a
+# releaseType of MANUAL.
+#
+# The paths filter is deliberately broad. A narrow one (`lib/**`) silently skips
+# any app whose code lives somewhere else, and a check that never runs looks
+# exactly like a check that passed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.dart'
+      - '**/pubspec.yaml'
+      - '**/analysis_options.yaml'
+      - '**/pubspec.lock'
+      - 'assets/**'
+      - 'test/**'
+      - 'lib/**'
+      - 'integration_test/**'
+      - 'store/**'
+      - 'android/**'
+      - 'ios/**'
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - '**/*.dart'
+      - '**/pubspec.yaml'
+      - '**/analysis_options.yaml'
+      - 'test/**'
+      - 'lib/**'
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: RoidNet-Ai/roidnet-workflows/.github/workflows/flutter-check.yml@main
