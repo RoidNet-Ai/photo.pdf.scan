@@ -140,7 +140,7 @@ st, d = call('PATCH', f"/v1/builds/{target['id']}", {'data': {
 print('USES_NON_EXEMPT_ENCRYPTION false', st)
 st, d = call('PATCH', f"/v1/appStoreVersions/{ver['id']}", {'data': {
     'type': 'appStoreVersions', 'id': ver['id'],
-    'attributes': {'releaseType': 'MANUAL'}}})
+    'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
 print('RELEASE_TYPE MANUAL', st, (d.get('data') or {}).get('attributes'))
 
 # 3) Review notes + terms/privacy + availability read-back before submit.
