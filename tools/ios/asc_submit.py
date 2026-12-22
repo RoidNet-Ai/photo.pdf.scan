@@ -117,7 +117,7 @@ for rs in subs:
 if MODE == 'rename':
     st, d = call('PATCH', f"/v1/appStoreVersions/{ver['id']}", {'data': {
         'type': 'appStoreVersions', 'id': ver['id'],
-        'attributes': {'versionString': VERSION, 'releaseType': 'MANUAL',
+        'attributes': {'versionString': VERSION, 'releaseType': 'AFTER_APPROVAL',
                        'copyright': '2026 RoidNet'}}})
     print('RENAME', VERSION, st, (d.get('data') or {}).get('attributes'))
     sys.exit(0 if st == 200 else 1)
@@ -134,7 +134,7 @@ if bdata.get('id'):
 # Manual release: Muhammad releases after approval himself.
 st, d = call('PATCH', f"/v1/appStoreVersions/{ver['id']}", {'data': {
     'type': 'appStoreVersions', 'id': ver['id'],
-    'attributes': {'releaseType': 'MANUAL'}}})
+    'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
 print('RELEASE_TYPE MANUAL', st)
 # Original questions: no third-party content (Apple required attribute).
 st, d = call('PATCH', f'/v1/apps/{app}', {'data': {
