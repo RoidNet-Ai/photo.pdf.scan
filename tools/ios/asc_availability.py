@@ -117,7 +117,7 @@ if MODE == 'apply':
         if v['attributes'].get('appStoreState') in ('PREPARE_FOR_SUBMISSION','REJECTED','DEVELOPER_REJECTED','WAITING_FOR_REVIEW','METADATA_REJECTED') and v['attributes'].get('releaseType') != 'MANUAL':
             st, d = call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {
                 'type': 'appStoreVersions', 'id': v['id'],
-                'attributes': {'releaseType': 'MANUAL'}}})
+                'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
             print('RELEASE_TYPE MANUAL', st)
     st, d = call('PATCH', f'/v1/apps/{app}', {'data': {
         'type': 'apps', 'id': app,
