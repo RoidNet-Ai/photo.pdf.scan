@@ -8,6 +8,13 @@ name: Check
 # The paths filter is deliberately broad. A narrow one (`lib/**`) silently skips
 # any app whose code lives somewhere else, and a check that never runs looks
 # exactly like a check that passed.
+#
+# Why this file is here at all: on 22 December, of 1148 Flutter apps, 60 had no
+# caller for the shared suite, and they were the release fleet - kpssales, yds,
+# ehliyetsinav, the asc_submit apps. The repos with the most Apple machinery
+# were exactly the ones outside the check. A release path is where a check is
+# least likely to be wired and most needed, so if you add a release workflow to
+# this repo, leave this caller in place.
 
 on:
   push:
