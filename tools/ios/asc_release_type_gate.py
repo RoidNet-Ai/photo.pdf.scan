@@ -16,6 +16,11 @@ flag to skip it.
 
 '*' checks every version that has not shipped yet. A MANUAL value on a shipped
 version is history, not a stuck version, and does not block.
+
+How the failing path was proven: the MANUAL branch was tested against a stubbed
+App Store Connect response, not against a version in the fleet. At the time of
+writing no app carried an unshipped MANUAL version, so there was no live example
+to fail on. The live runs proved the pass path and both unreadable cases.
 """
 import os
 import sys
