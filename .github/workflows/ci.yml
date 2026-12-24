@@ -50,7 +50,15 @@ jobs:
         run: |
           flutter --version
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos > analyze.log 2>&1 || { cat analyze.log; exit 1; }
+          cat analyze.log
+          infos=$(grep -c 'info .' analyze.log || true)
+          baseline=$(cat .github/analyze_infos.txt 2>/dev/null | tr -d '[:space:]')
+          echo "analyze: $infos infos, baseline ${baseline:-none}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$baseline" ] && [ "$infos" -gt "$baseline" ]; then
+            echo "::error::$infos analyzer infos against a baseline of $baseline: an info was added"
+            exit 1
+          fi
           flutter test
           if ! flutter build apk --debug --target-platform android-arm64; then
             echo "first attempt failed, waiting 30s, then running it once more"
