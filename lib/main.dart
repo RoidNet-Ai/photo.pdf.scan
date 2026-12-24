@@ -943,14 +943,38 @@ class OrderPage extends ConsumerWidget {
 /// dimmed under a barrier, which reads as a live control behind a modal; a
 /// screen of its own has nothing behind it to misread, and more room for the
 /// small print the reader came to check.
-class PageViewPage extends ConsumerWidget {
+class PageViewPage extends ConsumerStatefulWidget {
   const PageViewPage({super.key, required this.index});
   final int index;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PageViewPage> createState() => _PageViewPageState();
+}
+
+class _PageViewPageState extends ConsumerState<PageViewPage> {
+  String? _readPath;
+  Future<Uint8List>? _bytes;
+
+  /// The page is read once per path, not once per build.
+  ///
+  /// A future made inside build() is a new future on every rebuild - a theme
+  /// change, a rotation, a keyboard opening - and each one re-reads the page
+  /// file from disk. On a photographed page that is a few hundred kilobytes;
+  /// on a long PDF it is the difference between a still screen and a stutter.
+  /// The path is the identity of the bytes, so it is also what says when to
+  /// read again.
+  Future<Uint8List> _bytesFor(String path) {
+    if (_readPath == path && _bytes != null) return _bytes!;
+    _readPath = path;
+    _bytes = Future<Uint8List>.sync(() => File(path).readAsBytesSync());
+    return _bytes!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l;
     final pages = ref.watch(draftProvider);
+    final index = widget.index;
     final path = index < pages.length ? pages[index] : null;
     return Scaffold(
       appBar: AppBar(
@@ -971,9 +995,9 @@ class PageViewPage extends ConsumerWidget {
           child: path == null
               ? Center(child: Text(l.pageViewError))
               : FutureBuilder<Uint8List>(
-                  future: Future<Uint8List>.sync(
-                    () => File(path).readAsBytesSync(),
-                  ),
+                  // Reads once per path: _bytesFor keeps the future it made, so a
+                  // rebuild re-uses it instead of re-reading the file.
+                  future: _bytesFor(path), // futurebuilder-ok: memoised by path
                   builder: (context, snap) {
                     if (snap.hasError) {
                       return Center(child: Text(l.pageViewError));
