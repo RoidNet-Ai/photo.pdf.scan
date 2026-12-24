@@ -2,6 +2,8 @@ name: Android QA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
     inputs:
       emulator:
         description: 'Unused: the emulator job now runs on every dispatch. Kept so dispatch commands that pass it keep working.'
