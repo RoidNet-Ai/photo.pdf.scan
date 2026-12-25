@@ -25,18 +25,33 @@ import re, sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse('/tmp/ui.xml').getroot()
 except Exception:
-    sys.exit(0)
+    sys.exit(4)
 pat = re.compile(sys.argv[1])
+clipped = False
 for node in root.iter('node'):
     text = (node.get('text') or '') + ' ' + (node.get('content-desc') or '')
     m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
     if not (text.strip() and pat.search(text) and m):
         continue
-    x = (int(m.group(1)) + int(m.group(3))) // 2
-    y = (int(m.group(2)) + int(m.group(4))) // 2
-    print(x, y)
-    break
+    x1, y1, x2, y2 = (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)))
+    # The dump's window ends at the navigation bar's top edge and an immersive
+    # app paints underneath it, so a label down there comes back clipped to
+    # nothing. That is not the same as absent: exit 3 says "it is there but the
+    # viewport ate it", and the walk scrolls by the inset before refusing.
+    if x2 - x1 < 2 or y2 - y1 < 2:
+        clipped = True
+        continue
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+    sys.exit(0)
+sys.exit(3 if clipped else 4)
 PY
+}
+
+inset_px() {  # the navigation bar's height in px, from this device's own density
+  local dpi
+  dpi=$(adb shell wm density 2>/dev/null | sed -n 's/.*: *//p' | tr -dc '0-9')
+  [ -z "$dpi" ] && dpi=288
+  echo $(( 48 * dpi / 160 ))
 }
 
 wait_node() {
@@ -63,14 +78,22 @@ tap_text() {
 }
 
 tapw() {  # pattern fx% fy% [wait]  -- content-desc tap with retries, fraction fallback
-  local pat="$1" fx="$2" fy="$3" wait="${4:-3}" i=0 coords W H
+  local pat="$1" fx="$2" fy="$3" wait="${4:-3}" i=0 coords W H rc=0
   while [ "$i" -lt 3 ]; do
-    coords=$(find_node "$pat"); [ -n "$coords" ] && break
+    coords=$(find_node "$pat"); rc=$?
+    if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then break; fi
     sleep 3; i=$((i+1))
   done
   read W H <<EOF2
 $(adb shell wm size | sed 's/.*: //' | tr 'x' ' ')
 EOF2
+  if [ "$rc" -eq 3 ]; then
+    ins=$(inset_px)
+    echo "tapw '$pat': the label is in the dump but the viewport clipped it to nothing - scrolling $ins px (48 dp at this density) and reading again"
+    adb shell input swipe $((W/2)) $((H*3/5)) $((W/2)) $((H*3/5 - ins)) 400 || true
+    sleep 2
+    coords=$(find_node "$pat"); rc=$?
+  fi
   if [ -n "$coords" ]; then echo "tapw '$pat' at $coords"; adb shell input tap $coords || true
   else
     echo "tapw '$pat': no node matched - the screen is not the one this step expects"
