@@ -93,21 +93,80 @@ final RegExp _image = RegExp(r'\.(png|jpg|jpeg|webp)$', caseSensitive: false);
 /// SHA-256 over the bytes, in pure Dart so the check needs no new dependency.
 String sha256Hex(List<int> data) {
   const k = <int>[
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
-    0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
-    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
-    0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
-    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
-    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-    0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
-    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
-    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    0x428a2f98,
+    0x71374491,
+    0xb5c0fbcf,
+    0xe9b5dba5,
+    0x3956c25b,
+    0x59f111f1,
+    0x923f82a4,
+    0xab1c5ed5,
+    0xd807aa98,
+    0x12835b01,
+    0x243185be,
+    0x550c7dc3,
+    0x72be5d74,
+    0x80deb1fe,
+    0x9bdc06a7,
+    0xc19bf174,
+    0xe49b69c1,
+    0xefbe4786,
+    0x0fc19dc6,
+    0x240ca1cc,
+    0x2de92c6f,
+    0x4a7484aa,
+    0x5cb0a9dc,
+    0x76f988da,
+    0x983e5152,
+    0xa831c66d,
+    0xb00327c8,
+    0xbf597fc7,
+    0xc6e00bf3,
+    0xd5a79147,
+    0x06ca6351,
+    0x14292967,
+    0x27b70a85,
+    0x2e1b2138,
+    0x4d2c6dfc,
+    0x53380d13,
+    0x650a7354,
+    0x766a0abb,
+    0x81c2c92e,
+    0x92722c85,
+    0xa2bfe8a1,
+    0xa81a664b,
+    0xc24b8b70,
+    0xc76c51a3,
+    0xd192e819,
+    0xd6990624,
+    0xf40e3585,
+    0x106aa070,
+    0x19a4c116,
+    0x1e376c08,
+    0x2748774c,
+    0x34b0bcb5,
+    0x391c0cb3,
+    0x4ed8aa4a,
+    0x5b9cca4f,
+    0x682e6ff3,
+    0x748f82ee,
+    0x78a5636f,
+    0x84c87814,
+    0x8cc70208,
+    0x90befffa,
+    0xa4506ceb,
+    0xbef9a3f7,
+    0xc67178f2,
   ];
   final h = <int>[
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    0x6a09e667,
+    0xbb67ae85,
+    0x3c6ef372,
+    0xa54ff53a,
+    0x510e527f,
+    0x9b05688c,
+    0x1f83d9ab,
+    0x5be0cd19,
   ];
   final msg = Uint8List.fromList(data);
   final bitLen = msg.length * 8;
@@ -122,7 +181,8 @@ String sha256Hex(List<int> data) {
   for (var off = 0; off < padded; off += 64) {
     final w = List<int>.filled(64, 0);
     for (var i = 0; i < 16; i++) {
-      w[i] = (buf[off + i * 4] << 24) |
+      w[i] =
+          (buf[off + i * 4] << 24) |
           (buf[off + i * 4 + 1] << 16) |
           (buf[off + i * 4 + 2] << 8) |
           buf[off + i * 4 + 3];
@@ -252,9 +312,11 @@ Bank readBank(String probe) {
   if (p == 'none') return const Bank(0, null);
   final colon = p.indexOf(':');
   if (colon <= 0) {
-    return Bank(-1,
-        "artBank is '$probe', which is not one of the forms this file reads: "
-        "none, json:<dir>, const:<file>#<name>, count:<file>+<file>#<pattern>");
+    return Bank(
+      -1,
+      "artBank is '$probe', which is not one of the forms this file reads: "
+      "none, json:<dir>, const:<file>#<name>, count:<file>+<file>#<pattern>",
+    );
   }
   final kind = p.substring(0, colon);
   final arg = p.substring(colon + 1);
@@ -274,23 +336,29 @@ Bank readBank(String probe) {
       } else if (data is Map && data['questions'] is List) {
         total += (data['questions'] as List<dynamic>).length;
       } else {
-        return Bank(-1,
-            '${entity.path} is neither a list of questions nor a map with a '
-            "'questions' list, so artBank cannot count it");
+        return Bank(
+          -1,
+          '${entity.path} is neither a list of questions nor a map with a '
+          "'questions' list, so artBank cannot count it",
+        );
       }
       files++;
     }
     if (files == 0) {
-      return Bank(-1,
-          'artBank found no question files under $arg; the art would paint a '
-          'number this repo cannot state');
+      return Bank(
+        -1,
+        'artBank found no question files under $arg; the art would paint a '
+        'number this repo cannot state',
+      );
     }
     return Bank(total, null);
   }
   final hash = arg.lastIndexOf('#');
   if (hash <= 0) {
-    return Bank(-1,
-        "artBank is '$probe', which has no #<name> or #<pattern> part");
+    return Bank(
+      -1,
+      "artBank is '$probe', which has no #<name> or #<pattern> part",
+    );
   }
   final targets = arg.substring(0, hash);
   final what = arg.substring(hash + 1);
@@ -299,13 +367,14 @@ Bank readBank(String probe) {
     if (!file.existsSync()) {
       return Bank(-1, 'artBank reads $what from $targets, which is not here');
     }
-    final match =
-        RegExp('const\\s+${RegExp.escape(what)}\\s*=\\s*(\\d+)\\s*;')
-            .firstMatch(file.readAsStringSync());
+    final match = RegExp('const\\s+${RegExp.escape(what)}\\s*=\\s*(\\d+)\\s*;')
+        .firstMatch(file.readAsStringSync());
     if (match == null) {
-      return Bank(-1,
-          'const $what is gone from $targets; the art would paint a number '
-          'this repo cannot state');
+      return Bank(
+        -1,
+        'const $what is gone from $targets; the art would paint a number '
+        'this repo cannot state',
+      );
     }
     return Bank(int.parse(match.group(1)!), null);
   }
@@ -316,18 +385,24 @@ Bank readBank(String probe) {
       if (!file.existsSync()) {
         return Bank(-1, 'artBank counts $path, which is not in this repo');
       }
-      total += RegExp(what, multiLine: true)
-          .allMatches(file.readAsStringSync())
-          .length;
+      total += RegExp(
+        what,
+        multiLine: true,
+      ).allMatches(file.readAsStringSync()).length;
     }
     if (total == 0) {
-      return Bank(-1,
-          "the pattern '$what' matched nothing in $targets; the art would "
-          'paint a number this repo cannot state');
+      return Bank(
+        -1,
+        "the pattern '$what' matched nothing in $targets; the art would "
+        'paint a number this repo cannot state',
+      );
     }
     return Bank(total, null);
   }
-  return Bank(-1, "artBank is '$probe', and '$kind' is not a form this file reads");
+  return Bank(
+    -1,
+    "artBank is '$probe', and '$kind' is not a form this file reads",
+  );
 }
 
 /// What one run measured, and everything it could not.
@@ -355,7 +430,8 @@ class ArtReport {
   /// reporting clean, and does not invent a claim for a repo that has none.
   bool get measurable => shipping > 0 || rows > 0;
 
-  String get summary => 'examined $rows of $shipping shipping graphics, '
+  String get summary =>
+      'examined $rows of $shipping shipping graphics, '
       '$claims with a count claim, bank $bank, floor $floor';
 }
 
@@ -368,23 +444,34 @@ ArtReport measure(Directory root, String probe) {
 
   if (!manifest.existsSync()) {
     if (shipping.isEmpty) {
-      notes.add('not measurable here: 0 graphics a store uploads under '
-          '${shippingRoots.join(', ')}, and no $manifestPath');
+      notes.add(
+        'not measurable here: 0 graphics a store uploads under '
+        '${shippingRoots.join(', ')}, and no $manifestPath',
+      );
       return ArtReport(
-          shipping: 0, rows: 0, claims: 0, bank: 0, failures: failures, notes: notes);
-    }
-    failures.add('${shipping.length} graphics a store uploads and no '
-        '$manifestPath to compare them with, so every one of them can change '
-        'with nothing going red. Run the writer that produces '
-        '$manifestPath (${_writerFrom(const <String>[])}). First: '
-        '${shipping.take(5).join(', ')}');
-    return ArtReport(
-        shipping: shipping.length,
+        shipping: 0,
         rows: 0,
         claims: 0,
         bank: 0,
         failures: failures,
-        notes: notes);
+        notes: notes,
+      );
+    }
+    failures.add(
+      '${shipping.length} graphics a store uploads and no '
+      '$manifestPath to compare them with, so every one of them can change '
+      'with nothing going red. Run the writer that produces '
+      '$manifestPath (${_writerFrom(const <String>[])}). First: '
+      '${shipping.take(5).join(', ')}',
+    );
+    return ArtReport(
+      shipping: shipping.length,
+      rows: 0,
+      claims: 0,
+      bank: 0,
+      failures: failures,
+      notes: notes,
+    );
   }
 
   final lines = manifest.readAsLinesSync();
@@ -401,8 +488,10 @@ ArtReport measure(Directory root, String probe) {
     if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
     final parts = trimmed.split('\t');
     if (parts.length < 2 || parts.length > 3) {
-      failures.add('$manifestPath: malformed line (${parts.length} columns, '
-          'expected path<TAB>sha256[<TAB>painted]): $trimmed');
+      failures.add(
+        '$manifestPath: malformed line (${parts.length} columns, '
+        'expected path<TAB>sha256[<TAB>painted]): $trimmed',
+      );
       continue;
     }
     final path = parts[0];
@@ -413,58 +502,78 @@ ArtReport measure(Directory root, String probe) {
     rows++;
     if (parts.length == 3) claims++;
     if (painted == null) {
-      failures.add('$manifestPath: $path has a painted count that is not a '
-          'number: ${parts[2]}');
+      failures.add(
+        '$manifestPath: $path has a painted count that is not a '
+        'number: ${parts[2]}',
+      );
       continue;
     }
     final file = File('${root.path}/$path');
     if (!file.existsSync()) {
-      failures.add('$path: named in $manifestPath and not on disk. Run $writer.');
+      failures.add(
+        '$path: named in $manifestPath and not on disk. Run $writer.',
+      );
       continue;
     }
     final actual = sha256Hex(file.readAsBytesSync());
     if (actual != recorded) {
       mismatches++;
-      failures.add('$path: sha256 is $actual but the manifest records $recorded. '
-          'The shipping image was changed without $writer, or a stale copy was '
-          'left here.');
+      failures.add(
+        '$path: sha256 is $actual but the manifest records $recorded. '
+        'The shipping image was changed without $writer, or a stale copy was '
+        'left here.',
+      );
     }
-    if (bank.problem == null && painted != 0 && painted != paintedFor(bank.value)) {
-      failures.add('$path: the image paints $painted but the bank of '
-          '${bank.value} states ${paintedFor(bank.value)}. Regenerate the art '
-          'with $writer, or correct the line in $manifestPath.');
+    if (bank.problem == null &&
+        painted != 0 &&
+        painted != paintedFor(bank.value)) {
+      failures.add(
+        '$path: the image paints $painted but the bank of '
+        '${bank.value} states ${paintedFor(bank.value)}. Regenerate the art '
+        'with $writer, or correct the line in $manifestPath.',
+      );
     }
   }
 
   if (rows == 0) {
-    failures.add('$manifestPath has no rows: a manifest that names nothing '
-        'checks nothing. Run $writer.');
+    failures.add(
+      '$manifestPath has no rows: a manifest that names nothing '
+      'checks nothing. Run $writer.',
+    );
   }
 
   final unlisted = shipping.where((p) => !listed.contains(p)).toList();
   final uploaded = unlisted.where(storeUploads).toList();
   final staged = unlisted.where((p) => !storeUploads(p)).toList();
   for (final path in uploaded.take(8)) {
-    failures.add('$path: the store uploads this and $manifestPath does not name '
-        'it, so it can change with nothing going red. Run $writer.');
+    failures.add(
+      '$path: the store uploads this and $manifestPath does not name '
+      'it, so it can change with nothing going red. Run $writer.',
+    );
   }
   if (uploaded.length > 8) {
-    failures.add('and ${uploaded.length - 8} more uploaded graphics are not in '
-        '$manifestPath (${uploaded.length} in total). Run $writer.');
+    failures.add(
+      'and ${uploaded.length - 8} more uploaded graphics are not in '
+      '$manifestPath (${uploaded.length} in total). Run $writer.',
+    );
   }
   if (staged.isNotEmpty) {
-    notes.add('${staged.length} graphic(s) are staged and not uploaded '
-        '(store/ and the screenshot subdirectories fastlane does not read), and '
-        'are not in the manifest: ${staged.take(3).join(', ')}'
-        '${staged.length > 3 ? ' and ${staged.length - 3} more' : ''}. '
-        'Not measured, and not counted as a failure.');
+    notes.add(
+      '${staged.length} graphic(s) are staged and not uploaded '
+      '(store/ and the screenshot subdirectories fastlane does not read), and '
+      'are not in the manifest: ${staged.take(3).join(', ')}'
+      '${staged.length > 3 ? ' and ${staged.length - 3} more' : ''}. '
+      'Not measured, and not counted as a failure.',
+    );
   }
 
   if (mismatches > 0 && fontReason != null) {
-    failures.add('cannot verify byte-identical output: the generator uses '
-        'system fonts ($fontReason). A re-render on another machine can change '
-        'these bytes without changing the picture; the comparison above is '
-        'still against the committed bytes.');
+    failures.add(
+      'cannot verify byte-identical output: the generator uses '
+      'system fonts ($fontReason). A re-render on another machine can change '
+      'these bytes without changing the picture; the comparison above is '
+      'still against the committed bytes.',
+    );
   }
 
   return ArtReport(
@@ -522,12 +631,17 @@ void main() {
   });
 
   test('the sha256 helper matches a known answer', () {
-    expect(sha256Hex(utf8.encode('abc')),
-        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-        reason: 'a hash function that is quietly wrong would pass every check '
-            'below, so it is pinned to the published value for "abc"');
-    expect(sha256Hex(const <int>[]),
-        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+    expect(
+      sha256Hex(utf8.encode('abc')),
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      reason:
+          'a hash function that is quietly wrong would pass every check '
+          'below, so it is pinned to the published value for "abc"',
+    );
+    expect(
+      sha256Hex(const <int>[]),
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
   });
 
   test('every shipping graphic matches the manifest and the bank', () {
@@ -537,8 +651,10 @@ void main() {
       stdout.writeln('ART MANIFEST: $note');
     }
     if (!report.measurable) {
-      stdout.writeln('ART MANIFEST: nothing to compare in this repo - named, '
-          'not passed silently');
+      stdout.writeln(
+        'ART MANIFEST: nothing to compare in this repo - named, '
+        'not passed silently',
+      );
     }
     expect(report.failures, isEmpty, reason: report.failures.join('\n'));
   });
@@ -547,54 +663,85 @@ void main() {
     final graphic = 'png-bytes';
     final good = sha256Hex(utf8.encode(graphic));
 
-    final clean = _fixture('fastlane/metadata/android/en-US/images/'
-        'featureGraphic.png\t$good\n');
+    final clean = _fixture(
+      'fastlane/metadata/android/en-US/images/'
+      'featureGraphic.png\t$good\n',
+    );
     addTearDown(() => clean.deleteSync(recursive: true));
     final okReport = measure(clean, 'none');
     expect(okReport.measurable, isTrue);
-    expect(okReport.failures, isEmpty,
-        reason: 'a manifest that matches must pass, or the check is noise');
+    expect(
+      okReport.failures,
+      isEmpty,
+      reason: 'a manifest that matches must pass, or the check is noise',
+    );
 
-    final stale = _fixture('fastlane/metadata/android/en-US/images/'
-        'featureGraphic.png\t${sha256Hex(utf8.encode('other'))}\n');
+    final stale = _fixture(
+      'fastlane/metadata/android/en-US/images/'
+      'featureGraphic.png\t${sha256Hex(utf8.encode('other'))}\n',
+    );
     addTearDown(() => stale.deleteSync(recursive: true));
     final staleReport = measure(stale, 'none');
-    expect(staleReport.failures, hasLength(1),
-        reason: 'a changed byte must fail once, naming the path');
-    expect(staleReport.failures.single,
-        startsWith('fastlane/metadata/android/en-US/images/featureGraphic.png: sha256'));
+    expect(
+      staleReport.failures,
+      hasLength(1),
+      reason: 'a changed byte must fail once, naming the path',
+    );
+    expect(
+      staleReport.failures.single,
+      startsWith(
+        'fastlane/metadata/android/en-US/images/featureGraphic.png: sha256',
+      ),
+    );
 
-    final gone = _fixture('fastlane/metadata/android/en-US/images/'
-        'featureGraphic.png\t$good\nfastlane/metadata/android/en-US/images/'
-        'promoGraphic.png\t$good\n');
+    final gone = _fixture(
+      'fastlane/metadata/android/en-US/images/'
+      'featureGraphic.png\t$good\nfastlane/metadata/android/en-US/images/'
+      'promoGraphic.png\t$good\n',
+    );
     addTearDown(() => gone.deleteSync(recursive: true));
-    expect(measure(gone, 'none').failures.single,
-        startsWith('fastlane/metadata/android/en-US/images/promoGraphic.png: '
-            'named in store/art_manifest.txt and not on disk'));
+    expect(
+      measure(gone, 'none').failures.single,
+      startsWith(
+        'fastlane/metadata/android/en-US/images/promoGraphic.png: '
+        'named in store/art_manifest.txt and not on disk',
+      ),
+    );
 
     final unlisted = _fixture('# nothing named\n');
-    File('${unlisted.path}/fastlane/metadata/android/en-US/images/'
-            'phoneScreenshots/01.png')
-        .createSync(recursive: true);
-    File('${unlisted.path}/fastlane/metadata/android/en-US/images/'
-            'phoneScreenshots/01.png')
-        .writeAsStringSync('shot');
+    File(
+      '${unlisted.path}/fastlane/metadata/android/en-US/images/'
+      'phoneScreenshots/01.png',
+    ).createSync(recursive: true);
+    File(
+      '${unlisted.path}/fastlane/metadata/android/en-US/images/'
+      'phoneScreenshots/01.png',
+    ).writeAsStringSync('shot');
     addTearDown(() => unlisted.deleteSync(recursive: true));
     final unlistedReport = measure(unlisted, 'none');
     expect(
-        unlistedReport.failures.any((f) =>
+      unlistedReport.failures.any(
+        (f) =>
             f.contains('phoneScreenshots/01.png') &&
-            f.contains('does not name it')),
-        isTrue,
-        reason: 'a graphic the store uploads and the manifest does not name is '
-            'the defect this check exists for');
+            f.contains('does not name it'),
+      ),
+      isTrue,
+      reason:
+          'a graphic the store uploads and the manifest does not name is '
+          'the defect this check exists for',
+    );
 
-    final claim = _fixture('fastlane/metadata/android/en-US/images/'
-        'featureGraphic.png\t$good\t1100\n');
+    final claim = _fixture(
+      'fastlane/metadata/android/en-US/images/'
+      'featureGraphic.png\t$good\t1100\n',
+    );
     addTearDown(() => claim.deleteSync(recursive: true));
     final claimReport = measure(claim, 'none');
-    expect(claimReport.failures.any((f) => f.contains('paints 1100')), isTrue,
-        reason: 'a count claim in a repo that declares no bank must fail');
+    expect(
+      claimReport.failures.any((f) => f.contains('paints 1100')),
+      isTrue,
+      reason: 'a count claim in a repo that declares no bank must fail',
+    );
 
     final empty = Directory.systemTemp.createTempSync('art_manifest_empty_');
     addTearDown(() => empty.deleteSync(recursive: true));
@@ -613,33 +760,43 @@ void main() {
         .writeAsStringSync('{"questions":[{"q":1},{"q":2}]}');
     expect(readBank('json:${dir.path}/assets/questions').value, 5);
 
-    File('${dir.path}/lib/features/learn_tab.dart')
-        .createSync(recursive: true);
+    File('${dir.path}/lib/features/learn_tab.dart').createSync(recursive: true);
     File('${dir.path}/lib/features/learn_tab.dart')
         .writeAsStringSync('const lessonCount = 42;\n');
-    expect(readBank('const:${dir.path}/lib/features/learn_tab.dart#lessonCount')
-        .value, 42);
+    expect(
+      readBank('const:${dir.path}/lib/features/learn_tab.dart#lessonCount')
+          .value,
+      42,
+    );
 
-    File('${dir.path}/lib/core/questions.dart')
-        .createSync(recursive: true);
+    File('${dir.path}/lib/core/questions.dart').createSync(recursive: true);
     File('${dir.path}/lib/core/questions.dart')
         .writeAsStringSync('const qs = [\n  Q(\n  Q(\n  Q(\n];\n');
     expect(
-        readBank('count:'
-                '${dir.path}/lib/core/questions.dart#\\n  Q\\(')
-            .value,
-        3);
+      readBank(
+        'count:'
+        '${dir.path}/lib/core/questions.dart#\\n  Q\\(',
+      ).value,
+      3,
+    );
 
     expect(readBank('none').value, 0);
     expect(readBank('nonsense').problem, isNotNull);
-    expect(readBank('const:${dir.path}/nope.dart#missing').problem, isNotNull,
-        reason: 'a probe that reads nothing must say so, never return 0');
+    expect(
+      readBank('const:${dir.path}/nope.dart#missing').problem,
+      isNotNull,
+      reason: 'a probe that reads nothing must say so, never return 0',
+    );
   });
 
   test('this file does not write the art it reads', () {
     final after = _stamp(Directory.current);
-    expect(after, equals(before),
-        reason: 'a test that rewrites shipped art turns a green run into a new '
-            'committed set nobody chose; this one reads and compares');
+    expect(
+      after,
+      equals(before),
+      reason:
+          'a test that rewrites shipped art turns a green run into a new '
+          'committed set nobody chose; this one reads and compares',
+    );
   });
 }
