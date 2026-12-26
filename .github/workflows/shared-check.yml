@@ -39,6 +39,7 @@ on:
       - '**/analysis_options.yaml'
       - 'test/**'
       - 'lib/**'
+      - 'android/**'
   workflow_dispatch:
 
 concurrency:
