@@ -235,9 +235,34 @@ String _rel(String root, String path) {
   return path.startsWith(r) ? path.substring(r.length) : path;
 }
 
+/// The paths git tracks, or an empty set when this is not a git checkout.
+///
+/// The manifest is a committed file, so it can only describe what a fresh clone
+/// has. Several repos generate their store art into a gitignored directory -
+/// fastlane/screenshots/ is ignored in quitvaping.vapefree, whose 70 iOS frames
+/// exist on disk after a build and nowhere in the repository - and demanding that
+/// a committed manifest name them made this check permanently red there for a
+/// reason that had nothing to do with the art. Read from git once per run.
+Set<String> _trackedPaths(Directory root) {
+  try {
+    final r = Process.runSync('git', <String>['-C', root.path, 'ls-files', '-z']);
+    if (r.exitCode != 0) return <String>{};
+    final out = r.stdout as String;
+    return out.split('\u0000').where((e) => e.isNotEmpty).toSet();
+  } catch (_) {
+    return <String>{};
+  }
+}
+
 /// Every graphic a store uploads, by the writer's own definition.
+///
+/// A file the repository does not track is skipped when git can tell us what it
+/// tracks, so this stays a check on committed art. When git cannot answer - the
+/// self-tests below build plain temporary directories - every file on disk counts,
+/// which is the older behaviour and the stricter one.
 List<String> shippingFiles(Directory root) {
   final out = <String>[];
+  final tracked = _trackedPaths(root);
   for (final shippingRoot in shippingRoots) {
     final dir = Directory('${root.path}/$shippingRoot');
     if (!dir.existsSync()) continue;
@@ -246,6 +271,7 @@ List<String> shippingFiles(Directory root) {
       final rel = _rel(root.path, entity.path);
       if (!_image.hasMatch(rel)) continue;
       if (notShipping.any(rel.startsWith)) continue;
+      if (tracked.isNotEmpty && !tracked.contains(rel)) continue;
       out.add(rel);
     }
   }
