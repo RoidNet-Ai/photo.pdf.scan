@@ -168,7 +168,8 @@ jobs:
           # under test is the app on screen.
           ( i=0; while [ $i -lt 150 ]; do
               i=$((i + 1))
-              adb exec-out screencap -p > "screenshots-display/display-$i.png" 2>/dev/null || true
+              for i in 1 2; do adb exec-out screencap -p > "screenshots-display/display-$i.png" 2>/dev/null; [ -s "screenshots-display/display-$i.png" ] && break; sleep 2; done
+              [ -s "screenshots-display/display-$i.png" ] || { echo "::error::screencap wrote nothing for display-$i.png after two attempts"; exit 1; }
               sleep 2
             done ) &
           capture=$!

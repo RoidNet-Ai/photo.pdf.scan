@@ -17,7 +17,8 @@ adb shell am start -S -W -n "$PKG/$ACT" 2>&1 | tee "$OUT/launch.txt" || true
 sleep 15
 PID=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true)
 echo "PID after cold launch: ${PID:-DEAD}"
-adb exec-out screencap -p > "$OUT/01_cold_launch_home.png" || true
+for i in 1 2; do adb exec-out screencap -p > "$OUT/01_cold_launch_home.png" 2>/dev/null; [ -s "$OUT/01_cold_launch_home.png" ] && break; sleep 2; done
+[ -s "$OUT/01_cold_launch_home.png" ] || { echo "::error::screencap wrote nothing for 01_cold_launch_home.png after two attempts"; exit 1; }
 
 dump_ui() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
@@ -72,7 +73,7 @@ tap_retry() {
   done
   return 1
 }
-shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; echo "captured $1"; }
+shot() { local f="$OUT/$1.png"; for i in 1 2; do adb exec-out screencap -p > "$f" 2>/dev/null; [ -s "$f" ] && break; sleep 2; done; [ -s "$f" ] || { echo "::error::screencap wrote nothing for $1 after two attempts; this lane's evidence would be missing that frame"; exit 1; }; echo "captured $1"; }
 back() { adb shell input keyevent KEYCODE_BACK || true; sleep 2; }
 
 if [ -n "$PID" ]; then
