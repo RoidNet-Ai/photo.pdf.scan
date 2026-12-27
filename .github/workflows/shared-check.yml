@@ -32,6 +32,7 @@ on:
       - 'android/**'
       - 'ios/**'
       - '.github/workflows/**'
+      - 'fastlane/**'
   pull_request:
     paths:
       - '**/*.dart'
@@ -40,6 +41,8 @@ on:
       - 'test/**'
       - 'lib/**'
       - 'android/**'
+      - 'store/**'
+      - 'fastlane/**'
   workflow_dispatch:
 
 concurrency:
